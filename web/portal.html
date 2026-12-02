@@ -266,7 +266,7 @@ function telaInicio(msg){
     guia.querySelectorAll("[data-guia]").forEach(b=>b.onclick=()=>abrirOperacao(b.dataset.guia));
     app.insertBefore(guia,document.getElementById("conteudo-portal"));
     const trilha=document.createElement("section");trilha.className="carta";
-    trilha.innerHTML=`<h2>Trilha do salão</h2><p class="sub">4 módulos em vídeos curtos: O jeito da casa, O chope, A mesa, Imprevistos e despedida. Deslize para cima, como no TikTok.</p><p>Certificado de 16 horas: 70% de acerto no teste de cada módulo e prática acompanhada no turno, assinada pelo responsável.</p><button data-trilha>▶ Assistir à Trilha do salão</button>`;
+    trilha.innerHTML=`<h2>Trilha do salão</h2><p class="sub">4 módulos em vídeos curtos: O jeito da casa, O chope, A mesa, Imprevistos e despedida. Deslize para cima, como no TikTok.</p><p>Certificado de 16 horas: 70% de acerto no teste de cada módulo e prática acompanhada no turno, assinada pelo responsável.</p><p><b>Quem conclui ganha:</b> certificado, pin da Feitoria, vale combo da Feitoria e voucher do delivery. <b>A melhor pontuação do mês ganha uma folga a mais.</b> Cada acerto vale 10 pontos.</p><button data-trilha>▶ Assistir à Trilha do salão</button>`;
     trilha.querySelector("[data-trilha]").onclick=()=>{secao="trilha";telaInicio();};
     app.insertBefore(trilha,guia);
     carregarTrilha(trilha);
