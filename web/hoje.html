@@ -15,7 +15,7 @@ button{font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:8p
 .tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;background:var(--sage-soft);color:var(--sage-ink)}
 .ir{white-space:nowrap;font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--line-2);border-radius:10px;padding:5px 10px;color:var(--sage-ink)}.ir:hover{background:var(--soft)}
 .tudo-ok{color:var(--up);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
 .kpi{background:var(--card);border:1px solid var(--line-2);border-radius:22px;padding:16px 18px;text-decoration:none;color:inherit;display:block}.kpi:hover{border-color:var(--sage)}
 .kpi .rot{font-size:13px;color:var(--muted)}.kpi .val{font-size:26px;font-weight:700;margin:2px 0;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.kpi .det{font-size:13px;color:var(--ink-2)}
 .var{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}.var.up{color:var(--up);background:var(--up-bg)}.var.down{color:var(--down);background:var(--down-bg)}
@@ -27,8 +27,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{padding:7px 4px;bord
 .pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}.pill.ok{background:var(--up-bg);color:var(--up)}.pill.off{background:var(--down-bg);color:var(--down)}
 .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.links a{display:block;border:1px solid var(--line-2);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink)}.links a:hover{border-color:var(--sage)}.links small{display:block}
 .erro{background:var(--down-bg);color:#7a2a23;border-radius:14px;padding:12px 16px}.vazio{color:var(--muted)}
-@media(max-width:860px){.kpis{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
-@media(max-width:520px){h1{font-size:24px}.conn,.links{grid-template-columns:1fr}.att{grid-template-columns:auto minmax(0,1fr)}.att .ir{grid-column:2;justify-self:start}}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}h1{font-size:24px}.conn,.links{grid-template-columns:1fr}.att{grid-template-columns:auto minmax(0,1fr)}.att .ir{grid-column:2;justify-self:start}}
 </style></head><body><main>
 <div class="topo"><div><h1>Hoje</h1><p class="sub" id="sub">Carregando…</p></div><button id="atualizar">Atualizar</button></div>
 <div id="saida" aria-live="polite"><p class="vazio">Juntando vendas, contas e avisos…</p></div>
@@ -45,7 +45,7 @@ const sem=s=>['dom','seg','ter','qua','qui','sex','sáb'][new Date(String(s).sli
 const semLonga=s=>['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(String(s).slice(0,10)+'T12:00:00Z').getUTCDay()];
 const quando=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'nunca';
 // Área do portal que resolve cada item; abre na moldura da gestão.
-const ROTA={vencimentos:'financeiro/vencimentos',semana:'resultados/semana',boletim:'resultados/boletim',equipe:'pessoas/equipe',docs:'pessoas/docs',nr1:'pessoas/nr1',chk:'operacao/chk',pend:'pessoas/pend',integracoes:'integracoes'};
+const ROTA={notas:'financeiro/notas',vendas:'resultados/vendas',vencimentos:'financeiro/vencimentos',semana:'resultados/semana',boletim:'resultados/boletim',equipe:'pessoas/equipe',docs:'pessoas/docs',nr1:'pessoas/nr1',chk:'operacao/chk',pend:'pessoas/pend',integracoes:'integracoes'};
 const ir=(area,texto='Abrir')=>ROTA[area]?`<a class="ir" target="_top" href="${esc(new URL('gestao.html#'+ROTA[area],location.href).href)}">${esc(texto)}</a>`:'';
 const TAKEAT=[['https://novo-gestor.takeat.app','Novo painel de gestão','Indicadores e cadastros da Takeat'],['https://dashboard.takeat.app','Operação e caixa','Mesas, pedidos e fechamento de caixa'],['https://gm.takeat.app','Portal do garçom','O mesmo das maquininhas'],['https://cardapio-inteligente.takeat.app','Cardápio inteligente','Alterações no cardápio com IA']];
 async function call(){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/gestao-hoje',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({acao:'hoje',restaurant_id:unit})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||'Não foi possível montar a tela Hoje agora.');return d;}
@@ -55,14 +55,24 @@ function render(d){
  const ordem={vermelho:0,amarelo:1};
  const att=[...(d.atencao||[])].sort((a,b)=>(ordem[a.nivel]-ordem[b.nivel])||((a.origem==='agente')-(b.origem==='agente')));
  let s=`<div class="card"><h2>Precisa de atenção</h2>${att.length?att.map(a=>`<div class="att"><span class="dot ${esc(a.nivel)}"></span><div><b>${esc(a.titulo)}${a.origem==='agente'?'<span class="tag">agente diário</span>':''}</b><div class="det">${esc(a.detalhe)}</div></div>${ir(a.area)}</div>`).join(''):'<p class="tudo-ok">Nada pendente agora.</p>'}</div>`;
- const v=d.vendas,c=d.contas?.totais;
- let vendaKpi='<div class="kpi"><div class="rot">Vendas</div><div class="val">—</div><div class="det">Ainda não há dia com coleta completa.</div></div>';
- if(v){const m=v.media_mesmo_dia_centavos,p=m?((v.centavos/m-1)*100):null;
-  vendaKpi=`<a class="kpi" target="_top" href="${esc(new URL('gestao.html#resultados/vendas',location.href).href)}"><div class="rot">Vendas de ${esc(semLonga(v.dia))} ${esc(dia(v.dia))}</div><div class="val">${brl0(v.centavos)}</div><div class="det">${v.comandas} comandas${p!==null?` · <span class="var ${p>=0?'up':'down'}">${p>=0?'+':''}${p.toFixed(0)}%</span> vs média de ${v.semanas_na_media} ${esc(semLonga(v.dia))}s`:''}</div></a>`;}
- const sm=d.semana;
- const semanaKpi=sm?`<a class="kpi" target="_top" href="${esc(new URL('gestao.html#resultados/semana',location.href).href)}"><div class="rot">Semana até ${esc(sem(sm.fim))} ${esc(dia(sm.fim))}</div><div class="val">${brl0(sm.centavos)}</div><div class="det">Desde segunda, ${esc(dia(sm.inicio))}</div></a>`:'<div class="kpi"><div class="rot">Semana</div><div class="val">—</div></div>';
- const contasKpi=c?`<a class="kpi" target="_top" href="${esc(new URL('gestao.html#financeiro/vencimentos',location.href).href)}"><div class="rot">Contas a pagar</div><div class="val">${brl0(c.hoje.centavos+c.semana.centavos)}</div><div class="det">${c.hoje.contas} hoje · ${c.semana.contas} nos próximos dias${c.atrasada.contas?` · <span class="var down">${c.atrasada.contas} vencidas sem baixa</span>`:''}</div></a>`:'';
- s+=`<div class="kpis">${vendaKpi}${semanaKpi}${contasKpi}</div>`;
+ const v=d.vendas,P=d.resumo_vendas?.periodos;
+ const pct=(a,b)=>b?((a/b-1)*100):null;
+ const varia=(p,txt)=>p===null||!isFinite(p)?'':`<span class="var ${p>=0?'up':'down'}">${p>=0?'+':''}${p.toFixed(0)}%</span> ${esc(txt)}`;
+ const href=a=>esc(new URL('gestao.html#'+(ROTA[a]||a),location.href).href);
+ let kp='';
+ if(P&&v){
+  const m=v.media_mesmo_dia_centavos;
+  kp+=`<a class="kpi" target="_top" href="${href('vendas')}"><div class="rot">Vendas de ${esc(semLonga(P.dia.fim))} ${esc(dia(P.dia.fim))}</div><div class="val">${brl0(P.dia.centavos)}</div><div class="det">${P.dia.comandas} comandas${m?' · '+varia(pct(P.dia.centavos,m),'vs média de '+v.semanas_na_media+' '+semLonga(P.dia.fim)+'s'):''}</div></a>`;
+  kp+=`<a class="kpi" target="_top" href="${href('resultados/semana')}"><div class="rot">Últimos 7 dias · ${esc(dia(P.semana.inicio))} a ${esc(dia(P.semana.fim))}</div><div class="val">${brl0(P.semana.centavos)}</div><div class="det">${P.semana.comandas} comandas · ${varia(pct(P.semana.centavos,P.semana_anterior.centavos),'vs 7 dias antes')}</div></a>`;
+  kp+=`<a class="kpi" target="_top" href="${href('resultados/resultados')}"><div class="rot">Mês até ${esc(dia(P.mes.fim))}</div><div class="val">${brl0(P.mes.centavos)}</div><div class="det">${P.mes.comandas} comandas · ${varia(pct(P.mes.centavos,P.mes_anterior.centavos),'vs mesmo período do mês anterior')}</div></a>`;
+  kp+=`<a class="kpi" target="_top" href="${href('vendas')}"><div class="rot">Ticket médio do mês</div><div class="val">${P.mes.ticket_centavos?brl(P.mes.ticket_centavos):'—'}</div><div class="det">por comanda · ${varia(pct(P.mes.ticket_centavos,P.mes_anterior.ticket_centavos),'vs mês anterior ('+(P.mes_anterior.ticket_centavos?brl(P.mes_anterior.ticket_centavos):'—')+')')}</div></a>`;
+ }else kp='<div class="kpi"><div class="rot">Vendas</div><div class="val">—</div><div class="det">Ainda não há dia com coleta completa.</div></div>';
+ s+=`<div class="kpis">${kp}</div>`;
+ const top=d.resumo_vendas?.top_produtos||[],totTop=P?P.semana.centavos:0;
+ const topCard=`<div class="card"><h2>Mais vendidos nos últimos 7 dias</h2>${top.length?`<table>${top.map((x,i)=>`<tr><td>${i+1}. ${esc(x.produto)}</td><td class="n">${Number(x.qtd).toLocaleString('pt-BR')} un.</td><td class="n">${brl0(x.centavos)}</td><td class="n"><small>${totTop?(x.centavos/totTop*100).toFixed(0)+'%':''}</small></td></tr>`).join('')}</table>`:'<p class="vazio">Sem vendas nos últimos 7 dias.</p>'}<div class="acoes">${ir('vendas','Ver vendas')}</div></div>`;
+ const n=d.notas,sc=n?.sem_conta;
+ const notasCard=n?`<div class="card"><h2>Compras por nota fiscal</h2><p><b>${brl0(n.ultimos_30_centavos)}</b> em notas nos últimos 30 dias${n.mes_centavos?` · ${brl0(n.mes_centavos)} neste mês`:''}.</p>${sc&&sc.notas?`<p><span class="var down">${sc.notas} nota(s) sem conta a pagar</span> desde ${esc(dia(sc.desde))}, somando ${brl0(sc.centavos)}.</p>`:'<p class="tudo-ok">Todas as notas recentes têm conta a pagar na Takeat.</p>'}${(n.recentes||[]).length?`<table>${n.recentes.slice(0,8).map(x=>`<tr><td>${esc(dia(x.emitida))}</td><td>${esc(x.fornecedor||'—')}</td><td class="n">${brl(x.centavos)}</td><td class="n"><span class="pill ${x.lancada?'ok':'off'}">${x.lancada?'com conta':'sem conta'}</span></td></tr>`).join('')}</table>`:''}${n.sem_manifesto?`<p><small>${n.sem_manifesto} nota(s) ainda sem manifestação.</small></p>`:''}<div class="acoes">${ir('notas','Ver todas as notas')}</div></div>`:'';
+ s+=`<div class="grid2">${topCard}${notasCard}</div><div style="height:14px"></div>`;
  const g=d.agente;
  const agente=g?`<div class="card"><h2>Do agente</h2><div class="agente-tit">${esc(g.titulo)}</div><small>${esc(g.autor||'Agente')} · ${esc(quando(g.emitido_em))}</small><p>${esc(g.resumo||'')}</p>${(g.secoes||[]).length?`<ul class="secoes">${g.secoes.map(x=>`<li>${esc(x.titulo)}${x.tipo==='pendencia'?' <span class="tag">pendência</span>':''}</li>`).join('')}</ul>`:''}<div class="acoes">${ir('boletim','Ler no Boletim')}${g.fonte_url&&/^https:\/\/mail\.google\.com\//.test(g.fonte_url)?`<a class="ir" target="_blank" rel="noopener" href="${esc(g.fonte_url)}">Abrir o e-mail</a>`:''}</div></div>`:`<div class="card"><h2>Do agente</h2><p class="vazio">Nenhum texto do agente guardado ainda.</p></div>`;
  const prox=d.contas?.proximas||[];
