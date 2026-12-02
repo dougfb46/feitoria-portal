@@ -23,8 +23,15 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input{fo
 <h1>Trilha do salão</h1><p class="sub" id="unidade">Carregando…</p>
 <div id="msg" aria-live="polite"></div>
 <div class="card"><h2>Regra do certificado</h2><p>70% de acerto no teste de cada módulo, feito pelo funcionário no portal com o PIN dele, e a prática acompanhada no turno, assinada aqui pela gestão ou no portal por um avaliador.</p><div class="mods" id="mods"></div></div>
+<div class="card"><h2>Prêmios</h2><p>Quem conclui a trilha ganha o <b>certificado</b>, o <b>pin da Feitoria</b>, um <b>vale combo da Feitoria</b> e um <b>voucher do delivery</b>. A <b>melhor pontuação do mês</b> ganha uma <b>folga adicional</b>.</p><p class="sub">Pontos = 10 por acerto na melhor tentativa de cada módulo, até o dia do certificado. Empate: ganha quem concluiu primeiro. A folga é entregue depois que o mês fecha. Toda entrega fica registrada e não pode ser apagada.</p><div id="placar"></div></div>
 <div class="card"><h2>Equipe</h2><div class="rolar" id="saida"><p class="sub">Buscando o progresso…</p></div></div>
 </main>
+<dialog id="dlgP"><form method="dialog" id="fPrem">
+ <h2>Registrar entrega</h2><p class="sub" id="pQuem"></p>
+ <p class="sub">Confirme só depois de entregar o prêmio na mão da pessoa. O registro fica com o seu nome e não pode ser apagado.</p>
+ <label for="pObs">Observação (opcional)</label><input id="pObs" maxlength="300" placeholder="Ex.: folga marcada para 15/01">
+ <div class="acoes"><button value="cancel" formnovalidate>Cancelar</button><button type="submit" class="prim" id="pOk">Registrar entrega</button></div>
+</form></dialog>
 <dialog id="dlg"><form method="dialog" id="fAss">
  <h2>Assinar a prática</h2><p class="sub" id="dQuem"></p><p id="dDesc"></p>
  <p class="sub">Ao assinar, você confirma com a sua conta da gestão que acompanhou a prática deste módulo no turno. O registro não pode ser editado nem apagado.</p>
@@ -43,9 +50,41 @@ async function carregar(){
  try{D=await call('gestao-trilha',{acao:'equipe'});}catch(e){el('saida').innerHTML=`<p class="erro">${esc(e.message)}</p>`;return;}
  el('unidade').textContent=D.unidade+' · '+D.pessoas.length+' pessoas ativas';
  el('mods').innerHTML=D.modulos.map(m=>`<div><b>Módulo ${m.ordem} · ${esc(m.nome)}</b><br>${m.horas} h · mínimo ${m.minimo} de ${m.perguntas}<br><small>${esc(m.pratica)}</small></div>`).join('');
- el('saida').innerHTML=D.pessoas.length?`<table><thead><tr><th>Pessoa</th>${D.modulos.map(m=>`<th>M${m.ordem} · ${esc(m.nome)}</th>`).join('')}<th>Certificado</th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td class="pessoa">${esc(p.nome)}<small>${esc(p.funcao||'')}${p.acesso_portal==='sem_acesso'?' · sem acesso ao portal':''}</small></td>${p.modulos.map(m=>`<td class="cel">${m.aprovado?`<span class="tag ok">teste ✓ ${m.melhor.acertos}/${m.melhor.total}</span>`:m.melhor?`<span class="tag conf">melhor ${m.melhor.acertos}/${m.melhor.total}</span>`:`<span class="tag">sem teste</span>`}<br>${m.pratica?`<span class="tag ok">prática ✓</span><small>${esc(m.pratica.avaliador)} · ${data(m.pratica.assinado_em)}</small>`:m.aprovado?`<button data-p="${esc(p.id)}" data-m="${esc(m.codigo)}">Assinar prática</button>`:''}</td>`).join('')}<td>${p.certificado?'<span class="tag ok">🏅 concluído</span>':'<span class="tag">em andamento</span>'}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Nenhuma pessoa ativa nesta unidade.</p>';
+ el('saida').innerHTML=D.pessoas.length?`<table><thead><tr><th>Pessoa</th>${D.modulos.map(m=>`<th>M${m.ordem} · ${esc(m.nome)}</th>`).join('')}<th>Certificado</th><th>Prêmios</th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td class="pessoa">${esc(p.nome)}<small>${esc(p.funcao||'')}${p.acesso_portal==='sem_acesso'?' · sem acesso ao portal':''}</small></td>${p.modulos.map(m=>`<td class="cel">${m.aprovado?`<span class="tag ok">teste ✓ ${m.melhor.acertos}/${m.melhor.total}</span>`:m.melhor?`<span class="tag conf">melhor ${m.melhor.acertos}/${m.melhor.total}</span>`:`<span class="tag">sem teste</span>`}<br>${m.pratica?`<span class="tag ok">prática ✓</span><small>${esc(m.pratica.avaliador)} · ${data(m.pratica.assinado_em)}</small>`:m.aprovado?`<button data-p="${esc(p.id)}" data-m="${esc(m.codigo)}">Assinar prática</button>`:''}</td>`).join('')}<td>${p.certificado?`<span class="tag ok">🏅 concluído</span><small>${data(p.concluido_em)} · ${p.pontos} pontos</small>`:'<span class="tag">em andamento</span>'}</td><td class="cel">${celPremios(p)}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">Nenhuma pessoa ativa nesta unidade.</p>';
  el('saida').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>abrir(b.dataset.p,b.dataset.m));
+ el('placar').innerHTML=placarHtml();
+ document.querySelectorAll('[data-prem]').forEach(b=>b.onclick=()=>abrirPremio(b.dataset.pid,b.dataset.prem,b.dataset.ref));
 }
+const mesNome=m=>{const [a,n]=m.split('-');return ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][Number(n)-1]+' de '+a;};
+function celPremios(p){
+ if(!p.certificado)return '<small>Depois do certificado.</small>';
+ const ja=k=>p.premios.find(x=>x.premio===k);
+ const itens=D.premios.conclusao.map(r=>{const e=ja(r.premio);return e?`<span class="tag ok">✓ ${esc(r.nome)}</span><small>${esc(e.por)} · ${data(e.em)}</small>`:`<button data-prem="${esc(r.premio)}" data-pid="${esc(p.id)}" data-ref="certificado">Entregar ${esc(r.nome.toLowerCase())}</button>`;});
+ const folgas=p.premios.filter(x=>x.premio==='folga').map(x=>`<span class="tag ok">✓ Folga · ${esc(mesNome(x.referencia))}</span>`);
+ return [...itens,...folgas].join('<br>');
+}
+function placarHtml(){
+ if(!D.placares.length)return '<p class="sub">Ninguém concluiu a trilha ainda. O placar aparece aqui quando o primeiro certificado sair.</p>';
+ return D.placares.map(pl=>{
+  const venc=D.pessoas.find(p=>p.id===pl.vencedor);
+  const entregue=venc?.premios.find(x=>x.premio==='folga'&&x.referencia===pl.mes);
+  const acao=entregue?`<span class="tag ok">✓ Folga entregue a ${esc(venc.nome)}</span>`:pl.fechado?`<button class="prim" data-prem="folga" data-pid="${esc(pl.vencedor)}" data-ref="${esc(pl.mes)}">Entregar folga a ${esc(venc?.nome||'')}</button>`:`<span class="tag conf">Mês em andamento: a folga sai quando o mês fechar</span>`;
+  return `<h3 style="margin:14px 0 6px">Placar de ${esc(mesNome(pl.mes))}</h3><ol style="margin:0;padding-left:22px">${pl.ranking.map(r=>`<li>${r.posicao===1?'<b>':''}${esc(r.nome)} · ${r.pontos} pontos${r.posicao===1?'</b>':''} <small>concluiu em ${data(r.concluido_em)}</small></li>`).join('')}</ol><p>${acao}</p>`;
+ }).join('');
+}
+let alvoP=null;
+function abrirPremio(pid,premio,ref){
+ const p=D.pessoas.find(x=>x.id===pid);alvoP={pid,premio,ref};
+ const nome=premio==='folga'?'Folga adicional · melhor pontuação de '+mesNome(ref):(D.premios.conclusao.find(x=>x.premio===premio)?.nome||premio);
+ el('pQuem').textContent=p.nome+' · '+nome;el('pObs').value='';el('dlgP').showModal();
+}
+el('fPrem').addEventListener('submit',async ev=>{
+ if(ev.submitter?.value==='cancel')return;ev.preventDefault();el('pOk').disabled=true;
+ try{const r=await call('gestao-trilha',{acao:'entregar',employee_id:alvoP.pid,premio:alvoP.premio,referencia:alvoP.ref,observacao:el('pObs').value});
+  el('dlgP').close();el('msg').innerHTML=`<p class="ok">${esc(r.premio)} entregue a ${esc(r.pessoa)}.</p>`;await carregar();}
+ catch(e){el('msg').innerHTML=`<p class="erro">${esc(e.message)}</p>`;el('dlgP').close();}
+ finally{el('pOk').disabled=false;}
+});
 function abrir(pid,mod){
  const p=D.pessoas.find(x=>x.id===pid),m=D.modulos.find(x=>x.codigo===mod);alvo={pid,mod};
  el('dQuem').textContent=p.nome+' · Módulo '+m.ordem+' · '+m.nome;el('dDesc').textContent=m.pratica+'.';el('dObs').value='';el('dlg').showModal();
