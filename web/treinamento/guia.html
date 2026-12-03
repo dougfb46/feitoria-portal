@@ -22,7 +22,7 @@ ul{margin:0;padding-left:20px}li{margin:3px 0}
 </style>
 <div class="wrap">
   <h1>Guia da gestão do salão</h1>
-  <p class="sub">Como a casa vende e atende, a partir de 16/11/2026. Os números de venda ficam nas áreas <b>Semana passada</b> e <b>Resultados e metas</b>.</p>
+  <p class="sub">Como a casa vende e atende, a partir de 16/11/2026. Com o login da gestão, os números abaixo vêm direto das vendas da Takeat.</p>
 
   <div class="k">
     <div><b>R$ 95</b><span>meta por pessoa</span></div>
@@ -30,6 +30,20 @@ ul{margin:0;padding-left:20px}li{margin:3px 0}
     <div><b>Até 20h30</b><span>combo +R$ 30</span></div>
     <div><b>2 min</b><span>para atender quem chegou</span></div>
   </div>
+
+  <section id="numeros" hidden>
+    <h2>Números do salão <small id="n-hoje" class="note"></small></h2>
+    <div class="box tw" id="n-tabela"></div>
+    <p class="note" id="n-alerta"></p>
+    <div id="n-dono" hidden>
+      <h2>Base de outubro e contas do combo <small class="note">(só o dono vê)</small></h2>
+      <div class="box tw" id="n-base"></div>
+      <div class="box tw" id="n-combos"></div>
+      <div class="box tw" id="n-alvos"></div>
+      <p class="note" id="n-obs"></p>
+    </div>
+  </section>
+  <p class="note" id="n-status" role="status"></p>
 
   <h2>O combinado</h2>
   <div class="box"><ul>
@@ -102,6 +116,45 @@ ul{margin:0;padding-left:20px}li{margin:3px 0}
     <li>Mexer em ficha ou preço na Takeat sem conferir antes o que está lá.</li>
     <li>Pausa no pico sem cobertura planejada.</li>
   </ul></div>
-  <p class="note">Versão completa, com números de venda e custos, fica no guia interno do Douglas.</p>
 </div>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
+const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ';
+const sb=createClient(SB,ANON),unit=new URLSearchParams(location.search).get('restaurant_id'),el=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(a,b)=>b?(100*a/b).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+const brl=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dia=s=>String(s).split('-').reverse().slice(0,2).join('/');
+const tab=(cab,linhas)=>'<table><tr>'+cab.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+linhas.map(l=>'<tr>'+l.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+async function carregar(){
+  if(!unit){el('n-status').textContent='Abra pelo portal da gestão para ver os números do salão.';return;}
+  const {data}=await sb.auth.getSession();
+  if(!data.session){el('n-status').textContent='Entre no portal da gestão para ver os números do salão.';return;}
+  el('n-status').textContent='Buscando os números do salão…';
+  const r=await fetch(SB+'/functions/v1/gestao-salao',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({acao:'painel',restaurant_id:unit})});
+  const d=await r.json();if(!r.ok){el('n-status').textContent=d.erro||'Não foi possível buscar os números.';return;}
+  el('n-status').textContent='';el('numeros').hidden=false;
+  const P=[['Antes do treino',d.antes],['Desde 16/11',d.desde_inicio],['Últimos 7 dias',d.ultimos_7]];
+  el('n-hoje').textContent='· até '+dia(d.ultimos_7.fim);
+  const linha=(nome,f)=>[esc(nome),...P.map(([,p])=>f(p))];
+  el('n-tabela').innerHTML=tab(['',...P.map(([n,p])=>n+' ('+dia(p.inicio)+'–'+dia(p.fim)+')')],[
+    linha('Comandas',p=>p.comandas.toLocaleString('pt-BR')),
+    linha('Ticket por comanda',p=>brl(p.ticket_comanda)),
+    linha('Comandas com nº de pessoas lançado',p=>pct(p.comandas_com_pessoas,p.comandas)),
+    linha('Ticket por pessoa (meta R$ 95)',p=>p.comandas_com_pessoas>=30?brl(p.ticket_pessoa):'poucas comandas com pessoas'),
+    linha('Comandas com porção ou entrada',p=>pct(p.com_porcao,p.comandas)),
+    linha('Comandas com sobremesa',p=>pct(p.com_sobremesa,p.comandas)),
+    linha('Trio e Quarteto vendidos',p=>String(p.foco_total)),
+    linha('Até 20h30 com combo',p=>p.foco_com_combo+' de '+p.foco_ate_2030+' ('+pct(p.foco_com_combo,p.foco_ate_2030)+')'),
+    linha('Cafés espresso',p=>String(p.cafes))]);
+  const u=d.ultimos_7;
+  el('n-alerta').textContent=pct(u.comandas_com_pessoas,u.comandas)==='—'?'':'Atenção: só '+pct(u.comandas_com_pessoas,u.comandas)+' das comandas da última semana têm o número de pessoas lançado. Sem isso, o ticket por pessoa não mede a meta de R$ 95.';
+  if(d.dono&&d.sigiloso){const s=d.sigiloso;el('n-dono').hidden=false;
+    el('n-base').innerHTML='<p><b>Por turno, '+esc(s.base_periodo)+'</b></p>'+tab(['Turno','Comandas','Com chopp','Com porção','Com sobremesa','Com régua'],s.base_turnos.map(t=>[esc(t.turno),t.comandas,t.chopp,t.porcao,t.sobremesa,t.regua]));
+    el('n-combos').innerHTML='<p><b>Combos (Pilsen a '+brl(s.custo_pilsen_litro)+' o litro)</b></p>'+tab(['Combo','Chopp','Custo do chopp','Sobra dos R$ 30','Pilsen sai a'],s.combos.map(c=>[esc(c.combo),c.chopp,brl(c.custo),brl(c.sobra),brl(c.litro)+' o litro']));
+    el('n-alvos').innerHTML='<p><b>Alvos das primeiras semanas</b></p>'+tab(['Alvo','Comandas a mais por mês','Preço','Venda a mais por mês'],s.alvos.map(a=>[esc(a.alvo),a.comandas_mes,brl(a.preco),'cerca de '+brl(a.venda_mes)]));
+    el('n-obs').textContent=s.observacao;}
+}
+carregar().catch(()=>{el('n-status').textContent='Não foi possível buscar os números do salão.';});
+</script>
 </html>
