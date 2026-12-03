@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<title>Encarte de Sobremesas</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Young+Serif&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Layout: um cartão A5 de mesa, visual único claro (é peça impressa), com nota de rascunho só na tela. */
+:root{
+  color-scheme:light;
+  --desk:#e7ebe4; --card:#fffdf8; --ink:#1d2a22; --muted:#5a665e; --amber:#a8670a; --bottle:#24563d; --rule:#d9d2c3;
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --serif:"Young Serif",Georgia,"Times New Roman",serif;
+  --body:"Source Sans 3","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--desk);color:var(--ink);font-family:var(--body);margin:0}
+.wrap{padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px;justify-items:center}
+.draft{max-width:560px;width:100%;background:#fff;border:1.5px dashed var(--amber);border-radius:6px;padding:12px 16px;font-size:.92rem;line-height:1.5;color:var(--ink)}
+.draft b{color:var(--amber)}
+.draft ul{margin:6px 0 0;padding-left:18px}
+.card{width:100%;max-width:560px;aspect-ratio:148/210;background:var(--card);border-radius:4px;box-shadow:0 1px 0 var(--rule),0 12px 30px rgba(29,42,34,.12);padding:clamp(22px,6vw,44px);display:flex;flex-direction:column;gap:18px}
+.tag{align-self:flex-start;font-family:var(--body);font-weight:600;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--card);background:var(--bottle);padding:4px 10px;border-radius:2px}
+h1{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(2.4rem,9vw,3.6rem);line-height:.92;margin:0;letter-spacing:.01em}
+h1 span{display:block;color:var(--amber)}
+.intro{font-family:var(--serif);font-size:1.02rem;color:var(--muted);margin:0;max-width:34ch}
+ul.menu{list-style:none;margin:0;padding:0;display:grid;gap:10px;align-content:start}
+.foto{flex:1;min-height:0;border-radius:3px;overflow:hidden;position:relative}
+.foto img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.foto span{position:absolute;left:10px;bottom:8px;background:rgba(29,42,34,.85);color:#fffdf8;font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:2px}
+ul.menu li{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:2px;align-items:baseline;border-bottom:1px dotted var(--rule);padding-bottom:10px}
+.name{font-family:var(--serif);font-size:1.15rem}
+.price{font-family:var(--body);font-weight:600;font-variant-numeric:tabular-nums;color:var(--bottle);white-space:nowrap}
+.price.tbd{color:var(--amber)}
+.note{grid-column:1/-1;font-size:.86rem;color:var(--muted)}
+.v{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--bottle);border:1px solid var(--bottle);border-radius:2px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.coffee{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline;background:var(--ink);color:var(--card);padding:14px 16px;border-radius:3px}
+.coffee .name{color:var(--card)}
+.coffee .price{color:#f2c46d}
+.coffee .note{color:#c9d3cc}
+.foot{display:flex;justify-content:space-between;align-items:baseline;font-size:.78rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.foot b{font-family:var(--display);font-size:1.05rem;letter-spacing:.04em;color:var(--ink)}
+@media print{
+  @page{size:A5 portrait;margin:0}
+  body{background:#fff}
+  .wrap{padding:0}
+  .draft{display:none}
+  .card{max-width:none;width:148mm;height:210mm;aspect-ratio:auto;box-shadow:none;border-radius:0}
+}
+[hidden]{display:none!important}
+.baixar{max-width:560px;width:100%;font:600 .9rem system-ui,sans-serif;color:#24563d}
+@media print{.baixar{display:none}}
+</style>
+
+<div class="wrap">
+  <div class="baixar">Para imprimir ou gerar o PDF da gráfica: Ctrl+P, papel A5, margens nenhuma.</div>
+
+  <article class="card" aria-label="Encarte de sobremesas da Feitoria">
+    <span class="tag">Novidade na casa</span>
+    <h1>Sobremesas<span>da Feitoria</span></h1>
+    <p class="intro">Para fechar bem: doces para dividir com a mesa.</p>
+
+    <ul class="menu">
+      <li><span class="name">Tartelete</span><span class="price">R$ 29</span>
+        <span class="note">Também de banana <span class="v">vegana</span></span></li>
+      <li><span class="name">Pizza Doce</span><span class="price">R$ 39</span>
+        <span class="note">Maçã com ganache de chocolate e raspas de limão · para dividir</span></li>
+      <li><span class="name">Pastéis Doces</span><span class="price">R$ 29</span>
+        <span class="note">4 unidades, um para cada</span></li>
+      <li><span class="name">Tirinhas Doces</span><span class="price">R$ 18</span></li>
+    </ul>
+
+    <div class="foto"><img src="pizza-doce.jpg" alt="Pizza Doce da Feitoria"><span>Pizza Doce</span></div>
+
+    <div class="coffee">
+      <span class="name">Café Espresso</span><span class="price">R$ 9</span>
+      <span class="note">Agora também no almoço</span>
+    </div>
+
+    <div class="foot"><b>Feitoria da Cerveja</b><span>PUB Mogi</span></div>
+  </article>
+</div>
