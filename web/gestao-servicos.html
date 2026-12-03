@@ -214,6 +214,7 @@ const AREAS = [
     ["boletim","Boletim do dono","Reúna os destaques e as pendências para decidir."],
     ["vendas","Vendas e horários","Explore produtos, vendedores e horários de maior movimento."],
     ["resultados","Resultados e metas","Consulte DRE, custos, CMV, CMO e metas."],
+    ["cmv","CMV e cardápio","Custo pelas fichas, compras por nota, curva ABC e o que fazer com cada prato."],
     ["vencimentos","Contas a pagar","O que vence hoje e nos próximos 7 dias, e o que está atrasado sem baixa na Takeat."],
     ["baixas","Conferir pagamentos","Marque o que já foi pago, com data e prova; o dono aprova e a baixa é feita na Takeat."],
     ["financeiro","Financeiro Takeat","Consulte os lançamentos importados da Takeat."],
@@ -330,6 +331,7 @@ const render = () => aba === "inicio" ? abaInicio() : aba === "acessos" ? abaAce
   : aba === "hoje" ? abaHoje()
   : aba === "boletim" ? abaBoletim()
   : aba === "resultados" ? abaResultados()
+  : aba === "cmv" ? abaCmv()
   : aba === "notas" ? abaNotas()
   : aba === "historico-financeiro" ? abaHistoricoFinanceiro()
   : aba === "financeiro" ? abaFinanceiro()
@@ -412,7 +414,7 @@ function abaSemana(){
 function abaHoje(){
   const url = new URL(location.pathname.includes('/web/')?'hoje.html':'web/hoje.html',location.href);
   url.searchParams.set('restaurant_id',unidade.id);
-  url.searchParams.set('v','20261108-hoje');
+  url.searchParams.set('v','20261203-hoje');
   conteudo().innerHTML = `<iframe title="Hoje" src="${esc(url.href)}" style="width:100%;height:1500px;border:0;border-radius:12px"></iframe>`;
   const quadro = conteudo().querySelector("iframe");
   const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.hojeAltura)) { const alvo = Math.max(700, Math.ceil(e.data.hojeAltura) + 20); if (Math.abs(quadro.offsetHeight - alvo) > 2) quadro.style.height = alvo + "px"; } };
@@ -423,7 +425,7 @@ function abaHoje(){
 function abaBaixas(){
   const url = new URL(location.pathname.includes('/web/')?'baixas.html':'web/baixas.html',location.href);
   url.searchParams.set('restaurant_id',unidade.id);
-  url.searchParams.set('v','20261125-lancamento');
+  url.searchParams.set('v','20261203-conciliacao');
   conteudo().innerHTML = `<iframe title="Conferir pagamentos" src="${esc(url.href)}" style="width:100%;height:1400px;border:0;border-radius:12px"></iframe>`;
   const quadro = conteudo().querySelector("iframe");
   const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.baixasAltura)) quadro.style.height = Math.max(700, Math.ceil(e.data.baixasAltura) + 20) + "px"; };
@@ -477,6 +479,16 @@ function abaBoletim(){
   url.searchParams.set('restaurant_id',unidade.id);
   url.searchParams.set('v','20261018-boletim');
   conteudo().innerHTML = `<iframe title="Boletim do dono" src="${esc(url.href)}" style="width:100%;height:1900px;border:0;border-radius:12px"></iframe>`;
+}
+
+function abaCmv(){
+  const url = new URL(location.pathname.includes('/web/')?'cmv.html':'web/cmv.html',location.href);
+  url.searchParams.set('restaurant_id',unidade.id);
+  url.searchParams.set('v','20261203-cmv');
+  conteudo().innerHTML = `<iframe title="CMV e cardápio" src="${esc(url.href)}" style="width:100%;height:1800px;border:0;border-radius:12px"></iframe>`;
+  const quadro = conteudo().querySelector("iframe");
+  const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.hojeAltura)) { const alvo = Math.max(700, Math.ceil(e.data.hojeAltura) + 20); if (Math.abs(quadro.offsetHeight - alvo) > 2) quadro.style.height = alvo + "px"; } };
+  addEventListener("message", ajustar);
 }
 
 function abaResultados(){

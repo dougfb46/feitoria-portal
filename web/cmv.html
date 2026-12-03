@@ -1,0 +1,141 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CMV e cardápio · Feitoria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--font:"DM Sans",-apple-system,"Segoe UI",Roboto,sans-serif;--page:#f7f8f5;--card:#fff;--soft:#f4f4f0;--line:#efeee9;--line-2:#e3e2dc;--ink:#1c1e1d;--ink-2:#3a3e3c;--muted:#7a7e7b;--sage:#5f7f69;--sage-soft:#e8eee9;--sage-ink:#4b6853;--up:#4f7a5c;--up-bg:#e6eee8;--down:#c4483e;--down-bg:#fbe8e6;--amber:#9a6f17;--amber-bg:#f8efd9}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--font)}main{max-width:1100px;margin:auto;padding:20px 16px 40px}
+h1{font-size:28px;margin:0;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}.sub,small{color:var(--muted)}p{margin:6px 0}
+a{color:var(--sage-ink)}
+.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+button{font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:8px 14px;background:var(--card);color:var(--ink);cursor:pointer}button:hover{background:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line-2);border-radius:22px;padding:18px 20px;margin:14px 0}
+.att{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.att:first-of-type{border-top:0;padding-top:4px}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px}.dot.vermelho{background:var(--down)}.dot.amarelo{background:#d29a2a}
+.att b{display:block}.att .det{color:var(--ink-2);font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;background:var(--sage-soft);color:var(--sage-ink)}
+.ir{white-space:nowrap;font-size:14px;font-weight:600;text-decoration:none;border:1px solid var(--line-2);border-radius:10px;padding:5px 10px;color:var(--sage-ink)}.ir:hover{background:var(--soft)}
+.tudo-ok{color:var(--up);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line-2);border-radius:22px;padding:16px 18px;text-decoration:none;color:inherit;display:block}.kpi:hover{border-color:var(--sage)}
+.kpi .rot{font-size:13px;color:var(--muted)}.kpi .val{font-size:26px;font-weight:700;margin:2px 0;letter-spacing:-.01em;font-variant-numeric:tabular-nums}.kpi .det{font-size:13px;color:var(--ink-2)}
+.var{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}.var.up{color:var(--up);background:var(--up-bg)}.var.down{color:var(--down);background:var(--down-bg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}.grid2 .card{margin:0}
+.agente-tit{font-weight:600}.secoes{margin:8px 0 0;padding-left:18px;color:var(--ink-2);font-size:14px}.secoes li{margin:3px 0}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.conn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}.conn div{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+.pill{font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}.pill.ok{background:var(--up-bg);color:var(--up)}.pill.off{background:var(--down-bg);color:var(--down)}
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.links a{display:block;border:1px solid var(--line-2);border-radius:14px;padding:10px 12px;text-decoration:none;color:var(--ink)}.links a:hover{border-color:var(--sage)}.links small{display:block}
+.erro{background:var(--down-bg);color:#7a2a23;border-radius:14px;padding:12px 16px}.vazio{color:var(--muted)}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}h1{font-size:24px}.conn,.links{grid-template-columns:1fr}.att{grid-template-columns:auto minmax(0,1fr)}.att .ir{grid-column:2;justify-self:start}}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.filtros button.ativo{background:var(--sage-soft);border-color:var(--sage);color:var(--sage-ink);font-weight:600}
+.filtros input,.filtros select{font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:6px 10px;background:var(--card)}
+.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.q{border:1px solid var(--line-2);border-radius:18px;padding:14px 16px;background:var(--card)}.q h3{margin:0;font-size:16px}.q .o{font-size:13px;color:var(--ink-2);margin:2px 0 8px}
+.q.estrela{border-color:#b9d3bf;background:#f4f9f5}.q.burro_de_carga{border-color:#ead7a6;background:#fdf9ef}.q.quebra_cabeca{border-color:#c9d4e6;background:#f5f8fc}.q.abacaxi{border-color:#efc9c4;background:#fdf5f4}.q.semficha{background:var(--soft);grid-column:1/-1}
+.q ol{margin:0;padding-left:18px;font-size:14px}.q li{margin:2px 0}
+.abc{display:inline-block;width:22px;text-align:center;font-weight:700;border-radius:6px;font-size:12px}.abc.A{background:var(--up-bg);color:var(--up)}.abc.B{background:#f8efd9;color:#9a6f17}.abc.C{background:var(--soft);color:var(--muted)}
+.qd{font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}.qd.estrela{background:var(--up-bg);color:var(--up)}.qd.burro_de_carga{background:#f8efd9;color:#9a6f17}.qd.quebra_cabeca{background:#e3eaf5;color:#3d5a85}.qd.abacaxi{background:var(--down-bg);color:var(--down)}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line-2);white-space:nowrap}th.n{text-align:right}
+.alto{color:var(--down);font-weight:600}.tabwrap{overflow-x:auto}
+.nota{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--sage-ink);font-weight:600}
+@media(max-width:860px){.quad{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div class="topo"><div><h1>CMV e cardápio</h1><p class="sub" id="sub">Carregando…</p></div>
+<div class="filtros"><button data-p="mes_ant">Mês passado</button><button data-p="mes">Este mês</button><button data-p="d30">Últimos 30 dias</button><input type="date" id="de" aria-label="De"><input type="date" id="ate" aria-label="Até"><button id="ver">Ver</button></div></div>
+<div id="saida" aria-live="polite"><p class="vazio">Calculando custo pelas fichas técnicas…</p></div>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
+const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ',sb=createClient(SB,ANON),unit=new URLSearchParams(location.search).get('restaurant_id');
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const brl0=c=>c==null?'—':(Number(c)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const brl=c=>c==null?'—':(Number(c)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pc=x=>x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const dia=s=>{const [y,m,d]=String(s).slice(0,10).split('-');return d+'/'+m+'/'+y;};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// "hoje" no fuso de São Paulo; ontem é o último dia operacional fechado (virada às 01:30).
+const hojeSP=()=>{const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));h.setHours(12,0,0,0);return h;};
+function periodo(p){
+ const h=hojeSP(),ontem=new Date(h);ontem.setDate(h.getDate()-1);
+ if(p==='mes'){const i=new Date(ontem);i.setDate(1);return [iso(i),iso(ontem)];}
+ if(p==='d30'){const i=new Date(ontem);i.setDate(ontem.getDate()-29);return [iso(i),iso(ontem)];}
+ const f=new Date(h);f.setDate(0);const i=new Date(f);i.setDate(1);return [iso(i),iso(f)];
+}
+// Nomes em linguagem simples, como no novo gestor da Takeat; o apelido clássico fica entre parênteses.
+const QUAD={
+ estrela:['Vende muito e lucra bem (estrela)','Manter e destacar','Vendem muito e dão boa margem.','Mantenha: destaque no cardápio e cuide da padronização.'],
+ burro_de_carga:['Vende muito, lucra pouco (burro de carga)','Rever preço ou custo','Vendem muito, mas a margem por unidade é baixa.','Reveja preço, porção ou ficha: um ajuste pequeno pesa no mês todo.'],
+ quebra_cabeca:['Vende pouco, lucra bem (quebra-cabeça)','Divulgar mais','Boa margem, mas vendem pouco.','Divulgue: sugestão do garçom, posição no cardápio, combo, foto.'],
+ abacaxi:['Vende pouco e lucra pouco (abacaxi)','Rever ou tirar','Vendem pouco e dão pouca margem.','Avalie mudar a receita, o preço ou tirar do cardápio.']};
+const ALVO=30; // CMV-alvo para sugerir preço (mesma conta da Precificação da Takeat: custo ÷ 30%)
+const precoAlvo=p=>p.custo_centavos==null||!p.qtd?null:Math.ceil(p.custo_centavos/p.qtd/(ALVO/100)/10)*10;
+const semFichaBox=()=>{const sf=(dados.produtos||[]).filter(p=>(p.custo_centavos==null||suspeita(p))&&(!filtroCat||p.categoria===filtroCat)).sort((a,b)=>b.venda_centavos-a.venda_centavos);
+ return `<div class="q semficha"><h3>Sem ficha técnica <small>· ${sf.length}</small></h3><div class="o">Sem custo (ou com custo baixo demais) não dá para saber se lucram. <b>Cadastre ou confira a ficha na Takeat.</b></div>${sf.length?`<ol>${sf.slice(0,8).map(p=>`<li>${esc(p.produto)} <small>· ${num(p.qtd)} un. · ${brl0(p.venda_centavos)}${suspeita(p)?' · ficha a conferir':''}</small></li>`).join('')}</ol>${sf.length>8?`<small>e mais ${sf.length-8}</small>`:''}`:'<p class="vazio">Todos têm ficha.</p>'}</div>`;};
+let dados=null,filtroCat='',filtroAbc='';
+// Ficha com custo abaixo de 6% da venda quase sempre está faltando ingrediente: fica fora da matriz.
+const suspeita=p=>p.cmv_pct!=null&&p.cmv_pct<6;
+async function call(inicio,fim){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/gestao-cmv',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({acao:'cmv',restaurant_id:unit,inicio,fim})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||'Não foi possível calcular o CMV agora.');return d;}
+function tabelaProdutos(){
+ const daCat=(dados.produtos||[]).filter(p=>!filtroCat||p.categoria===filtroCat);
+ const tot=daCat.reduce((s,p)=>s+Number(p.venda_centavos),0);
+ const ps=daCat.filter(p=>!filtroAbc||p.abc===filtroAbc);
+ const linhas=ps.map(p=>`<tr><td><span class="abc ${esc(p.abc)}">${esc(p.abc)}</span></td><td>${esc(p.produto)}${filtroCat?'':`<br><small>${esc(p.categoria)}</small>`}</td><td class="n">${num(p.qtd)}</td><td class="n">${brl0(p.venda_centavos)}</td><td class="n">${tot?pc(100*p.venda_centavos/tot):'—'}</td><td class="n">${p.custo_centavos==null?'<small>sem ficha</small>':brl0(p.custo_centavos)}</td><td class="n ${p.cmv_pct>35?'alto':''}">${pc(p.cmv_pct)}</td><td class="n">${brl0(p.margem_centavos)}</td><td>${suspeita(p)?'<small>ficha a conferir</small>':p.quadrante?`<span class="qd ${esc(p.quadrante)}">${QUAD[p.quadrante][1]}</span>`:''}</td></tr>`).join('');
+ return `<div class="tabwrap"><table><thead><tr><th>Curva</th><th>Produto</th><th class="n">Qtd</th><th class="n">Venda</th><th class="n">% venda</th><th class="n">Custo</th><th class="n">CMV</th><th class="n">Margem</th><th>Cardápio</th></tr></thead><tbody>${linhas||'<tr><td colspan="9" class="vazio">Nada neste filtro.</td></tr>'}</tbody></table></div>`;
+}
+function quadrantes(){
+ const ps=(dados.produtos||[]).filter(p=>p.quadrante&&!suspeita(p)&&(!filtroCat||p.categoria===filtroCat));
+ return `<div class="quad">${Object.entries(QUAD).map(([k,[t,,o,acao]])=>{
+  const l=ps.filter(p=>p.quadrante===k).sort((a,b)=>b.venda_centavos-a.venda_centavos);
+  const itens=l.slice(0,8).map(p=>`<li>${esc(p.produto)} <small>· ${num(p.qtd)} un. · margem ${brl(p.margem_centavos/Math.max(1,p.qtd))}/un. · CMV ${pc(p.cmv_pct)}${p.cmv_pct>ALVO&&(k==='burro_de_carga'||k==='abacaxi')?` · para ${ALVO}%: ${brl(precoAlvo(p))}`:''}</small></li>`).join('');
+  return `<div class="q ${k}"><h3>${t} <small>· ${l.length}</small></h3><div class="o">${o} <b>${acao}</b></div>${l.length?`<ol>${itens}</ol>${l.length>8?`<small>e mais ${l.length-8}</small>`:''}`:'<p class="vazio">Nenhum produto.</p>'}</div>`;
+ }).join('')}${semFichaBox()}</div>`;
+}
+function render(){
+ const d=dados,T=d.total||{};
+ el('sub').textContent=`${d.unidade||''} · ${dia(d.inicio)} a ${dia(d.fim)}${d.vendas_ate&&d.vendas_ate<d.fim?' · vendas coletadas até '+dia(d.vendas_ate):''}`;
+ const produtos=d.produtos||[];
+ const semFicha=produtos.filter(p=>p.custo_centavos==null).sort((a,b)=>b.venda_centavos-a.venda_centavos);
+ const altos=produtos.filter(p=>p.cmv_pct>35&&p.venda_centavos>=20000).sort((a,b)=>b.cmv_pct-a.cmv_pct);
+ const gap=T.compras_nota_centavos!=null&&T.custo_sem_chopp_centavos!=null?T.compras_nota_centavos-T.custo_sem_chopp_centavos:null;
+ const cats=[...new Set(produtos.map(p=>p.categoria))];
+ let s=`<div class="kpis">
+ <div class="kpi"><div class="rot">CMV teórico</div><div class="val">${pc(T.cmv_pct)}</div><div class="det">${brl0(T.custo_centavos)} de custo pelas fichas · ${pc(T.cobertura_pct)} da venda tem ficha</div></div>
+ <div class="kpi"><div class="rot">Margem de contribuição</div><div class="val">${brl0(T.margem_centavos)}</div><div class="det">venda dos itens com ficha menos o custo deles</div></div>
+ <div class="kpi"><div class="rot">Comprado por nota (sem chopp)</div><div class="val">${brl0(T.compras_nota_centavos)}</div><div class="det">${pc(T.compras_nota_pct_venda_sem_chopp)} da venda sem chopp · as fichas pedem ${brl0(T.custo_sem_chopp_centavos)}</div></div>
+ <div class="kpi"><div class="rot">Vendidos sem custo na ficha</div><div class="val">${semFicha.length}</div><div class="det">${brl0(semFicha.reduce((a,p)=>a+Number(p.venda_centavos),0))} em vendas sem custo conhecido</div></div></div>`;
+ const avisos=[];
+ if(gap!=null&&T.custo_sem_chopp_centavos>0&&gap>0.2*T.custo_sem_chopp_centavos)avisos.push(['vermelho',`Comprou ${brl0(gap)} a mais do que as fichas pedem (sem chopp)`,`As notas do período somam ${brl0(T.compras_nota_centavos)}; pelas fichas, cozinha, drinks e bebidas deveriam ter consumido ${brl0(T.custo_sem_chopp_centavos)}. A diferença pode ser estoque que sobrou, perda, ficha técnica desatualizada ou nota de limpeza e embalagem. Com contagem de estoque no começo e no fim do período dá para separar cada parte.`]);
+ if(altos.length)avisos.push(['amarelo',`${altos.length} produto(s) com CMV acima de 35%`,altos.slice(0,6).map(p=>`${p.produto} (${pc(p.cmv_pct)}; para ${ALVO}% o preço médio seria ${brl(precoAlvo(p))}, hoje ${brl(p.venda_centavos/p.qtd)})`).join(', ')+'. Confira o preço de venda e a ficha técnica.']);
+ const baixos=produtos.filter(p=>p.cmv_pct!=null&&p.cmv_pct<6&&p.venda_centavos>=20000).sort((a,b)=>b.venda_centavos-a.venda_centavos);
+ if(baixos.length)avisos.push(['amarelo',`${baixos.length} ficha(s) com custo baixo demais (CMV abaixo de 6%)`,baixos.slice(0,6).map(p=>`${p.produto} (${pc(p.cmv_pct)})`).join(', ')+'. Provavelmente falta ingrediente na ficha técnica da Takeat; enquanto isso, o CMV da casa aparece menor do que o real.']);
+ if(semFicha.length)avisos.push(['amarelo',`${semFicha.length} produto(s) vendidos sem custo na ficha`,semFicha.slice(0,6).map(p=>`${p.produto} (${brl0(p.venda_centavos)})`).join(', ')+'. Cadastre a ficha técnica na Takeat para entrarem no CMV.']);
+ if(avisos.length)s+=`<div class="card"><h2>Precisa de atenção</h2>${avisos.map(([n,t,dd])=>`<div class="att"><span class="dot ${n}"></span><div><b>${esc(t)}</b><div class="det">${esc(dd)}</div></div><span></span></div>`).join('')}</div>`;
+ s+=`<div class="card"><h2>Por categoria</h2><div class="tabwrap"><table><thead><tr><th>Categoria</th><th class="n">Venda</th><th class="n">Custo (fichas)</th><th class="n">CMV</th><th class="n">Com ficha</th></tr></thead><tbody>${(d.categorias||[]).map(c=>`<tr><td>${esc(c.categoria)}</td><td class="n">${brl0(c.venda_centavos)}</td><td class="n">${brl0(c.custo_centavos)}</td><td class="n ${c.cmv_pct>35?'alto':''}">${pc(c.cmv_pct)}</td><td class="n">${pc(c.cobertura_pct)}</td></tr>`).join('')}</tbody></table></div></div>`;
+ s+=`<div class="card"><h2>Engenharia de cardápio</h2><p class="nota">Cada produto é comparado com os da mesma categoria: popularidade pela quantidade vendida e margem por unidade (preço menos custo da ficha). Só entram produtos com ficha; fichas com custo abaixo de 6% ficam de fora até serem conferidas. Diferente da Matriz BCG da Takeat, que compara todos os produtos juntos, aqui chopp é comparado com chopp e porção com porção.</p>
+ <div class="filtros" style="margin:8px 0 12px"><label class="nota" for="cat">Categoria</label><select id="cat"><option value="">Todas</option>${cats.map(c=>`<option ${c===filtroCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ <div id="quad">${quadrantes()}</div></div>`;
+ s+=`<div class="card"><h2>Curva ABC</h2><p class="nota">A = produtos que fazem os primeiros 80% da venda; B = os 15% seguintes; C = os últimos 5%.</p>
+ <div class="filtros" style="margin:8px 0 12px">${['','A','B','C'].map(a=>`<button data-abc="${a}" class="${a===filtroAbc?'ativo':''}">${a||'Todos'}</button>`).join('')}</div><div id="tab">${tabelaProdutos()}</div></div>`;
+ s+=`<details class="card"><summary>Como é calculado</summary><p class="nota">${esc(d.criterio||'')}</p><p class="nota">Fichas técnicas lidas da Takeat em ${d.fichas_atualizadas_em?new Date(d.fichas_atualizadas_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—'}.</p></details>`;
+ el('saida').innerHTML=s;
+ el('cat').onchange=e=>{filtroCat=e.target.value;el('quad').innerHTML=quadrantes();el('tab').innerHTML=tabelaProdutos();};
+ document.querySelectorAll('[data-abc]').forEach(b=>b.onclick=()=>{filtroAbc=b.dataset.abc;document.querySelectorAll('[data-abc]').forEach(x=>x.classList.toggle('ativo',x===b));el('tab').innerHTML=tabelaProdutos();});
+}
+async function carregar(inicio,fim){
+ if(!unit||!/^[0-9a-f-]{36}$/i.test(unit)){el('saida').innerHTML='<p class="erro">Abra esta tela pelo portal de gestão.</p>';return;}
+ el('de').value=inicio;el('ate').value=fim;el('saida').innerHTML='<p class="vazio">Calculando custo pelas fichas técnicas…</p>';
+ try{dados=await call(inicio,fim);render();}catch(e){el('saida').innerHTML=`<p class="erro">${esc(e.message)}</p>`;}
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('ativo',x===b));carregar(...periodo(b.dataset.p));});
+el('ver').onclick=()=>{if(el('de').value&&el('ate').value){document.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('ativo'));carregar(el('de').value,el('ate').value);}};
+const conteudoPrincipal=document.querySelector('main');
+new ResizeObserver(()=>parent.postMessage({hojeAltura:Math.ceil(conteudoPrincipal.getBoundingClientRect().height)},location.origin)).observe(conteudoPrincipal);
+document.querySelector('[data-p="mes_ant"]').classList.add('ativo');
+carregar(...periodo('mes_ant'));
+</script></body></html>
