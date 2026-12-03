@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guia dos gestores · Feitoria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: uma coluna de leitura, índice fixo no topo; cartões só nos quatro "lugares" do sistema */
+:root{
+  --bg:#f3f5f2; --paper:#ffffff; --ink:#17221c; --muted:#58665e; --line:#d6dfd8;
+  --green:#1f6f4a; --green-soft:#e1efe6; --amber:#8d5d0b; --amber-soft:#fbf1da; --red:#a3352b; --red-soft:#f8e4e1;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --bg:#111814; --paper:#18211c; --ink:#e6eee8; --muted:#a2b0a7; --line:#2c3a32;
+  --green:#6cc595; --green-soft:#1d3428; --amber:#e2b158; --amber-soft:#33291a; --red:#ef8a7e; --red-soft:#3a201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);margin:0}
+.wrap{max-width:920px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:grid;gap:10px;padding-block:8px 18px;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 .78rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+h1{font:800 clamp(2rem,5vw,2.9rem)/1.05 var(--display);margin:0;text-wrap:balance}
+h2{font:800 1.55rem/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:600 1.05rem/1.3 var(--body);margin:0}
+p{margin:0}
+.lead{font-size:1.08rem;color:var(--muted);max-width:66ch}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+nav.toc a{font-size:.88rem;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--paper)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--green);color:var(--green);outline:none}
+section{display:grid;gap:16px;padding-block:34px 6px}
+.sub{color:var(--muted);max-width:66ch}
+.places{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.place{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start;min-width:0}
+.place .who{font-size:.85rem;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:6px;font:600 .82rem/1 var(--body);padding:6px 10px;border-radius:999px;background:var(--green-soft);color:var(--green);width:fit-content}
+.place ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.95rem}
+.link{font:500 .78rem/1.4 var(--mono);color:var(--muted);word-break:break-all;background:var(--bg);border-radius:8px;padding:8px 10px;border:1px solid var(--line)}
+.callout{border-radius:12px;padding:14px 16px;display:grid;gap:4px}
+.callout.warn{background:var(--amber-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
+.callout.warn b{color:var(--amber)}
+.callout.info{background:var(--green-soft);border:1px solid color-mix(in srgb,var(--green) 30%,transparent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.off{color:var(--muted)}
+.steps{display:grid;gap:12px}
+details{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:0}
+summary{cursor:pointer;padding:14px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--green);font-weight:700}
+details[open] summary::after{content:"–"}
+summary:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:12px}
+details .body{padding:0 16px 16px;display:grid;gap:8px}
+details ol{margin:0;padding-left:20px;display:grid;gap:4px}
+.path{font-weight:600;color:var(--green)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rule{border-left:3px solid var(--green);padding:4px 0 4px 12px;display:grid;gap:2px}
+.rule p{color:var(--muted);font-size:.93rem}
+.faq{display:grid;gap:10px}
+.msg{font:500 .85rem/1.4 var(--mono);background:var(--red-soft);color:var(--red);border-radius:6px;padding:2px 8px;width:fit-content}
+.faq .item{display:grid;gap:6px;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:no-preference){details[open] .body{animation:abre .18s ease-out}@keyframes abre{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}}
+[hidden]{display:none!important}
+@media print{body{background:#fff}nav.toc{display:none}details .body{display:grid!important}}
+</style></head><body>
+<div class="wrap">
+<header class="top">
+  <span class="eyebrow">PUB Mogi · para Douglas e Susanna</span>
+  <h1>Guia dos gestores</h1>
+  <p class="lead">O sistema tem quatro lugares diferentes, e cada um pede uma coisa para entrar. A gestão é com e-mail e senha. O Meu portal pede PIN e data de nascimento, e o ponto fica dentro dele. As etiquetas, só PIN. Atualizado em 03/12/2026.</p>
+  <nav class="toc" aria-label="Índice">
+    <a href="#lugares">Os quatro lugares</a>
+    <a href="#escala">Escala dos CLT</a>
+    <a href="#rotina">Rotina da semana</a>
+    <a href="#como">Como fazer</a>
+    <a href="#problemas">Quando algo dá errado</a>
+    <a href="#regras">Regras que não mudam</a>
+  </nav>
+</header>
+
+<section id="lugares">
+  <h2>Os quatro lugares</h2>
+  <p class="sub">A equipe recebe um link só, o do Meu portal. O ponto fica lá dentro, no botão Meu ponto, junto com a trilha, o certificado e os documentos.</p>
+  <div class="places">
+    <article class="place">
+      <h3>Gestão</h3>
+      <span class="who">Douglas e Susanna</span>
+      <span class="key">E-mail e senha</span>
+      <ul><li>Escala, PIN, pendências do ponto e folha</li><li>Contas a pagar e resultados</li><li>Assinar a prática da trilha</li></ul>
+      <div class="link">da.gd/SvQtu</div>
+    </article>
+    <article class="place">
+      <h3>Ponto</h3>
+      <span class="who">Os 4 CLT, pelo celular</span>
+      <span class="key">Meu portal › Meu ponto</span>
+      <ul><li>Entrada, saída para o intervalo, volta e saída, nessa ordem</li><li>Foto na entrada e na saída</li><li>Só aceita a até 40 m do pub</li></ul>
+      <p class="sub" style="font-size:.88rem">O link direto do ponto não é mais divulgado. Ele continua funcionando como plano B, se o ponto não abrir dentro do Meu portal: da.gd/BvSGe</p>
+    </article>
+    <article class="place">
+      <h3>Meu portal</h3>
+      <span class="who">Os 4 CLT</span>
+      <span class="key">PIN e data de nascimento</span>
+      <ul><li>Meu ponto</li><li>Trilha do salão: teste, certificado e prêmios</li><li>Documentos para ler e assinar</li></ul>
+      <div class="link">da.gd/W5lPGE</div>
+    </article>
+    <article class="place">
+      <h3>Etiquetas</h3>
+      <span class="who">CLT da cozinha</span>
+      <span class="key">Só o PIN</span>
+      <ul><li>Produto, forma de guardar e imprimir</li><li>Validade calculada pelo sistema</li><li>Impressora NIIMBOT B1 Pro</li></ul>
+      <div class="link">da.gd/QOyFR</div>
+    </article>
+  </div>
+  <div class="callout info">
+    <b>Abertos, sem PIN</b>
+    <p>Operação (mapa das mesas, chopes e recado, que pode ser anônimo), Treinamento em vídeo e NR-1. Esses links podem ir no grupo e ficar no QR do vestiário.</p>
+  </div>
+  <div class="callout warn">
+    <b>Freela não usa nenhum desses lugares.</b>
+    <p>Freela não tem PIN, não bate ponto, não imprime etiqueta e não entra no Meu portal. A escala e o pagamento dos freelas ficam só na gestão, em Equipe › Escala da semana.</p>
+  </div>
+</section>
+
+<section id="escala">
+  <h2>Escala dos CLT</h2>
+  <p class="sub">5 dias por semana, 8 horas de trabalho e 1 hora de intervalo. A escala de cada pessoa, sempre atualizada, fica em <span class="path">Equipe › Jornadas e feriados</span>. A nova escala vale de fato a partir de 17/12/2026; o que aparecer de diferente antes disso é tratado no fechamento do mês.</p>
+  <p class="sub">Giovana folga no 1º domingo do mês. Nessa semana ela trabalha na quinta anterior, folga domingo e segunda, e trabalha na terça seguinte. Já está lançado até março de 2027.</p>
+</section>
+
+<section id="rotina">
+  <h2>Rotina da semana</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>O quê</th><th>Quem</th><th>Quando</th><th>Onde na gestão</th></tr></thead>
+    <tbody>
+      <tr><td>Olhar o que precisa de atenção</td><td>Susanna</td><td>Todo dia, na abertura</td><td>Hoje</td></tr>
+      <tr><td>Tratar as pendências do ponto</td><td>Susanna</td><td>Todo dia</td><td>Equipe › Pendências</td></tr>
+      <tr><td>Montar a escala dos freelas</td><td>Susanna</td><td>Até quinta</td><td>Equipe › Escala da semana</td></tr>
+      <tr><td>Fechar o pagamento dos freelas</td><td>Douglas</td><td>Segunda</td><td>Equipe › Escala da semana</td></tr>
+      <tr><td>Conferir as contas a pagar</td><td>Susanna</td><td>Terça e sexta</td><td>Dinheiro › Pagar e conferir</td></tr>
+      <tr><td>Revisar a semana</td><td>Douglas</td><td>Terça</td><td>Resultados › Semana passada</td></tr>
+      <tr><td>Fechar a folha de ponto</td><td>Douglas</td><td>Fim do mês</td><td>Equipe › Folha de ponto</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="como">
+  <h2>Como fazer</h2>
+  <p class="sub">Toque em cada item para abrir o passo a passo.</p>
+  <div class="steps">
+    <details open>
+      <summary>Alguém esqueceu de bater o ponto</summary>
+      <div class="body">
+        <ol>
+          <li>Abra <span class="path">Equipe › Pendências</span>. O sistema confere tudo às 02:10 e mostra o que ficou faltando.</li>
+          <li>Na linha da pessoa, use <b>lançar ponto</b> com o horário real e o motivo, por exemplo "esqueceu de marcar a volta do intervalo".</li>
+          <li>Depois marque a pendência como tratada.</li>
+        </ol>
+        <p class="sub">A marcação original nunca é apagada. A correção entra como um registro novo, com o seu nome, o horário e o motivo.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Trocar uma folga ou um horário em um dia só</summary>
+      <div class="body"><ol>
+        <li>Abra <span class="path">Equipe › Jornadas e feriados</span>.</li>
+        <li>Clique em <b>Lançar exceção</b>, escolha a pessoa e o dia.</li>
+        <li>Marque "É folga" ou coloque o horário daquele dia, com o intervalo. Escreva o motivo.</li>
+      </ol></div>
+    </details>
+    <details>
+      <summary>Mudar a escala fixa de alguém</summary>
+      <div class="body"><ol>
+        <li>Em <span class="path">Equipe › Jornadas e feriados</span>, clique em <b>editar</b> na linha da pessoa.</li>
+        <li>Escolha a data em que a escala nova passa a valer.</li>
+        <li>Preencha os 7 dias: folga, entrada, início e volta do intervalo, saída. Salve.</li>
+      </ol>
+      <p class="sub">A escala antiga não some: ela continua valendo para os dias anteriores, e a folha desses dias não muda.</p></div>
+    </details>
+    <details>
+      <summary>Criar ou trocar o PIN de alguém</summary>
+      <div class="body"><ol>
+        <li>Em <span class="path">Equipe › Equipe e cadastros</span>, clique em <b>PIN</b> na linha da pessoa.</li>
+        <li>A própria pessoa digita de 4 a 6 números, sem você olhar.</li>
+        <li>Se o número já for de outra pessoa, o sistema recusa. Peça outro.</li>
+      </ol>
+      <p class="sub">Evite 1234, 0000 e a data de nascimento. O PIN vale como assinatura.</p></div>
+    </details>
+    <details>
+      <summary>Admitir um CLT novo</summary>
+      <div class="body"><ol>
+        <li>Em <span class="path">Equipe › Equipe e cadastros</span>, clique em <b>Novo colaborador</b>.</li>
+        <li>Vínculo CLT, marque "Registra ponto", acesso ao portal "Completo". Preencha a data de nascimento e a de admissão.</li>
+        <li>Crie o PIN com a pessoa ao lado.</li>
+        <li>Lance a escala fixa em Jornadas e feriados.</li>
+      </ol>
+      <p class="sub">Sem a data de admissão a folha não fecha. Sem a data de nascimento a pessoa não entra no Meu portal.</p></div>
+    </details>
+    <details>
+      <summary>Desligar alguém</summary>
+      <div class="body"><ol>
+        <li>Em <span class="path">Equipe › Equipe e cadastros</span>, clique em <b>editar</b>.</li>
+        <li>Preencha "Desligamento" com a data. Desmarque "Registra ponto" e mude o acesso ao portal para "Sem acesso".</li>
+      </ol>
+      <p class="sub">Ninguém é apagado do sistema. O histórico de ponto e de pagamentos fica guardado.</p></div>
+    </details>
+    <details>
+      <summary>Assinar a prática da trilha do salão</summary>
+      <div class="body"><ol>
+        <li>A pessoa faz o teste no Meu portal. Precisa de 70% em cada módulo.</li>
+        <li>Você acompanha a prática no salão.</li>
+        <li>Em <span class="path">Equipe › Trilha do salão</span>, assine com a sua conta da gestão. O certificado sai quando os 4 módulos estiverem completos.</li>
+      </ol></div>
+    </details>
+    <details>
+      <summary>Alguém trocou de celular e não entra no Meu portal</summary>
+      <div class="body"><ol>
+        <li>Em <span class="path">Equipe › Equipe e cadastros</span>, abra <b>Aparelhos e acessos</b>.</li>
+        <li>Veja o aparelho da pessoa e libere ou bloqueie.</li>
+      </ol>
+      <p class="sub">O ponto não depende do aparelho, só do PIN e da localização.</p></div>
+    </details>
+  </div>
+</section>
+
+<section id="problemas">
+  <h2>Quando algo dá errado</h2>
+  <p class="sub">A mensagem que aparece no celular e o que fazer.</p>
+  <div class="faq">
+    <div class="item"><span class="msg">PIN incorreto ou link inválido</span><p>A pessoa errou o PIN ou abriu um link cortado. Mande o link de novo. Se esqueceu o PIN, crie outro na gestão.</p></div>
+    <div class="item"><span class="msg">Você parece estar a 85 m do pub (o limite é 40 m)</span><p>O GPS errou ou a pessoa não está no pub. Ela pode insistir: a marcação entra, mas vira pendência para você conferir.</p></div>
+    <div class="item"><span class="msg">Precisamos da sua localização</span><p>O celular bloqueou a localização. Nas configurações do navegador, permita a localização para o site.</p></div>
+    <div class="item"><span class="msg">Agora só cabe "Volta do intervalo"</span><p>A ordem das marcações é travada. Se a pessoa pulou uma marcação, você corrige em Pendências.</p></div>
+    <div class="item"><span class="msg">Muitas tentativas de PIN neste aparelho</span><p>Foram muitos erros seguidos. Espere 10 minutos e tente de novo.</p></div>
+    <div class="item"><span class="msg">Instabilidade momentânea</span><p>Problema nosso, não da pessoa. Tente de novo em alguns segundos. Se continuar, avise o Douglas.</p></div>
+  </div>
+</section>
+
+<section id="regras">
+  <h2>Regras que não mudam</h2>
+  <div class="rules">
+    <div class="rule"><h3>Nada é apagado</h3><p>Toda correção entra como registro novo, com autor, horário e motivo.</p></div>
+    <div class="rule"><h3>PIN é pessoal</h3><p>Bater o ponto de outra pessoa é falta grave. O PIN vale como assinatura.</p></div>
+    <div class="rule"><h3>O dia fecha às 01:30</h3><p>Quem sai depois da meia-noite conta no dia em que entrou.</p></div>
+    <div class="rule"><h3>Foto é só prova</h3><p>Não existe reconhecimento facial. A foto fica guardada para conferência.</p></div>
+    <div class="rule"><h3>Acima de R$ 500</h3><p>Combinado: pagamento acima de R$ 500 passa pelo Douglas, mesmo que a conta da Susanna consiga aprovar no sistema.</p></div>
+    <div class="rule"><h3>Freela fora</h3><p>Freela é escalado e pago na gestão. Não tem PIN nem ponto.</p></div>
+  </div>
+</section>
+
+<footer>Feitoria da Cerveja · PUB Mogi. Dúvida sobre o sistema: Douglas.</footer>
+</div>
+<script>
+// Dentro da gestão (iframe de altura total): índice rola a janela de cima; altura avisada ao quadro.
+document.querySelectorAll('nav.toc a').forEach(a=>a.addEventListener('click',e=>{const alvo=document.querySelector(a.getAttribute('href'));if(alvo){e.preventDefault();alvo.scrollIntoView({behavior:'smooth',block:'start'});}}));
+if(parent!==window){const avisar=()=>parent.postMessage({guiaAltura:document.documentElement.scrollHeight},'*');new ResizeObserver(avisar).observe(document.body);document.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',avisar));}
+</script>
+</body></html>
