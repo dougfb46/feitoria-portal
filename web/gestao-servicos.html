@@ -395,7 +395,7 @@ function abaSemana(){
 function abaHoje(){
   const url = new URL(location.pathname.includes('/web/')?'hoje.html':'web/hoje.html',location.href);
   url.searchParams.set('restaurant_id',unidade.id);
-  url.searchParams.set('v','20261108-hoje');
+  url.searchParams.set('v','20261203-hoje');
   conteudo().innerHTML = `<iframe title="Hoje" src="${esc(url.href)}" style="width:100%;height:1500px;border:0;border-radius:12px"></iframe>`;
   const quadro = conteudo().querySelector("iframe");
   const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.hojeAltura)) { const alvo = Math.max(700, Math.ceil(e.data.hojeAltura) + 20); if (Math.abs(quadro.offsetHeight - alvo) > 2) quadro.style.height = alvo + "px"; } };
@@ -406,7 +406,7 @@ function abaHoje(){
 function abaBaixas(){
   const url = new URL(location.pathname.includes('/web/')?'baixas.html':'web/baixas.html',location.href);
   url.searchParams.set('restaurant_id',unidade.id);
-  url.searchParams.set('v','20261125-lancamento');
+  url.searchParams.set('v','20261203-conciliacao');
   conteudo().innerHTML = `<iframe title="Conferir pagamentos" src="${esc(url.href)}" style="width:100%;height:1400px;border:0;border-radius:12px"></iframe>`;
   const quadro = conteudo().querySelector("iframe");
   const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.baixasAltura)) quadro.style.height = Math.max(700, Math.ceil(e.data.baixasAltura) + 20) + "px"; };
