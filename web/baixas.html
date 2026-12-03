@@ -23,7 +23,7 @@ details summary{cursor:pointer;color:var(--green);font-size:13px}.scroll{overflo
 button.discreto{background:transparent;border-color:var(--line);color:var(--green);padding:4px 10px;font-size:13px}
 .bloco{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.bloco>summary{font-size:15px;font-weight:600}
 .msg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}.msg pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:6px 0 0;color:var(--ink)}
-.bloco ol li{margin:4px 0}
+.bloco ol li{margin:4px 0}small.comp{display:inline-block;margin-top:3px;color:var(--ink)}small.comp a{color:var(--green);font-weight:600}
 @media(max-width:820px){.cards{grid-template-columns:1fr 1fr}.campos{grid-template-columns:1fr 1fr}.conta{grid-template-columns:26px 1fr;}.conta .venc,.conta .desc{grid-column:2}.conta .valor{grid-column:2;text-align:left}}
 @media(max-width:460px){.campos{grid-template-columns:1fr}.campos .largo{grid-column:auto}main{padding:8px}}
 </style></head><body><main>
@@ -35,7 +35,7 @@ button.discreto{background:transparent;border-color:var(--line);color:var(--gree
 <section class="panel" id="andamento" hidden></section>
 <div class="cards" id="cards"></div>
 <section class="panel" id="filtros" hidden><div class="linha"><label style="flex:1 1 220px">Buscar<input id="busca" type="search" placeholder="Fornecedor, descrição, nº da nota" style="width:100%"></label>
-<label>Vencimento<select id="faixa"><option value="todas">Todos</option><option value="antigas">Vencidas há mais de 60 dias</option><option value="recentes">Vencidas nos últimos 60 dias</option><option value="avencer">A vencer</option><option value="zero">Valor zerado</option><option value="duplicadas">Possíveis duplicadas</option><option value="dono">Decisão do dono</option></select></label>
+<label>Vencimento<select id="faixa"><option value="todas">Todos</option><option value="antigas">Vencidas há mais de 60 dias</option><option value="recentes">Vencidas nos últimos 60 dias</option><option value="avencer">A vencer</option><option value="zero">Valor zerado</option><option value="duplicadas">Possíveis duplicadas</option><option value="dono">Decisão do dono</option><option value="comprovante">Com comprovante no e-mail</option></select></label>
 <label>Ordem<select id="ordem"><option value="fornecedor">Por fornecedor</option><option value="vencimento">Por vencimento</option><option value="valor">Maior valor primeiro</option></select></label></div>
 <p class="sub" id="ajuda-aba" style="margin:8px 0 0"></p></section>
 <div id="lista"></div>
@@ -69,7 +69,9 @@ function daAba(a){const s=ABAS.find(x=>x[0]===a)[2];return D.contas.filter(c=>s.
 function cards(){el('cards').innerHTML=ABAS.map(([id,nome])=>{const xs=daAba(id);return `<button class="card ${aba===id?'ativo':''}" data-aba="${id}"><small>${nome}</small><strong>${xs.length}</strong><small>${brl(xs.reduce((a,c)=>a+(c.centavos??0),0))}</small></button>`;}).join('');
  el('cards').querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{aba=b.dataset.aba;sel.clear();render();});}
 function filtradas(){const q=el('busca').value.trim().toLowerCase(),f=el('faixa').value,hoje=D.hoje,h60=new Date(Date.parse(hoje+'T12:00Z')-60*864e5).toISOString().slice(0,10);
- return daAba(aba).filter(c=>(!q||[c.fornecedor,c.descricao,c.categoria,c.nf_numero].some(x=>String(x??'').toLowerCase().includes(q)))&&(f==='todas'||(f==='antigas'&&c.vencimento<h60)||(f==='recentes'&&c.vencimento>=h60&&c.vencimento<hoje)||(f==='avencer'&&c.vencimento>=hoje)||(f==='zero'&&!c.centavos)||(f==='duplicadas'&&dup.has(c.lancamento_id))||(f==='dono'&&especial(c))));}
+ return daAba(aba).filter(c=>(!q||[c.fornecedor,c.descricao,c.categoria,c.nf_numero].some(x=>String(x??'').toLowerCase().includes(q)))&&(f==='todas'||(f==='antigas'&&c.vencimento<h60)||(f==='recentes'&&c.vencimento>=h60&&c.vencimento<hoje)||(f==='avencer'&&c.vencimento>=hoje)||(f==='zero'&&!c.centavos)||(f==='duplicadas'&&dup.has(c.lancamento_id))||(f==='dono'&&especial(c))||(f==='comprovante'&&comprovanteUnico(c))));}
+// O comprovante do e-mail que vale sozinho para a conta (par único).
+const comprovanteUnico=c=>(c.sugestoes||[]).find(s=>s.unico)??null;
 // Contas que o dono decide (24/11/2026): pagamentos à Feitoria e, sem fornecedor, revenda e equipamentos.
 const especial=c=>quem(c)==='Feitoria'||(!c.fornecedor&&/^(Produtos para Revendas|Aquisição de Bens e Equipamentos)/i.test(c.categoria??''));
 // Mesmo fornecedor, mesmo valor e mesmo vencimento, ainda em aberto: pode ser a mesma conta lançada duas vezes.
@@ -79,10 +81,12 @@ const quem=c=>c.fornecedor||(c.tipo==='title'?'Títulos agrupados':c.categoria?c
 function linhaConta(c){const u=c.ultima;const tag=c.situacao==='valor_mudou'?'warn':['recusada','nao_pago'].includes(c.situacao)?'bad':c.situacao==='aguardando_aprovacao'?'warn':'';
  const info=[c.nf_numero?'NF '+esc(c.nf_numero):'',c.tipo==='title'?'título':'',c.itens?c.itens+' itens':'',c.categoria?esc(c.categoria):'',c.conta_bancaria?'conta prevista: '+esc(c.conta_bancaria):'',c.forma_pagamento?esc(c.forma_pagamento):''].filter(Boolean).join(' · ');
  const conf=u?`<br><small>${u.decisao==='pago'?`Pago em ${dia(u.pago_em)} · ${esc(contaNome(u.conta_bancaria_id))}${u.forma_pagamento_id?' · '+esc(formaNome(u.forma_pagamento_id)):''} · prova: ${esc(u.prova)}`:esc(u.decisao==='nao_pago'?'Não foi paga':'Não sabe')} — ${esc(u.autor)} (${esc(u.papel)}), ${quando(u.criado_em)}: “${esc(u.motivo)}”</small>`:'';
+ // Conciliação (03/12/2026): comprovante de pagamento do e-mail com o mesmo valor e data perto do vencimento.
+ const comp=(c.sugestoes||[]).slice(0,2).map(s=>`<br><small class="comp">✉ Comprovante no e-mail: ${brl(s.centavos)} em ${dia(s.data)} · ${esc(s.texto||'aviso de pagamento')} ${s.unico?'<span class="badge">confere</span>':'<span class="badge warn" title="Há mais de uma conta ou mais de um comprovante com esse valor">confira: mais de uma opção</span>'}${s.nome?'<span class="badge">nome confere</span>':''}${s.forca==='enviado'?'<span class="badge warn" title="O e-mail diz que o pagamento foi enviado, não que foi finalizado">só enviado</span>':''}${s.url?` <a href="${esc(s.url)}" target="_blank" rel="noopener">abrir e-mail</a>`:''}</small>`).join('');
  const hist=c.historico?.length>1?`<details><summary>Histórico (${c.historico.length})</summary>${c.historico.map(h=>`<small>${quando(h.criado_em)} · ${esc(h.autor)} · ${esc(h.tipo==='conferencia'?(h.decisao==='pago'?'conferiu: pago':h.decisao==='nao_pago'?'conferiu: não pago':'conferiu: não sabe'):h.tipo==='aprovacao'?'aprovou':'recusou')} — “${esc(h.motivo)}”</small><br>`).join('')}</details>`:'';
  const marcavel=['conferir','aprovar','duvidas'].includes(aba)&&!(aba==='aprovar'&&D.papel!=='dono');
  return `<div class="conta">${marcavel?`<input type="checkbox" data-sel="${c.lancamento_id}" ${sel.has(c.lancamento_id)?'checked':''} aria-label="Selecionar conta">`:'<span></span>'}<div class="venc"><strong>${dia(c.vencimento)}</strong><br><small>vencimento</small></div>
- <div class="desc">${esc(c.descricao||quem(c))}<span class="badge ${tag}">${esc(NOMES[c.situacao]??c.situacao)}</span>${dup.has(c.lancamento_id)?'<span class="badge warn" title="Mesmo fornecedor, valor e vencimento de outra conta em aberto">possível duplicada</span>':''}<br><small>${info}</small>${conf}${c.nf_chave?` <button class="discreto" data-nota="${c.lancamento_id}" style="padding:2px 8px;font-size:12px">Ver nota e parcelas</button><div id="nota-${c.lancamento_id}"></div>`:''}${hist}</div>
+ <div class="desc">${esc(c.descricao||quem(c))}<span class="badge ${tag}">${esc(NOMES[c.situacao]??c.situacao)}</span>${dup.has(c.lancamento_id)?'<span class="badge warn" title="Mesmo fornecedor, valor e vencimento de outra conta em aberto">possível duplicada</span>':''}<br><small>${info}</small>${conf}${comp}${c.nf_chave?` <button class="discreto" data-nota="${c.lancamento_id}" style="padding:2px 8px;font-size:12px">Ver nota e parcelas</button><div id="nota-${c.lancamento_id}"></div>`:''}${hist}</div>
  <div class="valor"><strong>${brl(c.centavos)}</strong>${c.centavos===0?'<br><small>valor zerado</small>':''}</div></div>`;}
 function lista(){const xs=filtradas();if(!xs.length){el('lista').innerHTML=`<p class="panel sub">Nada aqui com estes filtros.</p>`;return;}
  const ord=el('ordem').value;
@@ -98,6 +102,10 @@ function lista(){const xs=filtradas();if(!xs.length){el('lista').innerHTML=`<p c
  else{const g=new Map();for(const c of xs){const k=quem(c);g.set(k,[...(g.get(k)??[]),c]);}
   el('lista').innerHTML=[...g.entries()].sort((a,b)=>b[1].length-a[1].length).map(([k,cs])=>`<section class="grupo"><header class="linha fim"><div><h3>${esc(k)}</h3><small>${cs.length} conta(s) · ${brl(cs.reduce((a,c)=>a+(c.centavos??0),0))} · vencimentos de ${dia(cs[0].vencimento)} a ${dia(cs.at(-1).vencimento)}</small></div>${['conferir','aprovar','duvidas'].includes(aba)&&!(aba==='aprovar'&&D.papel!=='dono')?`<button data-grupo="${esc(k)}">Selecionar todas (${cs.length})</button>`:''}</header>${cs.map(linhaConta).join('')}</section>`).join('');
   el('lista').querySelectorAll('[data-grupo]').forEach(b=>b.onclick=()=>{const cs=g.get(b.dataset.grupo);const todas=cs.every(c=>sel.has(c.lancamento_id));cs.forEach(c=>todas?sel.delete(c.lancamento_id):sel.add(c.lancamento_id));lista();barra();});}
+ // Conciliação: com o filtro de comprovante, um botão marca de uma vez todas as contas com par único.
+ if(aba==='conferir'&&el('faixa').value==='comprovante'){const us=xs.filter(comprovanteUnico),todas=us.length&&us.every(c=>sel.has(c.lancamento_id));
+  el('lista').insertAdjacentHTML('afterbegin',`<section class="panel linha fim"><span><b>${us.length} conta(s)</b> com um comprovante de pagamento no e-mail que bate no valor e na data. Confira algumas no e-mail e registre todas de uma vez.</span><button class="prim" id="sel-comp">${todas?'Limpar seleção':`Selecionar as ${us.length}`}</button></section>`);
+  el('sel-comp').onclick=()=>{us.forEach(c=>todas?sel.delete(c.lancamento_id):sel.add(c.lancamento_id));lista();barra();};}
  el('lista').querySelectorAll('[data-sel]').forEach(i=>i.onchange=()=>{const id=Number(i.dataset.sel);i.checked?sel.add(id):sel.delete(id);barra();});
  el('lista').querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>verNota(Number(b.dataset.nota),b));
  altura();}
@@ -118,23 +126,37 @@ function barra(){const b=el('barra');const xs=D.contas.filter(c=>sel.has(c.lanca
  const total=brl(xs.reduce((a,c)=>a+(c.centavos??0),0)),acima=xs.filter(c=>(c.centavos??0)>D.alcada_centavos).length;
  if(aba==='aprovar'){b.innerHTML=`<div class="linha fim"><strong>${xs.length} selecionada(s) · ${total}</strong><button id="limpar">Limpar seleção</button></div><label style="margin-top:8px">Motivo da decisão<textarea id="d-motivo" placeholder="Ex.: conferi o extrato da Stone"></textarea></label><div class="linha" style="margin-top:8px"><button class="prim" id="aprovar">Aprovar</button><button class="perigo" id="recusar">Recusar</button></div>`;
   el('aprovar').onclick=()=>decidir(true);el('recusar').onclick=()=>decidir(false);}
- else{const opc=(xs2,f)=>xs2.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join(''),futuras=xs.some(c=>!c.vencimento||c.vencimento>D.hoje);
+ else{const opc=(xs2,f)=>xs2.map(x=>`<option value="${x.id}">${esc(f(x))}</option>`).join(''),futuras=xs.some(c=>!c.vencimento||c.vencimento>D.hoje),porComp=xs.every(comprovanteUnico);
   b.innerHTML=`<div class="linha fim"><strong>${xs.length} selecionada(s) · ${total}</strong><button id="limpar">Limpar seleção</button></div>
-  <div class="decisao" style="margin:10px 0"><label><input type="radio" name="dec" value="pago" checked> Foi pago</label><label><input type="radio" name="dec" value="nao_pago"> Não foi pago</label><label><input type="radio" name="dec" value="nao_sei"> Não sei</label></div>
-  <div class="campos" id="campos-pago"><label>Data do pagamento<select id="c-quando"><option value="data">Uma data para todas</option><option value="vencimento"${futuras?' disabled':''}>No vencimento de cada conta${futuras?' (há conta a vencer)':''}</option></select></label><label id="c-data-l">Pago em<input type="date" id="c-data" max="${D.hoje}"></label><label>Saiu da conta<select id="c-conta"><option value="">Escolha…</option>${(D.atualizacao?.contas??[]).map(x=>`<option value="${x.id}"${x.id===D.conta_padrao_id?' selected':''}>${esc(x.nome+(x.banco?' · '+x.banco:''))}</option>`).join('')}</select></label><label>Forma<select id="c-forma"><option value="">Não informar</option>${opc(D.atualizacao?.formas??[],x=>x.nome)}</select></label><label class="largo">Prova<input id="c-prova" placeholder="Ex.: extrato Stone de 05/11/2026" style="width:100%"></label></div>
+  <div class="decisao" style="margin:10px 0">${porComp?'<label><input type="radio" name="dec" value="comprovante" checked> Pago, pelo comprovante do e-mail</label>':''}<label><input type="radio" name="dec" value="pago"${porComp?'':' checked'}> Foi pago</label><label><input type="radio" name="dec" value="nao_pago"> Não foi pago</label><label><input type="radio" name="dec" value="nao_sei"> Não sei</label></div>
+  <div class="campos" id="campos-pago"><label id="c-quando-l">Data do pagamento<select id="c-quando"><option value="data">Uma data para todas</option><option value="vencimento"${futuras?' disabled':''}>No vencimento de cada conta${futuras?' (há conta a vencer)':''}</option></select></label><label id="c-data-l">Pago em<input type="date" id="c-data" max="${D.hoje}"></label><label>Saiu da conta<select id="c-conta"><option value="">Escolha…</option>${(D.atualizacao?.contas??[]).map(x=>`<option value="${x.id}"${x.id===D.conta_padrao_id?' selected':''}>${esc(x.nome+(x.banco?' · '+x.banco:''))}</option>`).join('')}</select></label><label>Forma<select id="c-forma"><option value="">Não informar</option>${opc(D.atualizacao?.formas??[],x=>x.nome)}</select></label><label class="largo" id="c-prova-l">Prova<input id="c-prova" placeholder="Ex.: extrato Stone de 05/11/2026" style="width:100%"></label></div>
+  <p class="sub" id="c-comp-ajuda" hidden style="margin:6px 0 0">Cada conta fica paga na data do seu comprovante, e a prova é o próprio e-mail, que fica ligado à conferência. Abra alguns e-mails para conferir antes de registrar.</p>
   <p class="sub" id="c-quando-ajuda" hidden style="margin:6px 0 0">Cada conta fica paga na data do próprio vencimento. Use só quando o extrato mostrar o pagamento nesses dias; se alguma foi paga em outro dia, registre essa separada.</p>
   <label style="margin-top:8px">Motivo / de onde veio a informação<textarea id="c-motivo" placeholder="Ex.: fornecedor confirmou por WhatsApp que está tudo quitado até setembro"></textarea></label>
   ${acima&&D.papel!=='dono'?`<p class="aviso">${acima} conta(s) acima de ${brl(D.alcada_centavos)} vão esperar a aprovação do dono.</p>`:''}
   <div class="linha" style="margin-top:8px"><button class="prim" id="registrar">Registrar conferência</button></div>`;
-  b.querySelectorAll('[name=dec]').forEach(r=>r.onchange=()=>{const pago=b.querySelector('[name=dec]:checked').value==='pago';el('campos-pago').hidden=!pago;el('c-quando-ajuda').hidden=!pago||el('c-quando').value!=='vencimento';altura();});
-  el('c-quando').onchange=()=>{const v=el('c-quando').value==='vencimento';el('c-data-l').hidden=v;el('c-quando-ajuda').hidden=!v;};
+  const ajustar=()=>{const d=b.querySelector('[name=dec]:checked').value,pc=d==='comprovante',v=el('c-quando').value==='vencimento';
+   el('campos-pago').hidden=!(d==='pago'||pc);el('c-quando-l').hidden=pc;el('c-data-l').hidden=pc||v;el('c-prova-l').hidden=pc;
+   el('c-quando-ajuda').hidden=!(d==='pago'&&v);el('c-comp-ajuda').hidden=!pc;
+   if(pc&&!el('c-motivo').value)el('c-motivo').value='Conferido pelo comprovante do e-mail: valor e data batem com a conta.';altura();};
+  b.querySelectorAll('[name=dec]').forEach(r=>r.onchange=ajustar);
+  el('c-quando').onchange=ajustar;ajustar();
   el('registrar').onclick=conferir;}
  reporCampos(antes);
  el('limpar').onclick=()=>{sel.clear();render();};altura();}
-async function conferir(){if(ocupado)return espere();const dec=el('barra').querySelector('[name=dec]:checked').value;const body={lancamentos:[...sel],decisao:dec,motivo:el('c-motivo').value,requisicao:crypto.randomUUID()};
+async function conferir(){if(ocupado)return espere();const dec=el('barra').querySelector('[name=dec]:checked').value;
+ if(dec==='comprovante')return conferirPorComprovante();
+ const body={lancamentos:[...sel],decisao:dec,motivo:el('c-motivo').value,requisicao:crypto.randomUUID()};
  if(dec==='pago')Object.assign(body,{pago_em:el('c-quando').value==='vencimento'?'vencimento':el('c-data').value,conta_bancaria_id:Number(el('c-conta').value)||null,forma_pagamento_id:Number(el('c-forma').value)||null,prova:el('c-prova').value});
  else body.prova=el('c-prova').value||null;
  ocupado=true;el('registrar').disabled=true;try{const r=await call('conferir',body);status(r.registradas+' conferência(s) registrada(s).');sel.clear();await carregar();}catch(e){status(e.message,true);}finally{ocupado=false;const b=el('registrar');if(b)b.disabled=false;}}
+// Cada conta com o seu comprovante do e-mail: a data e a prova vêm dele; o servidor confere o par de novo.
+async function conferirPorComprovante(){const xs=D.contas.filter(c=>sel.has(c.lancamento_id)),itens=xs.map(c=>({lancamento_id:c.lancamento_id,comprovante_id:comprovanteUnico(c)?.id})).filter(i=>i.comprovante_id);
+ if(itens.length!==xs.length)return status('Alguma conta escolhida não tem um comprovante único. Desmarque-a ou registre separado.',true);
+ ocupado=true;el('registrar').disabled=true;
+ try{const r=await call('conferir_comprovantes',{itens,motivo:el('c-motivo').value,conta_bancaria_id:Number(el('c-conta').value)||null,forma_pagamento_id:Number(el('c-forma').value)||null,requisicao:crypto.randomUUID()});
+  status(r.registradas+' conferência(s) registrada(s) pelos comprovantes do e-mail.');sel.clear();await carregar();}
+ catch(e){status(e.message,true);}finally{ocupado=false;const b=el('registrar');if(b)b.disabled=false;}}
 async function executar(xs){if(ocupado)return espere();const total=brl(xs.reduce((a,c)=>a+(c.centavos??0),0));
  if(!confirm(`Dar baixa na Takeat em ${xs.length} conta(s), total ${total}?\n\nCada conta sai como paga na data e na conta conferidas. Isso altera o saldo da conta bancária na Takeat.`))return;
  ocupado=true;const b=el('executar');b.disabled=true;let feitas=0,recusadas=0,semResposta=0;const motivos=new Set();
@@ -160,7 +182,7 @@ Guia de 10 minutos: ${LINKS.guia}
 
 Regra: todo pagamento sai da STONE (já vem marcada). Use o extrato da Stone como prova. Se não achar o pagamento, marque "Não sei": não precisa chutar.
 
-Comece pelo painel Andamento, no alto da tela: ele mostra o que falta, com um botão para cada parte. Primeiro as vencidas nos últimos 60 dias e as possíveis duplicadas; depois, 1 hora por dia nos atrasados, um fornecedor por vez. As contas de "decisão do dono" deixa comigo.
+Comece pelo painel Andamento, no alto da tela: ele mostra o que falta, com um botão para cada parte. Primeiro a "Conciliação pelos comprovantes do e-mail": o portal já achou os comprovantes de pagamento que batem com as contas; você abre alguns e-mails para conferir e registra todos de uma vez. Depois as vencidas nos últimos 60 dias e as possíveis duplicadas; e então 1 hora por dia nos atrasados, um fornecedor por vez. As contas de "decisão do dono" deixa comigo.
 
 Qualquer dúvida, me chama. Obrigado!`],
  ['Para o suporte da Takeat',`Oi, tudo bem? Aqui é do PUB Mogi (Feitoria da Cerveja). Sobre a permissão financial:write para chaves do AI Builders: quando for liberada, vocês me avisam? Vou usar só para dar baixa em contas a pagar já conferidas, pelo PATCH /v1/financial/cash-flows/bulk.
@@ -191,6 +213,8 @@ function andamento(){const s=el('andamento'),A=D.andamento||{},dono=D.papel==='d
  const itens=[];const item=(ok,titulo,detalhe,ir,rotulo='Ver')=>itens.push({ok,html:`<div class="passo"><span class="marca ${ok?'ok':'pend'}" title="${ok?'feito':'pendente'}">${ok?'✓':'○'}</span><div><b>${titulo}</b><br><small>${detalhe}</small></div>${ir?`<button class="discreto" data-ir="${ir}">${rotulo}</button>`:'<span></span>'}</div>`});
  if(dono&&A.gestores)item(A.gestores.length>1,'Quem tem acesso para conferir',A.gestores.map(g=>`${esc(g.nome)} (${g.papel}): ${g.ultimo_acesso?'último acesso em '+quando(g.ultimo_acesso):'nunca entrou'}`).join(' · ')+'. Para cadastrar alguém: Configurações › Acessos da gestão.');
  item(C.total>0,'Primeira conferência',C.total?`Em ${quando(C.primeira)}. Até agora, ${C.contas} conta(s) conferida(s).`:'Ninguém registrou uma conferência ainda.');
+ const comComp=aConf.filter(comprovanteUnico),compNome=comComp.filter(c=>comprovanteUnico(c).nome);
+ item(!comComp.length,'Conciliação pelos comprovantes do e-mail',comComp.length?`${qtd(comComp)} têm um comprovante de pagamento no e-mail que bate no valor e na data (${compNome.length} também no nome do fornecedor). É o jeito mais rápido: confira alguns e registre todos de uma vez.`:'Nenhuma conta com comprovante esperando conferência.',comComp.length?'conferir|comprovante':'','Conciliar');
  item(!recentes.length,'Vencidas nos últimos 60 dias',recentes.length?`${qtd(recentes)} a conferir. São as mais fáceis de achar no extrato: comece por elas.`:'Todas conferidas.',recentes.length?'conferir|recentes':'');
  item(!dups.length,'Possíveis duplicadas',dups.length?`${qtd(dups)} a conferir. Se o extrato só mostra um pagamento, marque a repetida como "Não foi pago", com o motivo "lançada em duplicidade", e o dono exclui na Takeat.`:'Nenhuma pendente.',dups.length?'conferir|duplicadas':'');
  item(!zeradas.length,'Contas com valor zerado',zeradas.length?`${zeradas.length} conta(s) de R$ 0,00 em aberto na Takeat. O dono corrige ou exclui lá.`:'Nenhuma.',zeradas.length?'conferir|zero':'');
