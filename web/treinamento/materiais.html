@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materiais do salão</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2a22;--muted:#5a665e;--line:#ddd5c6;--accent:#a8670a;--green:#24563d}
+@media (prefers-color-scheme:dark){:root{--bg:#141a16;--card:#1f2722;--ink:#ece8df;--muted:#a9b3ac;--line:#33403a;--accent:#e3a33b;--green:#7fc29b}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0 0 4px;font-size:1.6rem}.sub{color:var(--muted);margin:0 0 20px}
+h2{font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:26px 0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--accent)}a.card b{display:block;font-size:1.05rem;margin-bottom:2px}a.card span{color:var(--muted);font-size:.92rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+textarea{width:100%;min-height:150px;font:inherit;font-size:.92rem;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:8px}
+ul{margin:0;padding-left:20px}
+</style>
+<div class="wrap">
+  <h1>Materiais do salão</h1>
+  <p class="sub">Tudo do treinamento num lugar só. Os links da equipe abrem sem login.</p>
+
+  <h2>Para a equipe</h2>
+  <div class="grid">
+    <a class="card" href="videos.html" target="_blank" rel="noopener"><b>🎞 3 vídeos da Júlia</b><span>MP4 narrado, 3 partes de 3–4 min · da.gd/j2PW</span></a>
+    <a class="card" href="video.html" target="_blank" rel="noopener"><b>🎬 Vídeo em slides</b><span>27 cenas, jeito Disney · da.gd/CrdS0</span></a>
+    <a class="card" href="comanda.html" target="_blank" rel="noopener"><b>📱 Abrir a comanda</b><span>App do garçom e maquininha Stone · da.gd/Ggi0k</span></a>
+    <a class="card" href="index.html" target="_blank" rel="noopener"><b>📋 Treinamento e teste</b><span>CLT, freela, pré-turno, cartão, consulta · da.gd/RlIlNP</span></a>
+  </div>
+
+  <h2>Para imprimir (Ctrl+P, margens nenhuma)</h2>
+  <div class="grid">
+    <a class="card" href="encarte.html" target="_blank" rel="noopener"><b>Encarte de sobremesas</b><span>A5 · com a foto da Pizza Doce</span></a>
+    <a class="card" href="cartao-de-bolso.html" target="_blank" rel="noopener"><b>Cartão de bolso</b><span>9 × 16 cm · frente e verso</span></a>
+    <a class="card" href="cartaz-area-interna.html" target="_blank" rel="noopener"><b>Cartaz da área interna</b><span>A3 · com espaço para escrever</span></a>
+  </div>
+
+  <h2>Mensagem pronta para o WhatsApp</h2>
+  <div class="box">
+    <textarea id="msg" readonly>Pessoal, segue o treinamento de salão da Feitoria. Assistam aos vídeos (com som ligado) e depois façam o teste na página. Qualquer dúvida, falem comigo.
+🎞 Vídeos (3 partes): https://da.gd/j2PW
+📱 Abertura da comanda: https://da.gd/Ggi0k
+📋 Página e teste: https://da.gd/RlIlNP</textarea>
+    <button id="copy" type="button">Copiar mensagem</button>
+  </div>
+
+  <h2>Como usar na semana</h2>
+  <div class="box"><ul>
+    <li><b>Freela novo:</b> vídeos e abertura da comanda antes do primeiro turno; no dia, 20 min com o gerente.</li>
+    <li><b>CLT:</b> 4 encontros curtos na primeira semana e o teste no fim. Progresso na área <b>Trilha do salão</b>.</li>
+    <li><b>Todo turno:</b> pré-turno de 5 min com item foco, combo e o que acabou.</li>
+    <li><b>Toda comanda:</b> pessoas, nome, sobrenome, celular e cliente selecionado.</li>
+  </ul></div>
+</div>
+<script>
+document.getElementById('copy').onclick=function(){var t=document.getElementById('msg'),b=this;
+ (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){b.textContent='Copiado ✓'},function(){t.select();try{document.execCommand('copy');b.textContent='Copiado ✓'}catch(e){b.textContent='Selecione e copie'}});};
+</script>
+</html>
