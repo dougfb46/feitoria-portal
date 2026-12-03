@@ -33,7 +33,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{padding:7px 4px;bord
 .filtros input,.filtros select{font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:6px 10px;background:var(--card)}
 .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .q{border:1px solid var(--line-2);border-radius:18px;padding:14px 16px;background:var(--card)}.q h3{margin:0;font-size:16px}.q .o{font-size:13px;color:var(--ink-2);margin:2px 0 8px}
-.q.estrela{border-color:#b9d3bf;background:#f4f9f5}.q.burro_de_carga{border-color:#ead7a6;background:#fdf9ef}.q.quebra_cabeca{border-color:#c9d4e6;background:#f5f8fc}.q.abacaxi{border-color:#efc9c4;background:#fdf5f4}
+.q.estrela{border-color:#b9d3bf;background:#f4f9f5}.q.burro_de_carga{border-color:#ead7a6;background:#fdf9ef}.q.quebra_cabeca{border-color:#c9d4e6;background:#f5f8fc}.q.abacaxi{border-color:#efc9c4;background:#fdf5f4}.q.semficha{background:var(--soft);grid-column:1/-1}
 .q ol{margin:0;padding-left:18px;font-size:14px}.q li{margin:2px 0}
 .abc{display:inline-block;width:22px;text-align:center;font-weight:700;border-radius:6px;font-size:12px}.abc.A{background:var(--up-bg);color:var(--up)}.abc.B{background:#f8efd9;color:#9a6f17}.abc.C{background:var(--soft);color:var(--muted)}
 .qd{font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}.qd.estrela{background:var(--up-bg);color:var(--up)}.qd.burro_de_carga{background:#f8efd9;color:#9a6f17}.qd.quebra_cabeca{background:#e3eaf5;color:#3d5a85}.qd.abacaxi{background:var(--down-bg);color:var(--down)}
@@ -67,11 +67,16 @@ function periodo(p){
  if(p==='d30'){const i=new Date(ontem);i.setDate(ontem.getDate()-29);return [iso(i),iso(ontem)];}
  const f=new Date(h);f.setDate(0);const i=new Date(f);i.setDate(1);return [iso(i),iso(f)];
 }
+// Nomes em linguagem simples, como no novo gestor da Takeat; o apelido clássico fica entre parênteses.
 const QUAD={
- estrela:['Estrelas','Estrela','Vendem muito e dão boa margem.','Mantenha: destaque no cardápio e cuide da padronização.'],
- burro_de_carga:['Burros de carga','Burro de carga','Vendem muito, mas a margem por unidade é baixa.','Reveja preço, porção ou ficha: um ajuste pequeno pesa no mês todo.'],
- quebra_cabeca:['Quebra-cabeças','Quebra-cabeça','Boa margem, mas vendem pouco.','Divulgue: sugestão do garçom, posição no cardápio, combo, foto.'],
- abacaxi:['Abacaxis','Abacaxi','Vendem pouco e dão pouca margem.','Avalie mudar a receita, o preço ou tirar do cardápio.']};
+ estrela:['Vende muito e lucra bem (estrela)','Manter e destacar','Vendem muito e dão boa margem.','Mantenha: destaque no cardápio e cuide da padronização.'],
+ burro_de_carga:['Vende muito, lucra pouco (burro de carga)','Rever preço ou custo','Vendem muito, mas a margem por unidade é baixa.','Reveja preço, porção ou ficha: um ajuste pequeno pesa no mês todo.'],
+ quebra_cabeca:['Vende pouco, lucra bem (quebra-cabeça)','Divulgar mais','Boa margem, mas vendem pouco.','Divulgue: sugestão do garçom, posição no cardápio, combo, foto.'],
+ abacaxi:['Vende pouco e lucra pouco (abacaxi)','Rever ou tirar','Vendem pouco e dão pouca margem.','Avalie mudar a receita, o preço ou tirar do cardápio.']};
+const ALVO=30; // CMV-alvo para sugerir preço (mesma conta da Precificação da Takeat: custo ÷ 30%)
+const precoAlvo=p=>p.custo_centavos==null||!p.qtd?null:Math.ceil(p.custo_centavos/p.qtd/(ALVO/100)/10)*10;
+const semFichaBox=()=>{const sf=(dados.produtos||[]).filter(p=>(p.custo_centavos==null||suspeita(p))&&(!filtroCat||p.categoria===filtroCat)).sort((a,b)=>b.venda_centavos-a.venda_centavos);
+ return `<div class="q semficha"><h3>Sem ficha técnica <small>· ${sf.length}</small></h3><div class="o">Sem custo (ou com custo baixo demais) não dá para saber se lucram. <b>Cadastre ou confira a ficha na Takeat.</b></div>${sf.length?`<ol>${sf.slice(0,8).map(p=>`<li>${esc(p.produto)} <small>· ${num(p.qtd)} un. · ${brl0(p.venda_centavos)}${suspeita(p)?' · ficha a conferir':''}</small></li>`).join('')}</ol>${sf.length>8?`<small>e mais ${sf.length-8}</small>`:''}`:'<p class="vazio">Todos têm ficha.</p>'}</div>`;};
 let dados=null,filtroCat='',filtroAbc='';
 // Ficha com custo abaixo de 6% da venda quase sempre está faltando ingrediente: fica fora da matriz.
 const suspeita=p=>p.cmv_pct!=null&&p.cmv_pct<6;
@@ -87,9 +92,9 @@ function quadrantes(){
  const ps=(dados.produtos||[]).filter(p=>p.quadrante&&!suspeita(p)&&(!filtroCat||p.categoria===filtroCat));
  return `<div class="quad">${Object.entries(QUAD).map(([k,[t,,o,acao]])=>{
   const l=ps.filter(p=>p.quadrante===k).sort((a,b)=>b.venda_centavos-a.venda_centavos);
-  const itens=l.slice(0,8).map(p=>`<li>${esc(p.produto)} <small>· ${num(p.qtd)} un. · margem ${brl(p.margem_centavos/Math.max(1,p.qtd))}/un. · CMV ${pc(p.cmv_pct)}</small></li>`).join('');
+  const itens=l.slice(0,8).map(p=>`<li>${esc(p.produto)} <small>· ${num(p.qtd)} un. · margem ${brl(p.margem_centavos/Math.max(1,p.qtd))}/un. · CMV ${pc(p.cmv_pct)}${p.cmv_pct>ALVO&&(k==='burro_de_carga'||k==='abacaxi')?` · para ${ALVO}%: ${brl(precoAlvo(p))}`:''}</small></li>`).join('');
   return `<div class="q ${k}"><h3>${t} <small>· ${l.length}</small></h3><div class="o">${o} <b>${acao}</b></div>${l.length?`<ol>${itens}</ol>${l.length>8?`<small>e mais ${l.length-8}</small>`:''}`:'<p class="vazio">Nenhum produto.</p>'}</div>`;
- }).join('')}</div>`;
+ }).join('')}${semFichaBox()}</div>`;
 }
 function render(){
  const d=dados,T=d.total||{};
@@ -106,13 +111,13 @@ function render(){
  <div class="kpi"><div class="rot">Vendidos sem custo na ficha</div><div class="val">${semFicha.length}</div><div class="det">${brl0(semFicha.reduce((a,p)=>a+Number(p.venda_centavos),0))} em vendas sem custo conhecido</div></div></div>`;
  const avisos=[];
  if(gap!=null&&T.custo_sem_chopp_centavos>0&&gap>0.2*T.custo_sem_chopp_centavos)avisos.push(['vermelho',`Comprou ${brl0(gap)} a mais do que as fichas pedem (sem chopp)`,`As notas do período somam ${brl0(T.compras_nota_centavos)}; pelas fichas, cozinha, drinks e bebidas deveriam ter consumido ${brl0(T.custo_sem_chopp_centavos)}. A diferença pode ser estoque que sobrou, perda, ficha técnica desatualizada ou nota de limpeza e embalagem. Com contagem de estoque no começo e no fim do período dá para separar cada parte.`]);
- if(altos.length)avisos.push(['amarelo',`${altos.length} produto(s) com CMV acima de 35%`,altos.slice(0,6).map(p=>`${p.produto} (${pc(p.cmv_pct)})`).join(', ')+'. Confira o preço de venda e a ficha técnica.']);
+ if(altos.length)avisos.push(['amarelo',`${altos.length} produto(s) com CMV acima de 35%`,altos.slice(0,6).map(p=>`${p.produto} (${pc(p.cmv_pct)}; para ${ALVO}% o preço médio seria ${brl(precoAlvo(p))}, hoje ${brl(p.venda_centavos/p.qtd)})`).join(', ')+'. Confira o preço de venda e a ficha técnica.']);
  const baixos=produtos.filter(p=>p.cmv_pct!=null&&p.cmv_pct<6&&p.venda_centavos>=20000).sort((a,b)=>b.venda_centavos-a.venda_centavos);
  if(baixos.length)avisos.push(['amarelo',`${baixos.length} ficha(s) com custo baixo demais (CMV abaixo de 6%)`,baixos.slice(0,6).map(p=>`${p.produto} (${pc(p.cmv_pct)})`).join(', ')+'. Provavelmente falta ingrediente na ficha técnica da Takeat; enquanto isso, o CMV da casa aparece menor do que o real.']);
  if(semFicha.length)avisos.push(['amarelo',`${semFicha.length} produto(s) vendidos sem custo na ficha`,semFicha.slice(0,6).map(p=>`${p.produto} (${brl0(p.venda_centavos)})`).join(', ')+'. Cadastre a ficha técnica na Takeat para entrarem no CMV.']);
  if(avisos.length)s+=`<div class="card"><h2>Precisa de atenção</h2>${avisos.map(([n,t,dd])=>`<div class="att"><span class="dot ${n}"></span><div><b>${esc(t)}</b><div class="det">${esc(dd)}</div></div><span></span></div>`).join('')}</div>`;
  s+=`<div class="card"><h2>Por categoria</h2><div class="tabwrap"><table><thead><tr><th>Categoria</th><th class="n">Venda</th><th class="n">Custo (fichas)</th><th class="n">CMV</th><th class="n">Com ficha</th></tr></thead><tbody>${(d.categorias||[]).map(c=>`<tr><td>${esc(c.categoria)}</td><td class="n">${brl0(c.venda_centavos)}</td><td class="n">${brl0(c.custo_centavos)}</td><td class="n ${c.cmv_pct>35?'alto':''}">${pc(c.cmv_pct)}</td><td class="n">${pc(c.cobertura_pct)}</td></tr>`).join('')}</tbody></table></div></div>`;
- s+=`<div class="card"><h2>Engenharia de cardápio</h2><p class="nota">Cada produto é comparado com os da mesma categoria: popularidade pela quantidade vendida e margem por unidade (preço menos custo da ficha). Só entram produtos com ficha; fichas com custo abaixo de 6% ficam de fora até serem conferidas.</p>
+ s+=`<div class="card"><h2>Engenharia de cardápio</h2><p class="nota">Cada produto é comparado com os da mesma categoria: popularidade pela quantidade vendida e margem por unidade (preço menos custo da ficha). Só entram produtos com ficha; fichas com custo abaixo de 6% ficam de fora até serem conferidas. Diferente da Matriz BCG da Takeat, que compara todos os produtos juntos, aqui chopp é comparado com chopp e porção com porção.</p>
  <div class="filtros" style="margin:8px 0 12px"><label class="nota" for="cat">Categoria</label><select id="cat"><option value="">Todas</option>${cats.map(c=>`<option ${c===filtroCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
  <div id="quad">${quadrantes()}</div></div>`;
  s+=`<div class="card"><h2>Curva ABC</h2><p class="nota">A = produtos que fazem os primeiros 80% da venda; B = os 15% seguintes; C = os últimos 5%.</p>
