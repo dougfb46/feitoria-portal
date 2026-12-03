@@ -198,6 +198,7 @@ const AREAS = [
     ["rotinas-dono","Rotinas do dono","Organize decisões, compras e melhorias da casa."],
     ["oper","Escala e recados","Publique a escala e acompanhe os recados da equipe."]]],
   ["Pessoas", [
+    ["guia","Guia dos gestores","Passo a passo do ponto, da escala, do PIN e da trilha, e o que fazer quando algo dá errado."],
     ["freelas","Escala da semana","Monte a escala de todos, com freelas, e feche o pagamento da semana."],
     ["equipe","Equipe e cadastros","Cadastre pessoas, altere horários e prepare documentos."],
     ["trilha","Trilha do salão","Progresso da equipe nos testes e assinatura da prática acompanhada."],
@@ -325,6 +326,7 @@ const render = () => aba === "inicio" ? abaInicio() : aba === "acessos" ? abaAce
   : aba === "baixas" ? abaBaixas()
   : aba === "freelas" ? abaFreelas()
   : aba === "trilha" ? abaTrilha()
+  : aba === "guia" ? abaGuia()
   : aba === "gestores" ? abaGestores()
   : aba === "hoje" ? abaHoje()
   : aba === "boletim" ? abaBoletim()
@@ -430,6 +432,16 @@ function abaGestores(){
   conteudo().innerHTML = `<iframe title="Acessos da gestão" src="${esc(url.href)}" style="width:100%;height:1100px;border:0;border-radius:12px"></iframe>`;
   const quadro = conteudo().querySelector("iframe");
   const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.acessosAltura)) { const alvo = Math.max(600, Math.ceil(e.data.acessosAltura) + 20); if (Math.abs(quadro.offsetHeight - alvo) > 2) quadro.style.height = alvo + "px"; } };
+  addEventListener("message", ajustar);
+}
+
+// Guia dos gestores (03/12/2026): o guia abre dentro da gestão, em Equipe.
+function abaGuia(){
+  const url = new URL(location.pathname.includes('/web/')?'guia-gestores.html':'web/guia-gestores.html',location.href);
+  url.searchParams.set('v','20261203-guia');
+  conteudo().innerHTML = `<iframe title="Guia dos gestores" src="${esc(url.href)}" style="width:100%;height:1400px;border:0;border-radius:12px"></iframe>`;
+  const quadro = conteudo().querySelector("iframe");
+  const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.guiaAltura)) quadro.style.height = Math.max(600, Math.ceil(e.data.guiaAltura) + 20) + "px"; };
   addEventListener("message", ajustar);
 }
 
