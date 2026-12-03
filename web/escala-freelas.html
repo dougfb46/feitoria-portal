@@ -137,7 +137,7 @@ function render(){
  if(d.pode_pagar){
   const fr=pessoas.filter(p=>ehFreela(p.tipo)&&(p.turnos>0||p.pagamento));
   const calc=fr.reduce((s,p)=>s+(Number(p.valor_calculado_centavos)||0),0);
-  h+=`<div class="card"><h2>Fechamento dos freelas</h2><p class="sub">Calculado pela escala: variável pela faixa de horas de cada turno (4h R$ 60, 6h R$ 90, 8h R$ 110); fixo pela base de R$ 528 por 44h, com R$ 12 por hora a mais ou a menos. O valor pago é o que você lançar.</p>`;
+  h+=`<div class="card"><h2>Fechamento dos freelas</h2><p class="sub">Calculado pela escala: variável pela faixa de horas de cada turno (tabela de valores combinada com a gestão); fixo pela base semanal, com acerto por hora a mais ou a menos. O valor pago é o que você lançar.</p>`;
   if(!fr.length)h+='<p class="vazio">Nenhum freela escalado nesta semana.</p>';
   else h+=`<div class="rolar"><table><tr><th>Freela</th><th class="n">Turnos</th><th class="n">Horas</th><th class="n">Calculado</th><th class="n">Pago</th><th>Situação</th><th>Pix</th><th></th></tr>${fr.map(p=>{const g=p.pagamento,dif=g&&p.valor_calculado_centavos!=null&&g.valor_pago_centavos!==p.valor_calculado_centavos,x=(d.pix||{})[p.id];
    return `<tr><td><b>${esc(p.nome)}</b><br><small>${esc(TIPO[p.tipo])}</small></td><td class="n">${p.turnos}</td><td class="n">${horas(p.minutos)}</td><td class="n">${brl(p.valor_calculado_centavos)}${p.conferir?'<br><span class="tag conf">conferir</span>':''}</td>
