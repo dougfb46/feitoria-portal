@@ -1,0 +1,42 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rotinas automáticas · Feitoria</title><style>
+:root{--ink:#243b30;--green:#245a43;--line:#dce4d9;--muted:#637268}*{box-sizing:border-box}body{margin:0;background:#f5f3ec;color:var(--ink);font:15px/1.6 system-ui,Segoe UI,sans-serif}main{max-width:1250px;margin:auto;padding:24px}h1{font-size:30px;margin:0}h2{font-size:21px;margin:24px 0 8px}h3{font-size:17px;margin:0}.eyebrow{letter-spacing:.14em;font-size:11px;font-weight:700;color:var(--green)}.muted,small{color:var(--muted)}header{display:flex;justify-content:space-between;align-items:center;gap:15px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0}.linha{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}.tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:600;background:#e9efe5;color:var(--green)}.tag.falha{background:#f8e1dc;color:#9b3525}.tag.parcial,.tag.atencao{background:#fff0d3;color:#8b5d13}.tag.sem{background:#eceeea;color:#637268}button{font:inherit;border:1px solid #b9cabc;border-radius:8px;padding:7px 12px;background:white;color:var(--ink);cursor:pointer}button:disabled{opacity:.5;cursor:wait}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.resposta{white-space:pre-wrap;background:#f8f7f2;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:8px;font-size:14px;max-height:600px;overflow:auto}.warning{background:#fff3de;border-left:4px solid #bc8d38;padding:12px 16px;border-radius:6px}.error{color:#9b3525}code{background:#eef2ea;padding:1px 5px;border-radius:4px}[hidden]{display:none!important}@media(max-width:800px){main{padding:12px}header{flex-direction:column;align-items:start}}
+</style></head><body><main id="principal"><header><div><div class="eyebrow">FEITORIA · AGENTES E ROTINAS</div><h1>Rotinas automáticas</h1><div id="intro" class="muted">Conferindo acesso…</div></div><button id="atualizar" disabled>Atualizar</button></header>
+<div id="erro" class="warning" hidden></div>
+<section id="lista"></section>
+<details class="card"><summary><strong>Como ligar uma rotina nova ao portal</strong></summary>
+<p>Toda rotina do Claude que tem o conector do Supabase pode registrar o que fez. Cole no fim das instruções da rotina, trocando <code>CODIGO</code> pelo código que aparece no cartão dela aqui:</p>
+<div class="resposta" id="modelo"></div>
+<p class="muted">Rotinas do ChatGPT não falam com o portal. O caminho é passar o texto delas para uma rotina do Claude, que já registra as execuções.</p></details>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
+const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ',sb=createClient(SB,ANON);
+const el=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stamp=x=>x?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(new Date(x)):'—';
+const STATUS={ok:['ok','Concluída'],parcial:['parcial','Parcial'],falha:['falha','Falhou'],sem_novidade:['sem','Sem novidade']};
+const PLAT={claude:'Agentes do Claude',chatgpt:'Agentes do ChatGPT',banco:'Rotinas do próprio portal'};
+el('modelo').textContent='AO TERMINAR, registre esta execução no portal da Feitoria usando o conector do Supabase (projeto kujelbcbrcmkitzyswbh), com uma única chamada SQL:\nselect public.registrar_execucao_automacao(\'CODIGO\', \'STATUS\', \'RESUMO\', \'RESPOSTA\');\n- STATUS: ok, parcial, falha ou sem_novidade.\n- RESUMO: até 3 frases com o resultado e o que precisa de atenção.\n- RESPOSTA: o texto completo que você entregou (e-mail, relatório ou lista do que fez).\nEscape aspas simples dobrando-as. Se a rotina falhar no meio, registre mesmo assim com STATUS falha e o motivo. Não coloque CPF, chave Pix, senha ou token no registro.';
+async function call(body={}){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/gestao-automacoes',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.erro||'Não foi possível consultar.');return d;}
+function selo(r,coletas){
+ if(r.plataforma==='banco'){
+  if(r.codigo==='coleta-takeat'){const f=coletas.filter(c=>c.status==='falha'),p=coletas.filter(c=>!['completa','falha'].includes(c.status));return f.length?`<span class="tag falha">${f.length} coleta(s) com falha em 2 dias</span>`:p.length?`<span class="tag atencao">${p.length} em andamento</span>`:`<span class="tag">Tudo coletado</span>`;}
+  const j=r.job;if(!j)return '<span class="tag sem">Job não encontrado</span>';if(!j.ativo)return '<span class="tag sem">Desligado</span>';
+  return j.falhas_7d>0?`<span class="tag falha">${j.falhas_7d} falha(s) em 7 dias</span>`:`<span class="tag">Rodando · ${j.execucoes_7d} vezes em 7 dias</span>`;}
+ const u=r.execucoes[0];if(!u)return '<span class="tag sem">Ainda sem registro</span>';const [c,t]=STATUS[u.status]??['sem',u.status];return `<span class="tag ${c}">${t} · ${stamp(u.concluido_em)}</span>`;}
+function cartao(r,coletas){
+ const ult=r.plataforma==='banco'?(r.job?`<small>Último disparo: ${stamp(r.job.ultimo_inicio)}</small>`:''):(r.execucoes[0]?`<p>${esc(r.execucoes[0].resumo)}</p>`:'<p class="muted">Quando a rotina registrar a primeira execução, o resumo aparece aqui.</p>');
+ const hist=r.execucoes.length?`<details><summary>Histórico (${r.execucoes.length})</summary><table><thead><tr><th>Quando</th><th>Situação</th><th>Resumo</th><th></th></tr></thead><tbody>${r.execucoes.map(e=>{const [c,t]=STATUS[e.status]??['sem',e.status];return `<tr><td>${stamp(e.concluido_em)}</td><td><span class="tag ${c}">${t}</span></td><td>${esc(e.resumo)}<div id="r-${e.id}"></div></td><td><button data-exec="${e.id}">Ver resposta</button></td></tr>`;}).join('')}</tbody></table></details>`:'';
+ return `<div class="card"><div class="linha"><div><h3>${esc(r.nome)}</h3><small>${esc(r.agenda??'')}${r.entrega?' · entrega: '+esc(r.entrega):''} · código <code>${esc(r.codigo)}</code></small></div><div>${selo(r,coletas)}</div></div>${r.objetivo?`<small>${esc(r.objetivo)}</small>`:''}${ult}${hist}</div>`;}
+async function carregar(){el('atualizar').disabled=true;el('erro').hidden=true;
+ try{const d=await call();const grupos=['claude','chatgpt','banco'];
+  el('lista').innerHTML=grupos.map(g=>{const rs=d.rotinas.filter(r=>r.plataforma===g&&r.ativo);if(!rs.length&&g!=='chatgpt')return '';
+   return `<h2>${PLAT[g]}</h2>`+(rs.length?rs.map(r=>cartao(r,d.coletas)).join(''):'<p class="muted card">Nenhuma cadastrada ainda. Mande o texto das rotinas do ChatGPT para elas virarem rotinas do Claude com registro aqui.</p>');}).join('');
+  el('intro').textContent='Consultado em '+stamp(d.consultado_em)+'.';
+ }catch(e){el('erro').textContent=e.message;el('erro').hidden=false;el('intro').textContent='';}
+ finally{el('atualizar').disabled=false;}}
+el('lista').addEventListener('click',async ev=>{const b=ev.target.closest('button[data-exec]');if(!b)return;const alvo=el('r-'+b.dataset.exec);if(alvo.innerHTML){alvo.innerHTML='';b.textContent='Ver resposta';return;}
+ b.disabled=true;try{const {execucao:x}=await call({execucao_id:b.dataset.exec});alvo.innerHTML=`<div class="resposta">${esc(x.resposta||'A rotina não enviou o texto completo, só o resumo.')}</div>`;b.textContent='Fechar';}catch(e){alvo.innerHTML=`<p class="error">${esc(e.message)}</p>`;}finally{b.disabled=false;}});
+el('atualizar').addEventListener('click',carregar);
+new ResizeObserver(()=>parent.postMessage({hojeAltura:Math.ceil(el('principal').getBoundingClientRect().height)},location.origin)).observe(el('principal'));
+carregar();
+</script></body></html>
