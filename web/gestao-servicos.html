@@ -213,6 +213,7 @@ const AREAS = [
     ["semana","Semana passada","Revisão de terça: faturamento, produtos, atendentes e pagamentos da semana."],
     ["assistente","Pergunte à Feitoria","Converse sobre vendas, estoque e documentos da unidade, com fontes e período."],
     ["boletim","Boletim do dono","Reúna os destaques e as pendências para decidir."],
+    ["automacoes","Rotinas automáticas","O que os agentes do Claude e do ChatGPT e as rotinas do portal fizeram, com as respostas."],
     ["vendas","Vendas e horários","Explore produtos, vendedores e horários de maior movimento."],
     ["resultados","Resultados e metas","Consulte DRE, custos, CMV, CMO e metas."],
     ["cmv","CMV e cardápio","Custo pelas fichas, compras por nota, curva ABC e o que fazer com cada prato."],
@@ -332,6 +333,7 @@ const render = () => aba === "inicio" ? abaInicio() : aba === "acessos" ? abaAce
   : aba === "gestores" ? abaGestores()
   : aba === "hoje" ? abaHoje()
   : aba === "boletim" ? abaBoletim()
+  : aba === "automacoes" ? abaAutomacoes()
   : aba === "resultados" ? abaResultados()
   : aba === "cmv" ? abaCmv()
   : aba === "notas" ? abaNotas()
@@ -491,6 +493,16 @@ function abaBoletim(){
   url.searchParams.set('restaurant_id',unidade.id);
   url.searchParams.set('v','20261018-boletim');
   conteudo().innerHTML = `<iframe title="Boletim do dono" src="${esc(url.href)}" style="width:100%;height:1900px;border:0;border-radius:12px"></iframe>`;
+}
+
+function abaAutomacoes(){
+  const url = new URL(location.pathname.includes('/web/')?'automacoes.html':'web/automacoes.html',location.href);
+  url.searchParams.set('restaurant_id',unidade.id);
+  url.searchParams.set('v','20261206-automacoes');
+  conteudo().innerHTML = `<iframe title="Rotinas automáticas" src="${esc(url.href)}" style="width:100%;height:1400px;border:0;border-radius:12px"></iframe>`;
+  const quadro = conteudo().querySelector("iframe");
+  const ajustar = e => { if (!quadro.isConnected) return removeEventListener("message", ajustar); if (e.source === quadro.contentWindow && Number.isFinite(e.data?.hojeAltura)) quadro.style.height = Math.max(700, Math.ceil(e.data.hojeAltura) + 20) + "px"; };
+  addEventListener("message", ajustar);
 }
 
 function abaCmv(){
