@@ -159,5 +159,12 @@
   "web/treinamento/videos/parte-3-do-pedido-a-saideira.mp4",
   "web/trilha-gestao.html",
   "web/vencimentos.html",
-  "web/vendas.html"
+  "web/vendas.html",
+  "web/tarefas.html",
+  "web/sw-tarefas.js",
+  "web/tarefas.webmanifest",
+  "web/img/tarefas-icone.svg",
+  "web/img/tarefas-180.png",
+  "web/img/tarefas-192.png",
+  "web/img/tarefas-512.png"
 ]

@@ -190,6 +190,7 @@ function telaLogin(msg){
 const AREAS = [
   ["Começar", [["hoje","Hoje","O que precisa de atenção, vendas, contas e o texto do agente."],["inicio","Visão geral","Os caminhos para cuidar da casa, da equipe e dos resultados."]]],
   ["Operação", [
+    ["tarefas","Tarefas da semana","Planner: quem fez o quê, o que atrasou e o que voltou como “não deu”. Crie tarefas avulsas."],
     ["chk","Checklists","Acompanhe execuções, atrasos e ocorrências da operação."],
     ["cozinha","Fechamento da cozinha","Relatórios do turno, perdas, sobras e fotos."],
     ["estoque","Estoque e reposição","Contagens, recebimentos e sugestão de compras."],
@@ -345,6 +346,7 @@ const render = () => aba === "inicio" ? abaInicio() : aba === "acessos" ? abaAce
   : aba === "escala" ? abaEscala()
   : aba === "oper" ? abaOperacao()
   : aba === "nr1" ? abaNr1()
+  : aba === "tarefas" ? abaTarefas()
   : aba === "chk" ? abaChecklists()
   : aba === "rotinas-gerente" ? abaRotinasGestao("gerente")
   : aba === "rotinas-dono" ? abaRotinasGestao("dono")
@@ -356,6 +358,12 @@ function abaConversaGestao(){
  const url=new URL(location.pathname.includes('/web/')?'conversa-gestao.html':'web/conversa-gestao.html',location.href);
  url.searchParams.set('restaurant_id',unidade.id);
  conteudo().innerHTML=`<iframe title="Pergunte à Feitoria" src="${esc(url.href)}" style="width:100%;height:1100px;border:0;border-radius:12px"></iframe>`;
+}
+// Tarefas com aviso (08/12/2026): o planner é a própria tarefas.html em modo gestão, com o mesmo login.
+function abaTarefas(){
+ const url=new URL(location.pathname.includes("/web/")?"tarefas.html":"web/tarefas.html",location.href);
+ url.searchParams.set("u",unidade.public_token);url.searchParams.set("gestao","1");
+ conteudo().innerHTML=`<p class="sub"><a href="${esc(url.href)}" target="_blank" rel="noopener">Abrir o planner em tela própria</a> (para instalar no celular e receber os avisos da gestão).</p><iframe title="Tarefas da semana" src="${esc(url.href)}" style="width:100%;height:1200px;border:0;border-radius:12px"></iframe>`;
 }
 function abaCozinha(){
  const url=new URL(location.pathname.includes('/web/')?'cozinha-gestao.html':'web/cozinha-gestao.html',location.href);

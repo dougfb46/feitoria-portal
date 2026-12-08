@@ -93,7 +93,7 @@ const rodape = document.getElementById("rodape");
 
 let pin = "", execucao = null, modelo = null, respostas = new Map();
 let momento = "todos";
-const momentos = [["todos","Todas as rotinas"],["abertura","Abertura (casa e cozinha)",["K01","K09"]],["turno","Durante o turno",["K08"]],["fechamento","Fechamento (casa e cozinha)",["K03","K04"]],["entrega","Recebimento de mercadorias",["K02"]],["semana","Cuidados da semana",["K05","K06","K07"]]];
+const momentos = [["todos","Todas as rotinas"],["abertura","Abertura (casa e cozinha)",["K01","K09"]],["fechamento","Fechamento (casa e cozinha)",["K03","K04"]],["entrega","Recebimento de mercadorias",["K02"]]];
 const pendentes = new Set();
 let contarRespostas = () => {};   // a tela de itens substitui isto
 
@@ -145,7 +145,7 @@ async function telaLista(aviso){
       momentos.forEach(([valor,nome])=>{const o=el("option",nome);o.value=valor;filtro.append(o);});
       filtro.value=momento;filtro.onchange=()=>{momento=filtro.value;telaLista();};
       label.append(filtro);tela.append(label);
-      tela.append(el("p","Escolha a rotina combinada para seu turno. Esta lista não significa que você precisa executar todas as tarefas.","legenda"));
+      tela.append(el("p","Abertura e fechamento são uma vez por dia. Ronda, limpezas da semana e produções agora estão em Tarefas.","legenda"));
     }
     const codigos=momentos.find(([id])=>id===momento)?.[2];
     // Ordem do dia: abre casa e cozinha, recebe, fecha casa e cozinha; o resto depois.

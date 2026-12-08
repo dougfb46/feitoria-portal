@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feitoria · Tarefas</title>
+<link rel="manifest" href="tarefas.webmanifest">
+<meta name="theme-color" content="#234f3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tarefas">
+<link rel="apple-touch-icon" href="img/tarefas-180.png">
+<link rel="icon" href="img/tarefas-icone.svg" type="image/svg+xml">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:light-dark(#f5f4ee,#171f1b); --paper:light-dark(#fffefa,#232e27);
+  --ink:light-dark(#24352b,#eef3e9); --muted:light-dark(#626d64,#b6c3b8);
+  --line:light-dark(#dde2d8,#3e4b42); --verde:light-dark(#234f3b,#c1dbbf);
+  --sobre-verde:light-dark(#fffefa,#1b3324); --soft:light-dark(#eaf0e5,#334133);
+  --ambar:light-dark(#785015,#f0c876); --ambar-bg:light-dark(#fbefcf,#413720);
+  --erro:light-dark(#8d2f1a,#f3b3a2); --erro-bg:light-dark(#fbe6e0,#45251f);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:90px}
+.topo{background:var(--paper);border-bottom:1px solid var(--line);padding:14px 16px;
+      display:flex;align-items:center;gap:11px;position:sticky;top:0;z-index:5}
+.marca{width:34px;height:34px;border-radius:50%;background:var(--verde);color:var(--sobre-verde);
+       font:24px Georgia,serif;display:grid;place-items:center;flex:0 0 auto}
+.nome{font-weight:750;letter-spacing:.14em;font-size:15px}
+.sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+main{max-width:720px;margin:0 auto;padding:18px 16px}
+h1{font-size:24px;line-height:1.18;font-weight:650;letter-spacing:-.03em;margin:0 0 4px}
+h2{font-size:15px;font-weight:650;margin:22px 0 8px}
+.chapeu{font-size:11px;font-weight:650;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.legenda{color:var(--muted);font-size:13px;margin:0 0 16px}
+.painel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.item{border-top:1px solid var(--line);padding:13px 0}
+.item:first-child{border-top:none}
+.item .txt{font-size:15px;display:flex;gap:7px;align-items:flex-start;overflow-wrap:anywhere}
+.item .txt b{flex:0 0 auto;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--erro-bg);color:var(--erro);padding:2px 6px;border-radius:5px;margin-top:3px}
+.escolhas{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.escolhas button{flex:1;min-width:92px;min-height:46px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--ink);font:600 14px inherit;cursor:pointer}
+.escolhas button[aria-pressed="true"]{background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)}
+.escolhas button.ruim[aria-pressed="true"]{background:var(--erro);color:#fff;border-color:var(--erro)}
+input,select,textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.4;color:inherit;
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-top:9px}
+textarea{min-height:70px;resize:vertical}
+.linha-num{display:flex;gap:8px;align-items:center;margin-top:9px}
+.linha-num input{margin-top:0;flex:1;width:auto;min-width:0}
+.linha-num span{flex:0 0 auto;color:var(--muted);font-size:13px}
+.aviso{background:var(--ambar-bg);color:var(--ambar);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
+.erro{background:var(--erro-bg);color:var(--erro);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
+.ok{background:var(--soft);color:var(--verde);border-radius:9px;padding:12px 14px;font-size:14px;margin:10px 0}
+.vazio{color:var(--muted);font-size:14px}
+.botao{width:100%;min-height:48px;border:none;border-radius:10px;background:var(--verde);
+  color:var(--sobre-verde);font:650 15px inherit;cursor:pointer;margin-top:14px}
+.botao.secundaria{background:var(--paper);color:var(--verde);border:1.5px solid var(--verde)}
+.botao[disabled]{opacity:.5;cursor:default}
+.rodape{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.rodape .conta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.rodape .botao{margin-top:0}
+.cartao{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;
+  display:flex;gap:12px;align-items:center;cursor:pointer}
+.cartao b{display:block;font-size:15px}
+.cartao span{font-size:12px;color:var(--muted)}
+.selo{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--verde)}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:3px}
+/* tarefas */
+.grupo-titulo{display:flex;align-items:center;gap:8px}
+.grupo-titulo .conta{font-size:12px;color:var(--muted);font-weight:500}
+.tarefa{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.tarefa.atrasada{border-color:var(--erro);box-shadow:inset 4px 0 0 var(--erro)}
+.tarefa.feita{opacity:.72}
+.tarefa h3{font-size:16px;font-weight:650;margin:0 0 3px;overflow-wrap:anywhere}
+.tarefa .meta{font-size:12px;color:var(--muted)}
+.tarefa .instrucao{font-size:13px;margin:6px 0 0}
+.tarefa .acoes{display:flex;gap:8px;margin-top:10px}
+.tarefa .acoes button{flex:1;min-height:48px;border-radius:10px;font:650 15px inherit;cursor:pointer;
+  border:1.5px solid var(--verde);background:var(--verde);color:var(--sobre-verde)}
+.tarefa .acoes button.nao{background:var(--paper);color:var(--erro);border-color:var(--erro)}
+.tarefa .acoes button[disabled]{opacity:.5}
+.situacao{display:inline-block;font-size:11px;font-weight:650;padding:2px 8px;border-radius:20px;margin-left:6px}
+.s-feita,.s-conferida{background:var(--soft);color:var(--verde)}
+.s-nao_deu,.s-atrasada{background:var(--erro-bg);color:var(--erro)}
+.s-devolvida{background:var(--ambar-bg);color:var(--ambar)}
+.s-pendente,.s-prevista,.s-cancelada{background:var(--bg);color:var(--muted)}
+.campo-foto{margin-top:9px}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+.linha>*{flex:1;min-width:130px}
+.semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dia{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:120px}
+.dia.hoje{border-color:var(--verde);border-width:2px}
+.dia h4{margin:0 0 6px;font-size:12px;text-transform:capitalize}
+.chip{display:block;width:100%;text-align:left;font:12px/1.3 inherit;border:none;border-radius:7px;padding:6px 7px;margin-bottom:5px;cursor:pointer;
+  background:var(--bg);color:var(--ink);border-left:4px solid var(--line);overflow-wrap:anywhere}
+.chip.feita,.chip.conferida{border-left-color:var(--verde)}
+.chip.nao_deu,.chip.atrasada{border-left-color:var(--erro);background:var(--erro-bg)}
+.chip.devolvida{border-left-color:var(--ambar)}
+.chip.prevista{opacity:.6;cursor:default}
+.chip small{display:block;color:var(--muted)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.barra button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px;font:600 13px inherit;cursor:pointer}
+.barra label{display:flex;gap:6px;align-items:center;font-size:13px}
+.barra input[type=checkbox]{width:auto;margin:0}
+.historico{font-size:13px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.historico p{margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);max-width:520px;width:calc(100% - 24px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media (max-width:760px){.semana{grid-template-columns:1fr}.dia{min-height:0}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><span>f</span></div>
+  <div><div class="nome">FEITORIA</div><div class="sub" id="unidade">Tarefas</div></div>
+</header>
+<main id="tela"><p class="vazio">Carregando…</p></main>
+
+<script>
+// Tarefas com aviso. Fala só com a Edge Function `tarefas`.
+// Equipe: PIN identifica quem fez. Gestão (?gestao=1): login do portal de gestão.
+// Nada é editado por cima: Feito, Não deu, Conferida, Devolvida e Cancelada são registros novos.
+// Tudo que vem do servidor entra por textContent.
+const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/tarefas";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ";
+const P = new URLSearchParams(location.search);
+// O token da unidade fica no aparelho: o app instalado abre sem ele na barra de endereço.
+const TOKEN = P.get("u") || localStorage.getItem("feitoria_unidade") || "";
+if (P.get("u")) localStorage.setItem("feitoria_unidade", P.get("u"));
+// O app instalado abre sem parâmetros: lembra se este aparelho usa o modo gestão.
+const MODO_GESTAO = P.has("u") ? P.get("gestao") === "1" : localStorage.getItem("feitoria_tarefas_gestao") === "1";
+if (P.has("u")) localStorage.setItem("feitoria_tarefas_gestao", MODO_GESTAO ? "1" : "0");
+const tela = document.getElementById("tela");
+let pin = "", clienteGestao = null;
+
+function el(tag, texto, classe){
+  const n = document.createElement(tag);
+  if(texto !== undefined && texto !== null) n.textContent = texto;
+  if(classe) n.className = classe;
+  return n;
+}
+async function chamar(payload){
+  const headers = { "Content-Type":"application/json" };
+  if(MODO_GESTAO){
+    if(!clienteGestao){
+      const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+      clienteGestao = createClient("https://kujelbcbrcmkitzyswbh.supabase.co", ANON);
+    }
+    const { data:{ session } } = await clienteGestao.auth.getSession();
+    if(!session) throw new Error("Entre no portal de gestão antes de abrir as tarefas.");
+    headers.Authorization = `Bearer ${session.access_token}`;
+  } else payload = { pin, ...payload };
+  const r = await fetch(FUNCAO, { method:"POST", headers, body: JSON.stringify({ unit_token: TOKEN, ...payload }) });
+  const d = await r.json().catch(() => ({ error:"Resposta inválida do servidor." }));
+  if(!r.ok){ const e = new Error(d.error || "Não foi possível completar."); e.status = r.status; throw e; }
+  return d;
+}
+const semRede = (e) => e.message === "Failed to fetch" ? "Sem conexão agora. Confira o Wi-Fi e tente de novo." : e.message;
+const horaBR = (iso) => iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit", timeZone:"America/Sao_Paulo" }) : "";
+const diaBR = (d) => d.split("-").reverse().slice(0,2).join("/");
+const NOMES = { feita:"feita", nao_deu:"não deu", conferida:"conferida", devolvida:"devolvida", cancelada:"cancelada", pendente:"a fazer", prevista:"prevista", atrasada:"atrasada" };
+const PARA = { casa:"Salão e bar", cozinha:"Cozinha", gestao:"Gestão", dono:"Dono" };
+const PEDE = { foto:"termina com foto", texto:"escreva o resultado", numero:"digite o número", feito:"" };
+const atrasada = (t) => ["pendente","devolvida"].includes(t.situacao) && t.vence_em && Date.parse(t.vence_em) < Date.now();
+
+/** Foto reduzida no aparelho antes de enviar (cabe no 4G e no servidor). */
+function lerFoto(arquivo){
+  return new Promise((ok, falha) => {
+    const img = new Image(), url = URL.createObjectURL(arquivo);
+    img.onload = () => {
+      const lado = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * lado); c.height = Math.round(img.height * lado);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => falha(new Error("Não foi possível ler a foto."));
+    img.src = url;
+  });
+}
+
+/* ---------- avisos no celular ---------- */
+function base64ParaBytes(b64){
+  const pad = "=".repeat((4 - b64.length % 4) % 4), s = atob((b64 + pad).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+}
+function blocoAvisos(){
+  const caixa = el("div", null, "painel");
+  const ios = /iphone|ipad/i.test(navigator.userAgent), instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || window.parent !== window){
+    caixa.append(el("b", "Avisos no celular"));
+    caixa.append(el("p", window.parent !== window
+      ? "Para receber aviso das tarefas, abra esta tela sozinha (link abaixo) e instale no celular."
+      : ios && !instalado
+        ? "No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra pelo ícone novo e ative os avisos."
+        : "Este navegador não recebe avisos. Use o Chrome no Android ou instale no iPhone.", "vazio"));
+    if(window.parent !== window){
+      const a = el("a", "Abrir Tarefas em tela própria"); a.href = location.href; a.target = "_blank"; a.rel = "noopener"; caixa.append(a);
+    }
+    return caixa;
+  }
+  const b = el("button", Notification.permission === "granted" ? "🔔 Avisos ligados neste celular (toque para renovar)" : "🔔 Ativar avisos neste celular", "botao secundaria");
+  const msg = el("div");
+  b.onclick = async () => {
+    msg.replaceChildren(); b.disabled = true;
+    try {
+      if(await Notification.requestPermission() !== "granted") throw new Error("Os avisos foram bloqueados. Libere nas configurações do navegador.");
+      const reg = await navigator.serviceWorker.register("sw-tarefas.js");
+      await navigator.serviceWorker.ready;
+      const { chave } = await chamar({ action:"push_chave" });
+      let inscricao = await reg.pushManager.getSubscription();
+      if(!inscricao) inscricao = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: base64ParaBytes(chave) });
+      await chamar({ action:"push_inscrever", inscricao: inscricao.toJSON() });
+      b.textContent = "🔔 Avisos ligados neste celular";
+      msg.replaceChildren(el("div", "Pronto. Você vai receber o aviso na hora da tarefa.", "ok"));
+    } catch(e){ msg.replaceChildren(el("div", semRede(e), "erro")); }
+    finally { b.disabled = false; }
+  };
+  caixa.append(b, msg);
+  return caixa;
+}
+
+/* ---------- equipe ---------- */
+function telaPin(erro){
+  tela.replaceChildren(el("p", "Minhas tarefas", "chapeu"), el("h1", "Digite seu PIN"),
+    el("p", "É ele que mostra as suas tarefas e registra quem fez.", "legenda"));
+  const campo = el("input"); campo.type = "password"; campo.inputMode = "numeric"; campo.maxLength = 6;
+  campo.placeholder = "••••"; campo.autocomplete = "off"; campo.style.cssText = "font-size:26px;text-align:center;letter-spacing:10px";
+  const ok = el("button", "Ver minhas tarefas", "botao");
+  const msg = el("div"); if(erro) msg.append(el("div", erro, "erro"));
+  ok.onclick = () => { pin = campo.value.trim(); telaMinhas(); };
+  campo.onkeydown = (e) => { if(e.key === "Enter") ok.click(); };
+  tela.append(campo, msg, ok); campo.focus();
+}
+
+async function telaMinhas(aviso){
+  tela.replaceChildren(el("p", "Carregando…", "vazio"));
+  let d;
+  try { d = await chamar({ action:"minhas" }); }
+  catch(e){ if([401,429,403].includes(e.status) || !pin){ pin = ""; return telaPin(e.message); } tela.replaceChildren(el("div", semRede(e), "erro")); return; }
+  document.getElementById("unidade").textContent = d.unidade;
+  tela.replaceChildren(el("p", "Hoje · " + diaBR(d.dia), "chapeu"), el("h1", "Olá, " + d.pessoa.nome.split(" ")[0]),
+    el("p", "Toque em Feito quando terminar. Se não der, toque em Não deu e diga por quê.", "legenda"));
+  if(aviso) tela.append(el("div", aviso, "ok"));
+  const abertas = d.tarefas.filter(t => ["pendente","devolvida","nao_deu"].includes(t.situacao));
+  const umaHora = Date.now() + 3600e3;
+  const grupos = [
+    ["Atrasadas", abertas.filter(t => atrasada(t) && t.situacao !== "nao_deu")],
+    ["Agora", abertas.filter(t => !atrasada(t) && t.situacao !== "nao_deu" && t.vence_em && Date.parse(t.vence_em) <= umaHora)],
+    ["Hoje", abertas.filter(t => !atrasada(t) && t.situacao !== "nao_deu" && !(t.vence_em && Date.parse(t.vence_em) <= umaHora))],
+    ["Não deu (esperando a gestão)", abertas.filter(t => t.situacao === "nao_deu")],
+    ["Feitas", d.tarefas.filter(t => ["feita","conferida","cancelada"].includes(t.situacao))],
+  ];
+  if(!d.tarefas.length) tela.append(el("p", "Nenhuma tarefa para você hoje.", "vazio"));
+  for(const [nome, lista] of grupos){
+    if(!lista.length) continue;
+    const h = el("h2", null, "grupo-titulo"); h.append(el("span", nome), el("span", String(lista.length), "conta"));
+    tela.append(h);
+    lista.forEach(t => tela.append(cartaoTarefa(t)));
+  }
+  tela.append(blocoAvisos());
+  const sair = el("button", "Sair", "botao secundaria"); sair.onclick = () => { pin = ""; telaPin(); };
+  tela.append(sair);
+}
+
+function cartaoTarefa(t){
+  const c = el("div", null, "tarefa" + (atrasada(t) ? " atrasada" : "") + (["feita","conferida","cancelada"].includes(t.situacao) ? " feita" : ""));
+  const h = el("h3", t.titulo);
+  const sit = atrasada(t) ? "atrasada" : t.situacao;
+  if(sit !== "pendente") h.append(el("span", NOMES[sit] || sit, "situacao s-" + sit));
+  c.append(h);
+  const meta = [t.vence_em ? "até " + horaBR(t.vence_em) : "durante o dia", t.dia !== hojeLocal() ? "de " + diaBR(t.dia) : "", PEDE[t.termina_com]].filter(Boolean).join(" · ");
+  c.append(el("div", meta, "meta"));
+  if(t.instrucao) c.append(el("p", t.instrucao, "instrucao"));
+  const devolvida = [...t.registros].reverse().find(r => r.tipo === "devolvida");
+  if(t.situacao === "devolvida" && devolvida) c.append(el("div", "Voltou da gestão: " + devolvida.texto, "aviso"));
+  if(!["feita","conferida","cancelada"].includes(t.situacao)){
+    const acoes = el("div", null, "acoes");
+    const feito = el("button", "✓ Feito"), nao = el("button", "Não deu", "nao");
+    feito.onclick = () => formulario(c, t, "feita"); nao.onclick = () => formulario(c, t, "nao_deu");
+    acoes.append(feito, nao); c.append(acoes);
+  } else {
+    const ult = t.registros[t.registros.length - 1];
+    if(ult) c.append(el("div", `${NOMES[ult.tipo]} por ${ult.quem} às ${horaBR(ult.em)}`, "meta"));
+  }
+  return c;
+}
+function hojeLocal(){ return new Date(Date.now() - 90*60e3).toLocaleDateString("sv-SE", { timeZone:"America/Sao_Paulo" }); }
+
+/** Formulário curto, só com o que a tarefa pede. */
+function formulario(caixa, t, tipo, gestao){
+  caixa.querySelector(".form-tarefa")?.remove();
+  const f = el("div", null, "form-tarefa");
+  const precisaTexto = tipo !== "feita" && tipo !== "conferida" || t.termina_com === "texto";
+  let texto = null, numero = null, foto = null;
+  if(tipo === "feita" && t.termina_com === "numero"){ numero = el("input"); numero.type = "number"; numero.inputMode = "decimal"; numero.placeholder = "Digite o número"; f.append(numero); }
+  if(precisaTexto || tipo === "feita" || tipo === "conferida"){
+    texto = el("textarea");
+    texto.placeholder = tipo === "nao_deu" ? "Por que não deu? (obrigatório)" : tipo === "devolvida" ? "O que precisa refazer? (obrigatório)"
+      : tipo === "cancelada" ? "Por que cancelar? (obrigatório)" : t.termina_com === "texto" ? "Escreva o resultado (obrigatório)" : "Observação (se quiser)";
+    f.append(texto);
+  }
+  if(!gestao || tipo === "feita"){
+    foto = el("input"); foto.type = "file"; foto.accept = "image/*"; foto.capture = "environment"; foto.className = "campo-foto";
+    const pedeFoto = tipo === "feita" && t.termina_com === "foto";
+    f.append(el("div", pedeFoto ? "📷 Tire a foto (obrigatória)" : "📷 Foto (se quiser)", "vazio"), foto);
+  }
+  const msg = el("div");
+  const enviar = el("button", "Gravar", "botao");
+  enviar.onclick = async () => {
+    msg.replaceChildren(); enviar.disabled = true; enviar.textContent = "Gravando…";
+    try {
+      const corpo = { action: gestao ? "g_registrar" : "registrar", tarefa_id: t.id, tipo, texto: texto?.value.trim() || "" };
+      if(numero && numero.value !== "") corpo.numero = Number(numero.value);
+      if(foto?.files[0]) corpo.foto = await lerFoto(foto.files[0]);
+      await chamar(corpo);
+      if(gestao){ document.querySelector("dialog")?.close(); telaSemana(); }
+      else telaMinhas("Gravado: " + t.titulo);
+    } catch(e){ msg.replaceChildren(el("div", semRede(e), "erro")); enviar.disabled = false; enviar.textContent = "Gravar"; }
+  };
+  f.append(msg, enviar);
+  caixa.append(f);
+  (numero || texto)?.focus();
+}
+
+/* ---------- gestão: planner da semana ---------- */
+let inicioSemana = null, soAtrasadas = false;
+function segunda(dia){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0,10); }
+function somaDias(dia, n){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
+
+async function telaSemana(){
+  tela.style.maxWidth = "1200px";
+  tela.replaceChildren(el("p", "Carregando…", "vazio"));
+  let d;
+  try { d = await chamar({ action:"g_semana", inicio: inicioSemana || segunda(hojeLocal()) }); }
+  catch(e){ tela.replaceChildren(el("div", semRede(e), "erro")); return; }
+  inicioSemana = d.inicio;
+  tela.replaceChildren(el("p", "Planner da semana", "chapeu"), el("h1", "Tarefas · " + diaBR(d.inicio) + " a " + diaBR(d.fim)));
+  if(d.sem_horario) tela.append(el("div", "Tarefas presas à abertura ou ao fechamento estão sem hora (e sem aviso) até a casa informar o horário de abrir e fechar.", "aviso"));
+  const barra = el("div", null, "barra");
+  const ant = el("button", "← Semana anterior"), prox = el("button", "Próxima semana →"), hojeB = el("button", "Esta semana");
+  ant.onclick = () => { inicioSemana = somaDias(inicioSemana, -7); telaSemana(); };
+  prox.onclick = () => { inicioSemana = somaDias(inicioSemana, 7); telaSemana(); };
+  hojeB.onclick = () => { inicioSemana = null; telaSemana(); };
+  const filtro = el("label"); const cx = el("input"); cx.type = "checkbox"; cx.checked = soAtrasadas;
+  cx.onchange = () => { soAtrasadas = cx.checked; telaSemana(); };
+  filtro.append(cx, el("span", "Só atrasadas e “não deu”"));
+  const nova = el("button", "+ Nova tarefa"); nova.style.cssText = "background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)";
+  nova.onclick = () => dialogoNova(d.hoje);
+  barra.append(ant, hojeB, prox, filtro, nova);
+  tela.append(barra);
+  const grade = el("div", null, "semana");
+  for(let i = 0; i < 7; i++){
+    const dia = somaDias(d.inicio, i);
+    const col = el("div", null, "dia" + (dia === d.hoje ? " hoje" : ""));
+    col.append(el("h4", new Date(dia + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday:"short", day:"2-digit", month:"2-digit", timeZone:"UTC" })));
+    let lista = d.tarefas.filter(t => t.dia === dia);
+    if(soAtrasadas) lista = lista.filter(t => atrasada(t) || t.situacao === "nao_deu");
+    if(!lista.length) col.append(el("div", soAtrasadas ? "—" : "Sem tarefas", "vazio"));
+    for(const t of lista){
+      const sit = atrasada(t) ? "atrasada" : t.situacao;
+      const chip = el("button", null, "chip " + sit); chip.type = "button";
+      chip.append(el("span", t.titulo));
+      const ult = t.registros?.[t.registros.length - 1];
+      chip.append(el("small", [t.pessoa || PARA[t.para] || "", t.vence_em ? horaBR(t.vence_em) : t.hora || "", NOMES[sit], ult ? ult.quem : ""].filter(Boolean).join(" · ")));
+      if(t.id) chip.onclick = () => dialogoTarefa(t); else chip.disabled = true;
+      col.append(chip);
+    }
+    grade.append(col);
+  }
+  tela.append(grade, blocoAvisos());
+}
+
+function dialogo(){
+  document.querySelector("dialog")?.remove();
+  const dlg = el("dialog"); document.body.append(dlg);
+  const fechar = el("button", "Fechar", "botao secundaria"); fechar.onclick = () => dlg.close();
+  return { dlg, fechar };
+}
+function dialogoTarefa(t){
+  const { dlg, fechar } = dialogo();
+  const sit = atrasada(t) ? "atrasada" : t.situacao;
+  const h = el("h1", t.titulo); h.style.fontSize = "19px";
+  h.append(el("span", NOMES[sit], "situacao s-" + sit));
+  dlg.append(h, el("div", [diaBR(t.dia), t.vence_em ? "até " + horaBR(t.vence_em) : "sem hora", t.pessoa || PARA[t.para], PEDE[t.termina_com], t.origem === "avulsa" ? "avulsa" : ""].filter(Boolean).join(" · "), "meta"));
+  if(t.instrucao) dlg.append(el("p", t.instrucao, "instrucao"));
+  const hist = el("div", null, "historico");
+  if(!t.registros.length) hist.append(el("p", "Ninguém registrou nada ainda.", "vazio"));
+  for(const r of t.registros){
+    const p = el("p"); p.append(el("b", NOMES[r.tipo]), document.createTextNode(` · ${r.quem} · ${diaBR(r.em.slice(0,10))} ${horaBR(r.em)}`));
+    if(r.numero !== null && r.numero !== undefined) p.append(document.createTextNode(" · " + r.numero));
+    if(r.texto) p.append(el("div", "“" + r.texto + "”"));
+    if(r.tem_foto){
+      const ver = el("button", "Ver foto", "barra"); ver.style.cssText = "border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:4px 10px;margin-top:4px;cursor:pointer";
+      ver.onclick = async () => { try { const { url } = await chamar({ action:"g_foto", registro_id: r.id }); const img = el("img"); img.src = url; img.alt = "Foto do registro"; img.style.cssText = "width:100%;border-radius:8px;margin-top:6px"; ver.replaceWith(img); } catch(e){ ver.textContent = e.message; } };
+      p.append(ver);
+    }
+    hist.append(p);
+  }
+  dlg.append(hist);
+  const acoes = el("div", null, "barra"); acoes.style.marginTop = "12px";
+  const opcoes = [];
+  if(["pendente","devolvida","nao_deu"].includes(t.situacao)) opcoes.push(["Marcar feita", "feita"]);
+  if(t.situacao === "feita") opcoes.push(["Conferir (ok)", "conferida"]);
+  if(["feita","nao_deu","conferida"].includes(t.situacao)) opcoes.push(["Devolver para refazer", "devolvida"]);
+  if(!["cancelada","conferida"].includes(t.situacao)) opcoes.push(["Cancelar", "cancelada"]);
+  for(const [rotulo, tipo] of opcoes){ const b = el("button", rotulo); b.onclick = () => formulario(dlg, t, tipo, true); acoes.append(b); }
+  dlg.append(acoes, fechar);
+  dlg.showModal();
+}
+async function dialogoNova(hoje){
+  const { dlg, fechar } = dialogo();
+  dlg.append(el("h1", "Nova tarefa"));
+  const titulo = el("input"); titulo.placeholder = "O que precisa ser feito"; titulo.maxLength = 200;
+  const para = el("select");
+  for(const [v, n] of [["casa","Salão e bar (quem estiver na escala)"],["cozinha","Cozinha"],["gestao","Gestão"],["dono","Dono"]]){ const o = el("option", n); o.value = v; para.append(o); }
+  try { const { pessoas } = await chamar({ action:"g_pessoas" }); const g = el("optgroup"); g.label = "Uma pessoa";
+    pessoas.forEach(p => { const o = el("option", p.nome); o.value = "p:" + p.id; g.append(o); }); para.append(g); } catch {}
+  const dia = el("input"); dia.type = "date"; dia.value = hoje; dia.min = hoje;
+  const hora = el("input"); hora.type = "time";
+  const pede = el("select");
+  for(const [v, n] of [["feito","Basta tocar em Feito"],["foto","Termina com foto"],["texto","Termina com um texto"],["numero","Termina com um número"]]){ const o = el("option", n); o.value = v; pede.append(o); }
+  const instrucao = el("textarea"); instrucao.placeholder = "Explicação (se precisar)"; instrucao.maxLength = 500;
+  const linha = el("div", null, "linha"); linha.append(dia, hora);
+  const msg = el("div"), criar = el("button", "Criar tarefa", "botao");
+  criar.onclick = async () => {
+    msg.replaceChildren(); criar.disabled = true;
+    try {
+      const alvo = para.value.startsWith("p:") ? { employee_id: para.value.slice(2) } : { para: para.value };
+      await chamar({ action:"g_criar", titulo: titulo.value, ...alvo, dia: dia.value, hora: hora.value, termina_com: pede.value, instrucao: instrucao.value });
+      dlg.close(); telaSemana();
+    } catch(e){ msg.replaceChildren(el("div", semRede(e), "erro")); criar.disabled = false; }
+  };
+  dlg.append(el("label", "O quê"), titulo, el("label", "Para quem"), para, el("label", "Quando (a hora é opcional; sem hora não há aviso)"), linha,
+    el("label", "Como termina"), pede, instrucao, msg, criar, fechar);
+  dlg.showModal(); titulo.focus();
+}
+
+/* ---------- início ---------- */
+window.addEventListener("message", (ev) => {
+  const d = ev.data;
+  if(ev.origin !== location.origin || d?.tipo !== "feitoria-identificar" || d.unidade !== TOKEN || !/^[0-9]{4,6}$/.test(d.pin)) return;
+  if(!pin){ pin = d.pin; telaMinhas(); }
+});
+["click","keydown","touchstart"].forEach(tipo => document.addEventListener(tipo, () => {
+  if(window.parent !== window) window.parent.postMessage({ tipo:"feitoria-atividade" }, location.origin);
+}, { passive:true }));
+
+if(!TOKEN) tela.replaceChildren(el("div", "Link sem identificação da unidade. Peça o endereço certo para a gestão.", "erro"));
+else if(MODO_GESTAO) telaSemana();
+else if(window.parent !== window) tela.replaceChildren(el("p", "Abrindo suas tarefas…", "vazio"));   // o Meu portal manda o PIN
+else telaPin();
+// Dentro do Meu portal, se o PIN não chegar em 2 s, pede na tela.
+if(TOKEN && !MODO_GESTAO && window.parent !== window) setTimeout(() => { if(!pin) telaPin(); }, 2000);
+if("serviceWorker" in navigator && window.parent === window) navigator.serviceWorker.register("sw-tarefas.js").catch(() => {});
+</script>
+</body>
+</html>
