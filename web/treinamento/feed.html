@@ -55,13 +55,13 @@ a.link{color:var(--green);font-weight:700}
 <body>
 <main class="feed" id="feed"></main>
 <script>
-const V=n=>{const s={1:'a-casa-em-40-segundos',2:'as-regras-de-ouro',3:'abrir-a-comanda',4:'a-mesa-em-6-passos',5:'venda-ativa',6:'os-chopes-quase-fixos',7:'copos-e-martelo',8:'os-drinks',9:'a-comida-que-a-casa-quer-vender',10:'pediu-outra-coisa',11:'chame-alguem-da-casa',12:'comanda-no-app'}[n];return 'shorts/freela-'+String(n).padStart(2,'0')+'-'+s;};
+const V=n=>{const s={1:'a-casa-em-40-segundos',2:'as-regras-de-ouro',3:'abrir-a-comanda',4:'a-mesa-em-6-passos',5:'venda-ativa',6:'os-chopes-quase-fixos',7:'copos-e-martelo',8:'os-drinks',9:'a-comida-que-a-casa-quer-vender',10:'pediu-outra-coisa',11:'chame-alguem-da-casa',12:'comanda-no-app',13:'tres-regras-de-toda-mesa'}[n];return 'shorts/freela-'+String(n).padStart(2,'0')+'-'+s;};
 const ETAPAS=[
  {nome:'Chegou na casa',vids:[1,2,11],
   q:'Um convidado pergunta sobre um chope que você não conhece. O que você faz?',
   op:['Invento algo parecido, para não ficar sem resposta','Chamo alguém da casa pelo rádio','Digo que não sei e sigo para a próxima mesa'],ok:1,
   msg:'Não sabe? Não invente: chame alguém da casa. Sorriso no rosto, rádio ligado e pausa só na escala.'},
- {nome:'Na mesa',vids:[3,12,4,5],
+ {nome:'Na mesa',vids:[3,12,13,4,5],
   q:'Os copos da mesa estão a um terço. O que você diz?',
   op:['"Vão querer mais alguma coisa?"','"Mais uma rodada de Pilsen para a mesa?"','Nada. Espero a mesa me chamar.'],ok:1,
   msg:'Toda mesa recebe oferta, sem exceção. Diga o nome do produto e chegue antes de chamarem.'},
