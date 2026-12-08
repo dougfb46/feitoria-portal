@@ -93,7 +93,7 @@ const rodape = document.getElementById("rodape");
 
 let pin = "", execucao = null, modelo = null, respostas = new Map();
 let momento = "todos";
-const momentos = [["todos","Todas as rotinas"],["abertura","Abertura",["K01"]],["turno","Durante o turno",["K08"]],["fechamento","Fechamento",["K03","K04"]],["entrega","Recebimento de mercadorias",["K02"]],["semana","Cuidados da semana",["K05","K06","K07"]]];
+const momentos = [["todos","Todas as rotinas"],["abertura","Abertura (casa e cozinha)",["K01","K09"]],["turno","Durante o turno",["K08"]],["fechamento","Fechamento (casa e cozinha)",["K03","K04"]],["entrega","Recebimento de mercadorias",["K02"]],["semana","Cuidados da semana",["K05","K06","K07"]]];
 const pendentes = new Set();
 let contarRespostas = () => {};   // a tela de itens substitui isto
 
@@ -148,7 +148,10 @@ async function telaLista(aviso){
       tela.append(el("p","Escolha a rotina combinada para seu turno. Esta lista não significa que você precisa executar todas as tarefas.","legenda"));
     }
     const codigos=momentos.find(([id])=>id===momento)?.[2];
-    const visiveis=MODO_GESTAO || !codigos ? d.modelos : d.modelos.filter(m=>codigos.includes(m.codigo));
+    // Ordem do dia: abre casa e cozinha, recebe, fecha casa e cozinha; o resto depois.
+    const ordem=["K01","K09","K02","K03","K04"], pos=c=>{const i=ordem.indexOf(c);return i<0?99:i;};
+    const todos=[...d.modelos].sort((a,b)=>pos(a.codigo)-pos(b.codigo)||String(a.codigo).localeCompare(String(b.codigo)));
+    const visiveis=MODO_GESTAO || !codigos ? todos : todos.filter(m=>codigos.includes(m.codigo));
     if(!visiveis.length)tela.append(el("p","Não há rotina publicada para este momento. Confira com o responsável pelo turno.","vazio"));
     visiveis.forEach(m => {
       const c = el("div", null, "cartao");
@@ -156,14 +159,14 @@ async function telaLista(aviso){
       txt.append(el("b", m.titulo), el("span", [m.codigo, m.quando].filter(Boolean).join(" · ")));
       c.append(txt);
       if(m.feito_hoje) c.append(el("span", ["a_cada_entrega","ronda","por_evento"].includes(m.frequencia) ? "há registros hoje" : m.frequencia==="semanal" ? "executado nesta semana" : "executado hoje", "selo"));
-      c.onclick = () => telaPin(m.codigo, m.titulo, m.campos_contexto || []);
+      c.onclick = () => telaPin(m.codigo, m.titulo, m.campos_contexto || [], m.frequencia);
       tela.append(c);
     });
   } catch(e){ tela.replaceChildren(el("div", semRede(e), "erro")); }
 }
 
 /* ---------- PIN ---------- */
-function telaPin(codigo, titulo, camposContexto=[]){
+function telaPin(codigo, titulo, camposContexto=[], frequencia=""){
   rodape.hidden = true;
   tela.replaceChildren();
   tela.append(el("p", codigo, "chapeu"), el("h1",titulo),
@@ -199,7 +202,9 @@ function telaPin(codigo, titulo, camposContexto=[]){
     }
   };
   if(!MODO_GESTAO)tela.append(campo);
-  tela.append(el("label","Turno"),turno,...campos.map(x=>x.label),erro,ok,voltar);
+  // Só rotinas "por turno" precisam saber se é almoço ou noite; abertura e fechamento são uma vez por dia.
+  if(frequencia==="por_turno")tela.append(el("label","Turno"),turno);
+  tela.append(...campos.map(x=>x.label),erro,ok,voltar);
   if(!MODO_GESTAO)campo.focus();
 }
 
@@ -261,10 +266,29 @@ function desenharItem(item){
 
   if(item.resposta === "conforme_nao_conforme"){
     const grupo = el("div", null, "escolhas");
-    const opcoes = [["Conforme", { conforme:true }, false], ["Não conforme", { conforme:false }, true]];
+    const opcoes = [["✓ Ok", { conforme:true }, false], ["✗ Problema", { conforme:false }, true]];
     if(item.permite_nao_aplicavel !== false && item.criticidade !== "critica"){
-      opcoes.push(["Não se aplica", { conforme:null }, false]);
+      opcoes.push(["Não tem hoje", { conforme:null }, false]);
     }
+    // Caixa de explicação: aparece ao tocar em Problema (opcional) ou Não tem hoje (obrigatória).
+    const explica = el("div"); explica.hidden = true;
+    const motivo = el("textarea"); motivo.maxLength = 1000;
+    const enviar = el("button", "Gravar", "botao"); enviar.type = "button";
+    explica.append(motivo, enviar);
+    if(jaTem?.observacao) motivo.value = jaTem.observacao;
+    const abrirExplica = (valor, focar = true) => {
+      const naoTem = valor.conforme === null;
+      const montar = () => { const t = motivo.value.trim(); return naoTem ? { nao_aplicavel:true, observacao:t } : (t ? { observacao:t } : {}); };
+      motivo.placeholder = naoTem ? "Por que não tem hoje? (obrigatório)" : "O que aconteceu? Escreva em poucas palavras";
+      explica.hidden = false; if(focar) motivo.focus();
+      // Guarda a escolha já ao tocar, para a foto (se tirada antes de "Gravar") ir junto com o texto.
+      escolhido = valor; detalhes = montar();
+      motivo.oninput = () => { detalhes = montar(); };
+      enviar.onclick = () => {
+        if(naoTem && !motivo.value.trim()){ feedback.replaceChildren(el("div", "Escreva por que não tem hoje.", "aviso")); return; }
+        gravar(valor, montar());
+      };
+    };
     const botoes = opcoes.map(([rotulo, valor, ruim]) => {
       const b = el("button", rotulo);
       b.type = "button";
@@ -274,12 +298,14 @@ function desenharItem(item){
       b.onclick = () => {
         botoes.forEach(x => x.setAttribute("aria-pressed","false"));
         b.setAttribute("aria-pressed","true");
-        gravar(valor, valor.conforme === null ? { nao_aplicavel:true } : {});
+        if(valor.conforme === true){ explica.hidden = true; gravar(valor, {}); }
+        else abrirExplica(valor);
       };
       grupo.append(b);
       return b;
     });
-    caixa.append(grupo);
+    caixa.append(grupo, explica);
+    if(jaTem && jaTem.valor?.conforme !== true) abrirExplica(jaTem.valor ?? { conforme:null }, false);
   } else if(item.resposta === "numero"){
     const l = el("div", null, "linha-num");
     const campo = el("input");
@@ -321,7 +347,7 @@ function desenharItem(item){
       leitor.onerror = () => { pendentes.add(chave); feedback.replaceChildren(el("div", "Não foi possível ler a foto. Selecione novamente.", "erro")); };
       leitor.readAsDataURL(arq);
     };
-    caixa.append(el("div", item.evidencia === "foto_obrigatoria" ? "Foto obrigatória" : "Foto se estiver não conforme", "vazio"), foto);
+    caixa.append(el("div", item.evidencia === "foto_obrigatoria" ? "📷 Tire a foto" : "📷 Se tiver problema, tire a foto", "vazio"), foto);
   }
 
   caixa.append(feedback);
