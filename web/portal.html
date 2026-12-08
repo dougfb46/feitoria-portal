@@ -196,7 +196,7 @@ function telaInicio(msg){
   const docs = sessao.documentos.filter(d => secao === "treinamentos" ? tipos.has(d.tipo) : secao === "documentos" ? !tipos.has(d.tipo) : true).slice().sort((a,b)=>Number(!!b.pendente)-Number(!!a.pendente));
   const pendentes=docs.filter(d=>d.pendente).length;
   const menu = [["inicio","Início"],["documentos","Documentos"],["treinamentos","Aprender"],
-    ["checklists","Minha rotina"],["operacao","Salão e turno"]];
+    ["tarefas","Tarefas"],["checklists","Minha rotina"],["operacao","Salão e turno"]];
   if(sessao.perfil==="completo")menu.push(["cozinha","Fechamento da cozinha"],["producao","Registrar produção"]);
   if(sessao.registra_ponto) menu.splice(3,0,["ponto","Ponto"]);
   app.innerHTML = `
@@ -231,7 +231,7 @@ function telaInicio(msg){
   if(secao === "inicio"){
     const card=document.createElement("section");card.setAttribute("aria-label","Atalhos da sua rotina");card.className="atalhos-portal";
     const atalhos=[...(sessao.registra_ponto?[["ponto","Meu ponto","Registrar ou consultar marcações."]]:[]),
-      ["checklists","Minha rotina","Escolher abertura, turno ou fechamento."],["operacao","Salão e turno","Mapa de mesas, cervejas e escala."],
+      ["tarefas","Minhas tarefas","O que fazer hoje, com aviso no celular."],["checklists","Minha rotina","Abertura, fechamento e recebimento."],["operacao","Salão e turno","Mapa de mesas, cervejas e escala."],
       ["documentos","Documentos","Consultar e revisar assinaturas."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."]];
     if(sessao.perfil==="completo")atalhos.push(["cozinha","Fechamento da cozinha","Etiquetas, perdas, sobras e fotos do turno."],["producao","Registrar produção","Lotes preparados, rendimento real e conferência da ficha."]);
     card.innerHTML=atalhos.map(([id,titulo,descricao],i)=>`<button data-secao="${id}" class="${i===0?'principal':''}"><strong>${titulo}</strong><small>${descricao}</small></button>`).join("");
@@ -271,7 +271,7 @@ function telaInicio(msg){
     app.insertBefore(trilha,guia);
     carregarTrilha(trilha);
   }
-  const paginas={checklists:"checklist.html",operacao:"operacao.html",seguranca:"nr1.html",trilha:"treinamento/feed-equipe.html"};
+  const paginas={tarefas:"tarefas.html",checklists:"checklist.html",operacao:"operacao.html",seguranca:"nr1.html",trilha:"treinamento/feed-equipe.html"};
   if(secao==="ponto" && sessao.registra_ponto) paginas.ponto="ponto.html";
   if(sessao.perfil==="completo"){paginas.cozinha="cozinha-fechamento.html";paginas.producao="cozinha-producao.html";}
   if(paginas[secao]){
@@ -289,7 +289,7 @@ function telaInicio(msg){
     frame.src=url.href;frame.title=secao==="trilha"?"Trilha do salão":(menu.find(([id])=>id===secao)?.[1] || "Atividade");
     frame.style="width:100%;height:75dvh;min-height:500px;border:0";
     if(secao==="ponto") frame.allow="camera 'self'; geolocation 'self'";
-    if(["checklists","cozinha"].includes(secao)) frame.allow="camera 'self'";
+    if(["checklists","cozinha","tarefas"].includes(secao)) frame.allow="camera 'self'";
     if(secao==="trilha"){ frame.allow="autoplay; fullscreen"; frame.style="width:100%;height:85dvh;min-height:560px;border:0;border-radius:12px;background:#000"; }
     const ajuda=document.createElement("p");ajuda.className="sub";
     const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener";link.textContent="Abrir esta atividade em tela própria";
@@ -303,7 +303,7 @@ function telaInicio(msg){
         eventos.forEach(tipo=>doc.addEventListener(tipo,atividade,{capture:true,passive:true}));
         frame.__limparAtividade=()=>eventos.forEach(tipo=>doc.removeEventListener(tipo,atividade,true));
       } catch {}
-      if(sessao && ["ponto","checklists"].includes(secao))frame.contentWindow.postMessage({tipo:"feitoria-identificar",unidade:TOKEN_UNIDADE,pin},location.origin);
+      if(sessao && ["ponto","checklists","tarefas"].includes(secao))frame.contentWindow.postMessage({tipo:"feitoria-identificar",unidade:TOKEN_UNIDADE,pin},location.origin);
     };
     frameAtivo=frame;card.append(frame);
   }
