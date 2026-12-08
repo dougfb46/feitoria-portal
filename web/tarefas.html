@@ -163,7 +163,7 @@ const semRede = (e) => e.message === "Failed to fetch" ? "Sem conexão agora. Co
 const horaBR = (iso) => iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit", timeZone:"America/Sao_Paulo" }) : "";
 const diaBR = (d) => d.split("-").reverse().slice(0,2).join("/");
 const NOMES = { feita:"feita", nao_deu:"não deu", conferida:"conferida", devolvida:"devolvida", cancelada:"cancelada", pendente:"a fazer", prevista:"prevista", atrasada:"atrasada" };
-const PARA = { casa:"Salão e bar", cozinha:"Cozinha", gestao:"Gestão", dono:"Dono" };
+const PARA = { casa:"Salão e bar", cozinha:"Cozinha", servicos:"Serviços gerais", gestao:"Gestão", dono:"Dono" };
 const PEDE = { foto:"termina com foto", texto:"escreva o resultado", numero:"digite o número", feito:"" };
 const atrasada = (t) => ["pendente","devolvida"].includes(t.situacao) && t.vence_em && Date.parse(t.vence_em) < Date.now();
 
@@ -339,7 +339,8 @@ async function telaSemana(){
   catch(e){ tela.replaceChildren(el("div", semRede(e), "erro")); return; }
   inicioSemana = d.inicio;
   tela.replaceChildren(el("p", "Planner da semana", "chapeu"), el("h1", "Tarefas · " + diaBR(d.inicio) + " a " + diaBR(d.fim)));
-  if(d.sem_horario) tela.append(el("div", "Tarefas presas à abertura ou ao fechamento estão sem hora (e sem aviso) até a casa informar o horário de abrir e fechar.", "aviso"));
+  if(d.sem_horario) tela.append(el("div", "Sem escala do salão nesta semana: tarefas presas à abertura ou ao fechamento ficam sem hora (e sem aviso).", "aviso"));
+  tela.append(el("p", "Quem faz cada checklist sai da escala: quem entra primeiro abre, quem sai por último fecha. Salão faz o do salão, cozinha faz o da cozinha.", "vazio"));
   const barra = el("div", null, "barra");
   const ant = el("button", "← Semana anterior"), prox = el("button", "Próxima semana →"), hojeB = el("button", "Esta semana");
   ant.onclick = () => { inicioSemana = somaDias(inicioSemana, -7); telaSemana(); };
@@ -416,7 +417,7 @@ async function dialogoNova(hoje){
   dlg.append(el("h1", "Nova tarefa"));
   const titulo = el("input"); titulo.placeholder = "O que precisa ser feito"; titulo.maxLength = 200;
   const para = el("select");
-  for(const [v, n] of [["casa","Salão e bar (quem estiver na escala)"],["cozinha","Cozinha"],["gestao","Gestão"],["dono","Dono"]]){ const o = el("option", n); o.value = v; para.append(o); }
+  for(const [v, n] of [["casa","Salão e bar (quem estiver na escala)"],["cozinha","Cozinha (quem estiver na escala)"],["servicos","Serviços gerais (quem estiver na escala)"],["gestao","Gestão"],["dono","Dono"]]){ const o = el("option", n); o.value = v; para.append(o); }
   try { const { pessoas } = await chamar({ action:"g_pessoas" }); const g = el("optgroup"); g.label = "Uma pessoa";
     pessoas.forEach(p => { const o = el("option", p.nome); o.value = "p:" + p.id; g.append(o); }); para.append(g); } catch {}
   const dia = el("input"); dia.type = "date"; dia.value = hoje; dia.min = hoje;
