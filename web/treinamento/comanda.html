@@ -1,89 +1,123 @@
 <!doctype html>
-<html lang="pt-BR">
-<title>Abrir a Comanda Certo</title>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-:root{--bg:#f4f1ea;--ink:#1d2a22;--muted:#5a665e;--red:#c8141c;--card:#fff;--line:#d9d2c3;--accent:#24563d}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--ink:#ece8df;--muted:#a9b3ac;--card:#1f2722;--line:#33403a;--accent:#7fc29b}}
-:root[data-theme="dark"]{--bg:#141a16;--ink:#ece8df;--muted:#a9b3ac;--card:#1f2722;--line:#33403a;--accent:#7fc29b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.5rem;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 16px}
-.stage{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;min-height:560px}
-.phone{width:240px;border:10px solid #111;border-radius:28px;overflow:hidden;background:#fff;justify-self:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
-.phone img{display:block;width:100%}
-.step{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700}
-.stage h2{font-size:1.6rem;margin:6px 0 10px}
-.say{font-size:1.1rem;line-height:1.5;margin:0}
-.tip{margin-top:14px;padding:10px 12px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:.95rem}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
-button{font:inherit;padding:10px 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
-.bar{flex:1;min-width:120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
-.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.dots button{padding:4px 9px;font-size:.8rem}
-.dots button.on{background:var(--ink);color:var(--bg)}
-@media (max-width:640px){.stage{grid-template-columns:1fr;min-height:0}.phone{width:200px}}
-</style>
-<nav style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 16px;background:#1d3427;font:600 15px system-ui,sans-serif"><a href="index.html" style="color:#f3ead7">Treinamento</a><a href="video.html" style="color:#f3ead7">▶ Vídeo</a><a href="comanda.html" style="color:#f3ead7">📱 Abrir a comanda</a></nav>
-<div class="wrap">
-  <h1>Abrir a comanda certo</h1>
-  <p class="sub">Feitoria PUB Mogi · app do garçom (o mesmo sistema da maquininha Stone) · cerca de 3 min · telas redesenhadas em alta resolução, dados fictícios</p>
-  <p class="sub"><a href="shorts/freela-12-comanda-no-app.mp4" style="color:inherit;font-weight:700">▶ Prefere assistir? Vídeo vertical com as mesmas telas</a></p>
-  <div class="stage">
-    <div class="phone"><img id="img" alt=""></div>
-    <div>
-      <div class="step" id="step"></div>
-      <h2 id="title"></h2>
-      <p class="say" id="say"></p>
-      <div class="tip" id="tip" hidden></div>
-    </div>
-  </div>
-  <div class="controls">
-    <button id="prev">◀ Voltar</button>
-    <button class="main" id="play">▶ Assistir com narração</button>
-    <button id="next">Avançar ▶</button>
-    <div class="bar"><i id="bar"></i></div>
-  </div>
-  <div class="dots" id="dots"></div>
-</div>
-<script>
-var S=[
-{img:"tela1.jpg",t:"Ache a mesa",s:"Abra o app do garçom no celular, ou a maquininha Stone. Toque no número da mesa. Mesa vermelha já tem conta aberta; verde está livre.",tip:"É o mesmo sistema nos dois aparelhos: o passo a passo vale para os dois."},
-{img:"tela2.jpg",t:"Marque quantas pessoas",s:"Logo no topo aparece o número de pessoas. Antes de qualquer pedido, toque no mais até chegar ao número de pessoas sentadas na mesa.",tip:"Sem isso, a casa não sabe o gasto por pessoa. É o número que mostra se o nosso atendimento está vendendo bem."},
-{img:"tela3.jpg",t:"Conferiu? Duas pessoas, duas pessoas",s:"Aqui, uma mesa de casal: duas pessoas. Chegou mais gente depois? Volte e aumente. Saiu alguém, diminua.",tip:"Regra: comanda aberta sempre com a quantidade certa de pessoas."},
-{img:"tela4.jpg",t:"Primeiro pedido",s:"Escolha a categoria e o item, como sempre. Na hora da bebida, lembre da oferta: chopp primeiro.",tip:""},
-{img:"tela5.jpg",t:"Escolha o tamanho",s:"Escolha o tamanho e toque em adicionar ao carrinho. O pedido ainda não foi para a cozinha nem para o bar.",tip:""},
-{img:"tela6.jpg",t:"Abra o carrinho",s:"O número no botão do meio mostra os itens no carrinho. Toque nele para revisar.",tip:""},
-{img:"tela7.jpg",t:"Toque em mais Cliente",s:"No carrinho, antes de fazer o pedido, toque em mais Cliente. É aqui que a comanda ganha dono.",tip:"Na maquininha: digite o telefone e toque em cadastro completo."},
-{img:"tela8.jpg",t:"Nome e um sobrenome",s:"Escreva o nome e um sobrenome do convidado. Só o primeiro nome não serve: no fim da noite ninguém acha a Maria certa.",tip:"Pergunte com simpatia: Qual o seu nome e sobrenome, para eu deixar sua conta no seu nome?"},
-{img:"tela9.jpg",t:"E o celular",s:"Coloque o celular com DDD. Na tela ele aparece como opcional, mas para nós é obrigatório: é com ele que o convidado ganha o cashback do Clube Feitoria.",tip:"Toque em salvar e depois em fazer pedido. Pronto: comanda com pessoas, nome, sobrenome e celular."},
-{img:"stone1.jpg",t:"Na maquininha Stone",s:"Na maquininha é a mesma tela, em Adicionar Cliente. Coloque o nome e um sobrenome, e o celular com DDD. Toque em cadastro completo se precisar, e depois em salvar.",tip:"Nome e celular aqui são de exemplo."},
-{img:"stone2.jpg",t:"Selecione o cliente antes de pedir",s:"Muito importante: depois de salvar, toque no nome do convidado para deixá-lo marcado em vermelho. Só então toque em fazer pedido. Se ficar marcado só Mesa, o pedido não vai para o nome dele.",tip:"Sempre selecionar o cliente antes de fazer o pedido."},
-{img:"stone3.jpg",t:"Confira a comanda",s:"Na comanda, confira: a quantidade de pessoas no topo e o pedido no nome do convidado. Aqui, três pessoas e o Trio Happy Hour lançado para a Maria.",tip:""},
-{img:"tela2.jpg",t:"Resumo",s:"Em toda comanda: quantidade de pessoas, nome, sobrenome e celular, tudo na abertura. E antes de fazer o pedido, selecione o cliente. É simples e leva vinte segundos.",tip:"Pessoas · Nome · Sobrenome · Celular · Cliente selecionado"}
-];
-var i=0,playing=false,voice=null;
-function pick(){var v=speechSynthesis.getVoices();voice=v.find(function(x){return /pt-BR/i.test(x.lang)&&/Natural|Online|Francisca|Thalita/i.test(x.name)})||v.find(function(x){return /pt-BR/i.test(x.lang)&&/Google/i.test(x.name)})||v.find(function(x){return /pt-BR/i.test(x.lang)})||v.find(function(x){return /^pt/i.test(x.lang)})||null}
-if(window.speechSynthesis){pick();speechSynthesis.onvoiceschanged=pick}
-var dots=document.getElementById("dots");
-S.forEach(function(_,k){var b=document.createElement("button");b.textContent=k+1;b.onclick=function(){stop();show(k)};dots.appendChild(b)});
-function show(k){i=k;var c=S[k];
- document.getElementById("img").src="telas-garcom/"+c.img;document.getElementById("img").alt="Tela do app: "+c.t;
- document.getElementById("step").textContent="Passo "+(k+1)+" de "+S.length;
- document.getElementById("title").textContent=c.t;document.getElementById("say").textContent=c.s;
- var tp=document.getElementById("tip");tp.hidden=!c.tip;tp.textContent=c.tip;
- document.getElementById("bar").style.width=((k+1)/S.length*100)+"%";
- [].forEach.call(dots.children,function(b,j){b.classList.toggle("on",j===k)});}
-function speak(){if(!playing)return;var c=S[i];var u=new SpeechSynthesisUtterance(c.t+". "+c.s+" "+c.tip);u.lang="pt-BR";if(voice)u.voice=voice;u.rate=1.08;u.pitch=1.15;
- u.onend=function(){if(!playing)return;if(i<S.length-1){show(i+1);setTimeout(speak,600)}else stop()};speechSynthesis.speak(u)}
-function stop(){playing=false;if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById("play").textContent="▶ Assistir com narração"}
-document.getElementById("play").onclick=function(){if(playing){stop();return}if(!window.speechSynthesis){alert("Este navegador não tem narração; use os botões.");return}playing=true;this.textContent="⏸ Pausar";speak()};
-document.getElementById("next").onclick=function(){stop();if(i<S.length-1)show(i+1)};
-document.getElementById("prev").onclick=function(){stop();if(i>0)show(i-1)};
-show(0);
-</script>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrir a mesa e a comanda · Feitoria</title><style>:root{--bg:#f4f1ea;--ink:#1d2a22;--muted:#5a665e;--red:#c8141c;--card:#fff;--line:#ddd5c5;--accent:#24563d;--amb:#c98316;--soft:#ece6d8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--ink:#ece8df;--muted:#a9b3ac;--card:#1c2420;--line:#33403a;--accent:#7fc29b;--amb:#e3a33b;--soft:#24302a}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI",system-ui,Arial,sans-serif}
+nav.topo{position:sticky;top:0;z-index:5;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:10px 16px;background:#1d3427;font:600 15px system-ui,sans-serif}
+nav.topo a{color:#f3ead7;text-decoration:none}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:1.9rem;line-height:1.15;margin:6px 0 6px}h2{font-size:1.45rem;margin:0 0 6px;line-height:1.2}h3{font-size:1.1rem;margin:22px 0 6px}
+.kick{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--red)}
+.sub{color:var(--muted);margin:0 0 12px}
+.indice{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}.indice a{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;color:var(--ink);text-decoration:none;font-size:.9rem}
+section.bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 20px;margin:20px 0}
+.regra{background:#1d3427;color:#f3ead7;border-radius:12px;padding:16px 18px;font-size:1.15rem;font-weight:600;margin:14px 0}
+.regra em{font-style:normal;color:#f0b44a}
+.linha{list-style:none;padding:0;margin:14px 0;counter-reset:p}
+.linha li{position:relative;padding:4px 0 14px 64px;border-left:3px solid var(--line);margin-left:22px}
+.linha li:last-child{border-color:transparent}
+.linha b.t{position:absolute;left:-24px;top:0;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.linha li.fim b.t{background:var(--accent)}
+.fala{border-left:5px solid var(--amb);background:color-mix(in srgb,var(--amb) 12%,transparent);padding:12px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:1.08rem}
+.fala small{display:block;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.dica{border-left:5px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.alerta{border-left:5px solid var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;margin:16px 0}
+.tela{margin:0}.fone{position:relative;border:8px solid #111;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.fone img{display:block;width:100%;height:auto}
+.ring{position:absolute;transform:translate(-50%,-50%);border:4px solid #e3a33b;box-shadow:0 0 0 4px rgba(227,163,59,.3);pointer-events:none}
+.ring.err{border-color:#d7262e;box-shadow:0 0 0 4px rgba(215,38,46,.25)}.ring.ok{border-color:#2f9e5c;box-shadow:0 0 0 4px rgba(47,158,92,.25)}
+.selo{position:absolute;left:8px;top:8px;font:700 .8rem system-ui;padding:3px 9px;border-radius:12px;color:#fff}.selo.ok{background:#2f9e5c}.selo.err{background:#d7262e}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:8px;line-height:1.35}figcaption b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:1rem}th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}th{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+td.big{font-weight:700;font-size:1.15rem}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.dois{grid-template-columns:1fr}.telas{grid-template-columns:repeat(2,1fr);gap:12px}h1{font-size:1.55rem}}
+.check{list-style:none;padding:0}.check li{padding:8px 0 8px 36px;position:relative;border-bottom:1px solid var(--line)}.check li:before{content:"✓";position:absolute;left:4px;top:6px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem;display:flex;align-items:center;justify-content:center}
+.quiz .q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.quiz button{display:block;width:100%;text-align:left;font:inherit;margin:6px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.quiz button.c{background:#2f9e5c;color:#fff;border-color:#2f9e5c}.quiz button.x{background:#d7262e;color:#fff;border-color:#d7262e}.quiz .fb{font-size:.95rem;margin-top:6px}
+.videos{display:flex;gap:10px;flex-wrap:wrap}.videos a{background:var(--red);color:#fff;text-decoration:none;font-weight:600;padding:9px 14px;border-radius:8px}
+</style></head><body><nav class="topo"><a href="index.html">Treinamento</a><a href="video.html">▶ Vídeo</a><a href="comanda.html">📱 Abrir a comanda</a></nav><div class="wrap">
+<div class="kick">Treinamento · Feitoria PUB Mogi</div>
+<h1>Abrir a mesa e a comanda</h1>
+<p class="sub">App do garçom e maquininha. Leitura de 10 minutos. Telas desenhadas, dados de exemplo (Maria Souza, mesa 4).</p>
+<div class="videos"><a href="shorts/freela-12-comanda-no-app.mp4">▶ Vídeo: a comanda no app e na maquininha</a><a href="shorts/freela-13-tres-regras-de-toda-mesa.mp4">▶ Vídeo: três regras de toda mesa</a></div>
+<div class="indice"><a href="#minuto">1 · O primeiro minuto</a><a href="#pessoas">2 · Quantas pessoas</a><a href="#app">3 · Cadastro no app</a><a href="#maquininha">4 · Cadastro na maquininha</a><a href="#pedido">5 · Tulipa e pastelzinho</a><a href="#calma">6 · Depois, com calma</a><a href="#erros">7 · Erros que custam caro</a><a href="#confira">8 · Confira</a><a href="#teste">9 · Teste rápido</a></div><section class="bloco" id="minuto"><div class="kick">1</div><h2>O primeiro minuto da mesa</h2>
+<p>A chegada é rápida e sempre na mesma ordem. Nada de explicar o cardápio inteiro agora: a mesa recebe a comanda certa, a primeira bebida e algo para beliscar. O atendimento calmo, com as opções da casa, vem depois.</p>
+<div class="regra">Chegou, cadastrou, <em>chope e pastel</em>. Rápido. O cardápio vem depois, com calma.</div>
+<ol class="linha">
+<li><b class="t">0:00</b><b>Recebe.</b> Sorriso, seu nome e "sejam bem-vindos à Feitoria". Mostre o QR do cardápio na mesa.</li>
+<li><b class="t">0:15</b><b>Abre a mesa e marca as pessoas.</b> Conte quem está sentado e ajuste o número na comanda antes de qualquer coisa.</li>
+<li><b class="t">0:30</b><b>Pergunta:</b> "É a primeira vez de vocês na Feitoria?" Primeira vez ou não, a comanda sai com <b>nome, sobrenome e celular</b>.</li>
+<li><b class="t">0:50</b><b>Oferta rápida:</b> tulipa de Pilsen e pastelzinho de carne com gorgonzola, já na quantidade certa para a mesa.</li>
+<li><b class="t">1:00</b><b>Lança na hora</b> e chama a cozinha no rádio para adiantar o pastel.</li>
+<li class="fim"><b class="t">depois</b><b>Deixa a mesa escolher.</b> Volte em 3 a 5 minutos, com o chope na mesa, para apresentar o cardápio com calma.</li>
+</ol></section><section class="bloco" id="pessoas"><div class="kick">2</div><h2>Quantas pessoas: todas as situações</h2>
+<p>O número de pessoas define a quantidade do pastelzinho e mostra quanto cada convidado gasta na casa. A comanda <b>abre com 1 pessoa</b>: se você não mexer, fica errado.</p>
+<h3>No app do garçom</h3>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-mesas.jpg" alt="&lt;b&gt;Ache a mesa&lt;/b&gt; e toque no número. Vermelha já tem conta aberta; verde está livre."><span class="ring " style="left:50.0%;top:38.7%;width:32.5%;height:10.0%;border-radius:14px"></span></div><figcaption><b>Ache a mesa</b> e toque no número. Vermelha já tem conta aberta; verde está livre.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-1.jpg" alt="&lt;b&gt;Abriu com 1 pessoa.&lt;/b&gt; É o padrão do sistema, não a mesa real."><span class="ring err" style="left:57.2%;top:10.3%;width:28.7%;height:13.3%;border-radius:50%"></span><span class="selo err">✕ Errado</span></div><figcaption><b>Abriu com 1 pessoa.</b> É o padrão do sistema, não a mesa real.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-mais.jpg" alt="&lt;b&gt;Toque no +&lt;/b&gt; até chegar ao número de pessoas sentadas."><span class="ring " style="left:74.4%;top:10.3%;width:14.7%;height:6.8%;border-radius:50%"></span></div><figcaption><b>Toque no +</b> até chegar ao número de pessoas sentadas.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-2.jpg" alt="&lt;b&gt;Casal:&lt;/b&gt; 2 pessoas."><span class="ring ok" style="left:58.5%;top:10.3%;width:28.4%;height:5.6%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Casal:</b> 2 pessoas.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-4.jpg" alt="&lt;b&gt;Família ou amigos:&lt;/b&gt; 4 pessoas."><span class="ring ok" style="left:58.7%;top:10.3%;width:28.6%;height:5.6%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Família ou amigos:</b> 4 pessoas.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-7.jpg" alt="&lt;b&gt;Grupo grande:&lt;/b&gt; 7 pessoas."><span class="ring ok" style="left:58.5%;top:10.3%;width:28.3%;height:5.6%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Grupo grande:</b> 7 pessoas.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pessoas-menos.jpg" alt="&lt;b&gt;Alguém foi embora?&lt;/b&gt; Toque no − para ajustar."><span class="ring " style="left:40.0%;top:10.3%;width:14.7%;height:6.8%;border-radius:50%"></span></div><figcaption><b>Alguém foi embora?</b> Toque no − para ajustar.</figcaption></figure></div>
+<h3>Na maquininha</h3>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-pessoas-1.jpg" alt="&lt;b&gt;Abriu com 1 pessoa.&lt;/b&gt; Ajuste no topo da comanda."><span class="ring err" style="left:63.2%;top:16.2%;width:27.3%;height:12.6%;border-radius:50%"></span><span class="selo err">✕ Errado</span></div><figcaption><b>Abriu com 1 pessoa.</b> Ajuste no topo da comanda.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-pessoas-4.jpg" alt="&lt;b&gt;Mesa de 4:&lt;/b&gt; 4 pessoas no topo."><span class="ring ok" style="left:64.6%;top:16.2%;width:27.3%;height:5.5%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Mesa de 4:</b> 4 pessoas no topo.</figcaption></figure></div>
+<table><tr><th>Situação</th><th>O que fazer</th></tr>
+<tr><td>Mesa sentou</td><td>Conte e marque antes do primeiro pedido.</td></tr>
+<tr><td>Chegou mais gente depois</td><td>Volte na comanda e toque no +.</td></tr>
+<tr><td>Alguém foi embora</td><td>Toque no −.</td></tr>
+<tr><td>Juntaram duas mesas</td><td>Marque o total de pessoas na comanda que ficou aberta.</td></tr></table>
+<div class="dica">Na dúvida, conte de novo na hora de levar o chope. Leva um segundo.</div></section><section class="bloco" id="app"><div class="kick">3</div><h2>Cadastro no app do garçom</h2>
+<p>Comanda sem cliente é comanda incompleta: o pedido fica no nome da mesa, ninguém acha a conta no fim da noite e o convidado não ganha cashback do Clube Feitoria. O cadastro é feito no carrinho, <b>antes</b> de "Fazer pedido".</p>
+<div class="fala"><small>Primeira vez na casa</small>"Para deixar a conta no seu nome e você já ganhar cashback no Clube Feitoria: qual seu nome e sobrenome? E o celular com DDD?"</div>
+<div class="fala"><small>Já veio antes</small>"Que bom ter vocês de volta! Me passa o celular para a conta entrar no seu cadastro do Clube."</div>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-carrinho-mesa.jpg" alt="&lt;b&gt;Pedido para Mesa&lt;/b&gt; ainda: falta o dono. Toque em &lt;b&gt;+ Cliente&lt;/b&gt;."><span class="ring err" style="left:11.0%;top:20.7%;width:19.3%;height:8.9%;border-radius:50%"></span><span class="selo err">✕ Errado</span></div><figcaption><b>Pedido para Mesa</b> ainda: falta o dono. Toque em <b>+ Cliente</b>.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-cliente-vazio.jpg" alt="&lt;b&gt;Nome do cliente:&lt;/b&gt; nome e um sobrenome."><span class="ring " style="left:50.0%;top:43.7%;width:83.1%;height:6.4%;border-radius:14px"></span></div><figcaption><b>Nome do cliente:</b> nome e um sobrenome.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-cliente-preenchido.jpg" alt="&lt;b&gt;Celular com DDD.&lt;/b&gt; A tela diz &quot;opcional&quot;, mas na Feitoria é obrigatório. Toque em &lt;b&gt;Salvar&lt;/b&gt;."><span class="ring ok" style="left:50.0%;top:53.1%;width:83.1%;height:6.4%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Celular com DDD.</b> A tela diz "opcional", mas na Feitoria é obrigatório. Toque em <b>Salvar</b>.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-carrinho-cliente.jpg" alt="&lt;b&gt;Cliente selecionado:&lt;/b&gt; o círculo da Maria fica vermelho e o rodapé mostra &quot;para Maria Souza&quot;."><span class="ring ok" style="left:47.9%;top:20.7%;width:19.3%;height:8.9%;border-radius:50%"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Cliente selecionado:</b> o círculo da Maria fica vermelho e o rodapé mostra "para Maria Souza".</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-fazer-pedido.jpg" alt="Só agora: &lt;b&gt;Fazer pedido&lt;/b&gt;."><span class="ring ok" style="left:50.0%;top:94.8%;width:96.4%;height:7.7%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption>Só agora: <b>Fazer pedido</b>.</figcaption></figure></div>
+<div class="alerta"><b>Só o primeiro nome não serve.</b> Numa noite cheia há várias "Maria" na casa.</div>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-erro-so-nome.jpg" alt="&quot;Maria&quot;, sem sobrenome e sem celular: &lt;b&gt;cadastro incompleto&lt;/b&gt;."><span class="ring err" style="left:50.0%;top:43.7%;width:83.1%;height:6.4%;border-radius:14px"></span><span class="selo err">✕ Errado</span></div><figcaption>"Maria", sem sobrenome e sem celular: <b>cadastro incompleto</b>.</figcaption></figure></div>
+</section><section class="bloco" id="maquininha"><div class="kick">4</div><h2>Cadastro na maquininha</h2>
+<p>É o mesmo sistema do app, com a tela menor. A sequência é a mesma: pessoas, cliente, cliente selecionado, pedido.</p>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-add-nome.jpg" alt="&lt;b&gt;Adicionar Cliente:&lt;/b&gt; nome e um sobrenome."><span class="ring " style="left:50.0%;top:23.2%;width:75.9%;height:6.5%;border-radius:14px"></span></div><figcaption><b>Adicionar Cliente:</b> nome e um sobrenome.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-add-celular.jpg" alt="&lt;b&gt;Celular com DDD&lt;/b&gt; no teclado numérico."><span class="ring " style="left:50.0%;top:31.3%;width:75.9%;height:6.5%;border-radius:14px"></span></div><figcaption><b>Celular com DDD</b> no teclado numérico.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-add-salvar.jpg" alt="Toque em &lt;b&gt;Salvar&lt;/b&gt;. Se a maquininha pedir mais dados, use &lt;b&gt;Cadastro completo&lt;/b&gt;."><span class="ring ok" style="left:78.3%;top:37.0%;width:20.5%;height:9.5%;border-radius:50%"></span><span class="selo ok">✓ Certo</span></div><figcaption>Toque em <b>Salvar</b>. Se a maquininha pedir mais dados, use <b>Cadastro completo</b>.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-erro-mesa.jpg" alt="&lt;b&gt;Marcado só &quot;Mesa&quot;:&lt;/b&gt; o pedido não vai para o nome dela."><span class="ring err" style="left:34.4%;top:28.1%;width:17.3%;height:8.0%;border-radius:50%"></span><span class="selo err">✕ Errado</span></div><figcaption><b>Marcado só "Mesa":</b> o pedido não vai para o nome dela.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-selecionado.jpg" alt="&lt;b&gt;Toque no nome da convidada&lt;/b&gt; para deixar vermelho. Só então: Fazer Pedido."><span class="ring ok" style="left:51.8%;top:28.1%;width:17.3%;height:8.0%;border-radius:50%"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Toque no nome da convidada</b> para deixar vermelho. Só então: Fazer Pedido.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/stone-comanda-final.jpg" alt="&lt;b&gt;Confira a comanda:&lt;/b&gt; 4 pessoas no topo e o pedido no nome da Maria."><span class="ring ok" style="left:64.6%;top:16.2%;width:27.3%;height:5.5%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption><b>Confira a comanda:</b> 4 pessoas no topo e o pedido no nome da Maria.</figcaption></figure></div>
+<div class="dica">Antes de tocar em "Fazer Pedido", olhe para o círculo vermelho: tem que ser o nome do convidado, não "Mesa".</div></section><section class="bloco" id="pedido"><div class="kick">5</div><h2>Primeiro pedido: tulipa de Pilsen e pastelzinho</h2>
+<p>Enquanto a mesa olha o cardápio, já sai o começo certo: a Pilsen, que é a mais pedida da casa, e o pastelzinho de carne com gorgonzola, o carro-chefe da cozinha. É rápido de servir e abre o apetite.</p>
+<table><tr><th>Pessoas na mesa</th><th>Pastelzinho</th></tr>
+<tr><td>1 pessoa</td><td class="big">1 unidade</td></tr>
+<tr><td>2 ou 3 pessoas</td><td class="big">4 unidades</td></tr>
+<tr><td>4 pessoas ou mais</td><td class="big">9 unidades</td></tr></table>
+<h3>A frase</h3>
+<div class="fala"><small>Mesa de 4</small>"Enquanto vocês escolhem, já vou adiantar o melhor começo da casa: tulipa de Pilsen bem gelada e o nosso pastelzinho de carne com gorgonzola, o carro-chefe da Feitoria. A Pilsen limpa o paladar e o gorgonzola fica ainda mais gostoso. Para vocês quatro, a porção de 9. Posso mandar?"</div>
+<div class="dois"><div class="fala"><small>Casal</small>"...para vocês dois, a porção de 4 sai na medida. Mando?"</div>
+<div class="fala"><small>Sozinho</small>"...uma tulipa de Pilsen e um pastelzinho de carne com gorgonzola para acompanhar? Sai rapidinho."</div></div>
+<div class="fala"><small>Não bebe álcool</small>"Tranquilo! O pastelzinho vai bem com qualquer bebida. Um refrigerante ou um drink sem álcool para acompanhar?"</div>
+<h3>Por que funciona</h3>
+<ul>
+<li><b>A decisão já vem pronta:</b> produto, tamanho e quantidade. O convidado só precisa dizer sim.</li>
+<li><b>Nome e motivo:</b> "carro-chefe da Feitoria" e "a Pilsen limpa o paladar" dão vontade e confiança.</li>
+<li><b>Pergunta fechada:</b> "Posso mandar?" pede um sim. Nunca "vão querer alguma coisa?".</li>
+<li><b>Velocidade:</b> a frase leva 10 segundos. Fale com energia e lance o pedido na hora.</li>
+</ul>
+<div class="alerta"><b>Disse não?</b> "Sem problema, deixo vocês à vontade e já volto." Siga em frente e ofereça de novo na volta, com o cardápio.</div>
+<h3>No app</h3>
+<div class="telas"><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-chopps.jpg" alt="&lt;b&gt;Chopps › Pilsen.&lt;/b&gt;"><span class="ring " style="left:73.8%;top:38.4%;width:48.7%;height:22.6%;border-radius:14px"></span></div><figcaption><b>Chopps › Pilsen.</b></figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pilsen-tulipa.jpg" alt="&lt;b&gt;Tulipa Pilsen&lt;/b&gt;, quantidade 4 para a mesa de 4."><span class="ring " style="left:50.0%;top:94.6%;width:96.4%;height:7.7%;border-radius:14px"></span></div><figcaption><b>Tulipa Pilsen</b>, quantidade 4 para a mesa de 4.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-petiscos.jpg" alt="&lt;b&gt;Petiscos &amp; Salgados › Pastelzinho&lt;/b&gt;, 1, 4 ou 9 unidades."><span class="ring " style="left:26.2%;top:60.6%;width:48.7%;height:22.6%;border-radius:14px"></span></div><figcaption><b>Petiscos & Salgados › Pastelzinho</b>, 1, 4 ou 9 unidades.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-pastel-sabor.jpg" alt="Sabor &lt;b&gt;carne com gorgonzola&lt;/b&gt; e adicionar ao carrinho."><span class="ring " style="left:50.0%;top:94.6%;width:96.4%;height:7.7%;border-radius:14px"></span></div><figcaption>Sabor <b>carne com gorgonzola</b> e adicionar ao carrinho.</figcaption></figure><figure class="tela"><div class="fone"><img loading="lazy" src="telas-garcom/app-fazer-pedido.jpg" alt="Cliente selecionado e &lt;b&gt;Fazer pedido&lt;/b&gt;."><span class="ring ok" style="left:50.0%;top:94.8%;width:96.4%;height:7.7%;border-radius:14px"></span><span class="selo ok">✓ Certo</span></div><figcaption>Cliente selecionado e <b>Fazer pedido</b>.</figcaption></figure></div>
+<h3>Peça para a cozinha adiantar</h3>
+<p>Lançou? Avise no rádio na mesma hora, curto e claro:</p>
+<div class="fala"><small>Rádio</small>"Cozinha, mesa 4: pastelzinho de 9, carne com gorgonzola. Pode adiantar?"</div>
+<p>O chope vai para a mesa em seguida. O pastel chega logo depois, enquanto a mesa ainda escolhe o resto.</p></section><section class="bloco" id="calma"><div class="kick">6</div><h2>Depois, com calma: o atendimento das opções</h2>
+<p>Com o chope na mesa e o pastel a caminho, a pressa acabou. Volte em 3 a 5 minutos e faça o atendimento tranquilo:</p>
+<ul>
+<li>Pergunte do que gostaram até agora e o que a mesa está com vontade.</li>
+<li>Apresente a <b>Régua Degustação</b> para quem quer conhecer os chopes.</li>
+<li>Indique os pratos e porções que a casa quer vender, sempre pelo nome.</li>
+<li>Copo a 1/3: ofereça a próxima rodada pelo nome ("mais uma rodada de Pilsen?").</li>
+<li>Pratos vazios: sobremesa para todo mundo. No almoço, sobremesa e cafezinho.</li>
+</ul></section><section class="bloco" id="erros"><div class="kick">7</div><h2>Erros que custam caro</h2>
+<table><tr><th>Erro</th><th>O que acontece</th><th>Como evitar</th></tr>
+<tr><td>Pessoas ficou em 1</td><td>Pastel errado para a mesa e gasto por pessoa falso</td><td>Marcar as pessoas antes de tudo</td></tr>
+<tr><td>Só o primeiro nome</td><td>Ninguém acha a conta no fim da noite</td><td>Nome e um sobrenome, sempre</td></tr>
+<tr><td>Sem celular</td><td>O convidado perde o cashback e a casa não consegue chamá-lo de volta</td><td>Celular com DDD é obrigatório</td></tr>
+<tr><td>Pedido para "Mesa"</td><td>A conta não fica no nome do convidado</td><td>Cliente selecionado (vermelho) antes de "Fazer pedido"</td></tr>
+<tr><td>Explicar o cardápio inteiro na chegada</td><td>A mesa espera a primeira bebida e o giro cai</td><td>Chope e pastel primeiro; cardápio com calma depois</td></tr>
+<tr><td>Lançar o pastel e não avisar a cozinha</td><td>O pastel chega depois dos pratos</td><td>Rádio na hora: "pode adiantar?"</td></tr></table></section><section class="bloco" id="confira"><div class="kick">8</div><h2>Confira antes de sair da mesa</h2>
+<ul class="check"><li>Número de pessoas certo no topo da comanda</li><li>Nome e sobrenome do convidado</li><li>Celular com DDD</li>
+<li>Cliente selecionado antes de "Fazer pedido"</li><li>Tulipa de Pilsen e pastelzinho oferecidos, na quantidade da tabela</li><li>Cozinha avisada no rádio para adiantar o pastel</li></ul></section><section class="bloco quiz" id="teste"><div class="kick">9</div><h2>Teste rápido</h2><p>Toque na resposta. O resultado aparece na hora.</p><div class="q" data-ok="1"><p><b>1.</b> A comanda abriu com 1 pessoa e a mesa tem 4. O que você faz?</p><button type="button">Deixo assim, o caixa ajusta depois</button><button type="button">Toco no + até 4 antes do primeiro pedido</button><button type="button">Anoto no papel</button><p class="fb" hidden>O número de pessoas vem antes de tudo: ele define o pastel e mostra o gasto por pessoa.</p></div><div class="q" data-ok="1"><p><b>2.</b> Mesa de 2 pessoas. Qual pastelzinho você oferece?</p><button type="button">1 unidade</button><button type="button">4 unidades</button><button type="button">9 unidades</button><p class="fb" hidden>2 ou 3 pessoas: 4 unidades. 4 ou mais: 9 unidades.</p></div><div class="q" data-ok="1"><p><b>3.</b> O convidado diz só &quot;Maria&quot;. O que falta?</p><button type="button">Nada, já basta</button><button type="button">Sobrenome e celular com DDD</button><button type="button">Só o celular</button><p class="fb" hidden>Nome, sobrenome e celular, sempre.</p></div><div class="q" data-ok="1"><p><b>4.</b> Na maquininha, o círculo vermelho está em &quot;Mesa&quot;. Pode fazer o pedido?</p><button type="button">Pode, tanto faz</button><button type="button">Não: toco no nome do convidado antes</button><button type="button">Só se for bebida</button><p class="fb" hidden>O cliente precisa estar selecionado, senão o pedido não vai para o nome dele.</p></div><div class="q" data-ok="1"><p><b>5.</b> A mesa acabou de sentar. Qual é a ordem certa?</p><button type="button">Explicar o cardápio todo e depois cadastrar</button><button type="button">Pessoas, cadastro, tulipa e pastel, e o cardápio com calma depois</button><button type="button">Esperar a mesa chamar</button><p class="fb" hidden>Chegou, cadastrou, chope e pastel. O cardápio vem depois, com calma.</p></div><div class="q" data-ok="1"><p><b>6.</b> Lançou o pastelzinho. E agora?</p><button type="button">Nada, a cozinha vê no sistema</button><button type="button">Aviso no rádio: &quot;mesa 4, pastelzinho de 9, pode adiantar?&quot;</button><button type="button">Vou até a cozinha conferir</button><p class="fb" hidden>O aviso no rádio faz o pastel chegar enquanto a mesa ainda escolhe.</p></div>
+<p id="placar" class="regra" hidden></p></section></div><script>
+let feitas=0,certas=0;const total=document.querySelectorAll('.quiz .q').length;
+document.querySelectorAll('.quiz .q').forEach(q=>{const ok=+q.dataset.ok;const bs=[...q.querySelectorAll('button')];
+ bs.forEach((b,i)=>b.onclick=()=>{if(q.dataset.done)return;q.dataset.done=1;feitas++;if(i===ok)certas++;else b.classList.add('x');bs[ok].classList.add('c');q.querySelector('.fb').hidden=false;
+  if(feitas===total){const p=document.getElementById('placar');p.hidden=false;p.textContent=certas===total?`${certas} de ${total}: comanda certa, mesa bem começada!`:`${certas} de ${total}. Releia as partes que errou e tente de novo.`;}})});
+</script></body></html>
