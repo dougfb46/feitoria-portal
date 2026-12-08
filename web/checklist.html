@@ -45,6 +45,10 @@ textarea{min-height:70px;resize:vertical}
 .linha-num{display:flex;gap:8px;align-items:center;margin-top:9px}
 .linha-num input{margin-top:0;flex:1;width:auto;min-width:0}
 .linha-num span{flex:0 0 auto;color:var(--muted);font-size:13px}
+.linha-num button.sinal{flex:0 0 auto;min-height:46px;min-width:58px;border:1px solid var(--line);border-radius:9px;
+  background:var(--paper);color:var(--ink);font:700 18px inherit;cursor:pointer}
+.linha-num button.sinal[aria-pressed="true"]{background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)}
+.padrao{color:var(--muted);font-size:12.5px;margin-top:5px}
 .aviso{background:var(--ambar-bg);color:var(--ambar);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
 .erro{background:var(--erro-bg);color:var(--erro);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
 .ok{background:var(--soft);color:var(--verde);border-radius:9px;padding:12px 14px;font-size:14px;margin:10px 0}
@@ -254,7 +258,7 @@ function desenharItem(item){
       contarRespostas();
       feedback.replaceChildren();
       if(r.fora_do_limite){
-        feedback.append(el("div", "Fora do limite do padrão. Isso vai para a gestão resolver.", "aviso"));
+        feedback.append(el("div", "Fora do padrão. A gestão recebe um aviso agora.", "aviso"));
       } else if(r.sem_limite_cadastrado){
         feedback.append(el("div", "Este item ainda não tem limite cadastrado. Ficou registrado assim mesmo.", "aviso"));
       } else {
@@ -310,14 +314,36 @@ function desenharItem(item){
     const l = el("div", null, "linha-num");
     const campo = el("input");
     campo.type = "number"; campo.step = "any"; campo.inputMode = "decimal";
-    if(jaTem) campo.value = jaTem.valor?.numero ?? "";
-    campo.placeholder = item.limites
-      ? `entre ${item.limites.minimo ?? "—"} e ${item.limites.maximo ?? "—"}`
-      : "digite o valor";
-    campo.onchange = () => campo.value !== "" && gravar({ numero: Number(campo.value) });
+    const lim = item.limites;
+    const un = item.unidade_medida ? " " + item.unidade_medida : "";
+    const padrao = !lim ? null
+      : lim.minimo != null && lim.maximo != null ? `entre ${lim.minimo} e ${lim.maximo}${un}`
+      : lim.maximo != null ? `até ${lim.maximo}${un}` : `no mínimo ${lim.minimo}${un}`;
+    campo.placeholder = padrao ? "padrão: " + padrao : "digite o valor";
+    // O teclado numérico do iPhone não tem o sinal de menos: temperatura ganha um botão "−".
+    // Freezer e congelado (limite abaixo de zero) já começam no menos.
+    const aceitaNegativo = item.unidade_medida === "°C" || (lim && ((lim.minimo ?? 0) < 0 || (lim.maximo != null && lim.maximo <= 0)));
+    let negativo = Boolean(lim && lim.maximo != null && lim.maximo <= 0);
+    const sinal = el("button", "−", "sinal");
+    sinal.type = "button"; sinal.title = "Trocar o sinal (+ ou −)";
+    const marcarSinal = () => { sinal.textContent = negativo ? "−" : "+"; sinal.setAttribute("aria-pressed", String(negativo)); };
+    if(jaTem && typeof jaTem.valor?.numero === "number"){
+      if(aceitaNegativo){ negativo = jaTem.valor.numero < 0; campo.value = Math.abs(jaTem.valor.numero); }
+      else campo.value = jaTem.valor.numero;
+    }
+    marcarSinal();
+    const valorFinal = () => {
+      const v = Number(campo.value);
+      if(!aceitaNegativo || v < 0) return v;            // quem digitou o "-" no Android vale como digitou
+      return negativo ? -v : v;
+    };
+    campo.onchange = () => campo.value !== "" && gravar({ numero: valorFinal() });
+    sinal.onclick = () => { negativo = !negativo; marcarSinal(); if(campo.value !== "") gravar({ numero: valorFinal() }); };
+    if(aceitaNegativo) l.append(sinal);
     l.append(campo);
     if(item.unidade_medida) l.append(el("span", item.unidade_medida));
     caixa.append(l);
+    if(padrao) caixa.append(el("div", "Padrão: " + padrao + (aceitaNegativo ? ". Toque no sinal ao lado do número para trocar entre + e −." : ""), "padrao"));
     if(!item.limites && item.exige_cadastro){
       caixa.append(el("div", "Sem limite cadastrado — a gestão ainda precisa aprovar o padrão deste item.", "aviso"));
     }
