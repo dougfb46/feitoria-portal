@@ -66,7 +66,7 @@ a.link{color:var(--green);font-weight:700}
 <script>
 const EP={5:'como-ler-uma-cerveja',6:'torneiras-leves-e-de-trigo',7:'amargas-escuras-e-especiais',8:'as-ipas',9:'belgas-inglesas-trigo-e-lagers',10:'as-fortes-e-de-ocasiao',11:'copos-e-servico',12:'indicar-o-chope-certo',13:'a-praca',14:'a-chegada',15:'a-comanda-certa',16:'bebida-primeiro',17:'a-comida-da-casa',18:'do-pedido-a-proxima-rodada',19:'quando-demora',20:'quando-algo-da-errado',21:'nao-tem-tem-alternativa',22:'beber-com-responsabilidade',23:'a-hora-da-conta',24:'a-despedida'};
 const PARTE={1:'parte-1-o-jeito-da-casa',2:'parte-2-da-chegada-a-bebida',3:'parte-3-do-pedido-a-saideira'};
-const V=x=>typeof x==='string'?'videos/'+PARTE[x.slice(1)]:'videos/equipe-ep'+String(x).padStart(2,'0')+'-'+EP[x];
+const V=x=>x==='r'?'shorts/freela-13-tres-regras-de-toda-mesa':typeof x==='string'?'videos/'+PARTE[x.slice(1)]:'videos/equipe-ep'+String(x).padStart(2,'0')+'-'+EP[x];
 const MODS=[
  {id:'m1',nome:'O jeito da casa',horiz:true,etapas:[
   {nome:'O jeito da casa',vids:['p1','p2','p3'],
@@ -83,7 +83,7 @@ const MODS=[
    q:'Convidado em dúvida, primeira vez na casa. O que oferecer?',op:['A Régua Degustação','Um martelo','Só a Pilsen'],ok:0,
    msg:'A Régua é o carro-chefe. Lagers na tulipa ou caneca, ales no half ou pint, especiais na taça.'}]},
  {id:'m3',nome:'A mesa',etapas:[
-  {nome:'Praça, chegada e comanda',vids:[13,14,15],
+  {nome:'Praça, chegada e comanda',vids:[13,14,15,'r'],
    q:'Antes de tocar em "Fazer pedido", o que precisa estar marcado?',op:['O número da mesa','O cliente selecionado','A forma de pagamento'],ok:1,
    msg:'Pessoas, nome, sobrenome, celular e cliente selecionado. Comanda certa em 20 segundos.'},
   {nome:'Bebida, comida e próxima rodada',vids:[16,17,18],
