@@ -54,7 +54,10 @@ function render(d){
  el('sub').textContent=(d.unidade||'')+' · '+semLonga(d.hoje)+', '+h.getUTCDate()+' de '+['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][h.getUTCMonth()]+(d.vendas?.dia?' · vendas da Takeat até '+sem(d.vendas.dia)+' '+dia(d.vendas.dia):'');
  const ordem={vermelho:0,amarelo:1};
  const att=[...(d.atencao||[])].sort((a,b)=>(ordem[a.nivel]-ordem[b.nivel])||((a.origem==='agente')-(b.origem==='agente')));
- let s=`<div class="card"><h2>Precisa de atenção</h2>${att.length?att.map(a=>`<div class="att"><span class="dot ${esc(a.nivel)}"></span><div><b>${esc(a.titulo)}${a.origem==='agente'?'<span class="tag">agente diário</span>':''}</b><div class="det">${esc(a.detalhe)}</div></div>${ir(a.area)}</div>`).join(''):'<p class="tudo-ok">Nada pendente agora.</p>'}</div>`;
+ // No máximo 5 à vista, pela prioridade; o resto fica recolhido (08/12/2026).
+ const linhaAtt=a=>`<div class="att"><span class="dot ${esc(a.nivel)}"></span><div><b>${esc(a.titulo)}${a.origem==='agente'?'<span class="tag">agente diário</span>':''}</b><div class="det">${esc(a.detalhe)}</div></div>${ir(a.area)}</div>`;
+ const verm=att.filter(a=>a.nivel==='vermelho').length,resto=att.slice(5);
+ let s=`<div class="card"><h2>Precisa de atenção${att.length?` <small style="font-weight:400;color:var(--muted,#6b7280);font-size:13px">${att.length} ite${att.length>1?'ns':'m'}${verm?` · ${verm} urgente${verm>1?'s':''}`:''}</small>`:''}</h2>${att.length?att.slice(0,5).map(linhaAtt).join('')+(resto.length?`<details><summary style="cursor:pointer;padding:8px 0">Ver mais ${resto.length} ite${resto.length>1?'ns':'m'}</summary>${resto.map(linhaAtt).join('')}</details>`:''):'<p class="tudo-ok">Nada pendente agora.</p>'}</div>`;
  const v=d.vendas,P=d.resumo_vendas?.periodos;
  const pct=(a,b)=>b?((a/b-1)*100):null;
  const varia=(p,txt)=>p===null||!isFinite(p)?'':`<span class="var ${p>=0?'up':'down'}">${p>=0?'+':''}${p.toFixed(0)}%</span> ${esc(txt)}`;
