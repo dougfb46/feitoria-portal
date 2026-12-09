@@ -58,6 +58,9 @@ h2{font-size:17px;font-weight:600;letter-spacing:-.2px;margin:0 0 4px}
 .lista li:first-child{border-top:0}
 .lista .t{font-weight:600}
 .lista .d{color:var(--suave);font-size:14px}
+.lista.curta li{padding:6px 0;justify-content:space-between;gap:8px}.lista.curta .d{font-size:13px;white-space:nowrap}
+.ao-vivo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--verde);background:var(--soft);border-radius:99px;padding:4px 10px}
+.ao-vivo span{animation:pulso 2s ease-in-out infinite}@keyframes pulso{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.ao-vivo span{animation:none}}
 .periodos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .periodos button{border:1px solid var(--borda);background:var(--carta);border-radius:99px;padding:7px 13px;min-height:38px;cursor:pointer;font-size:14px}
 .periodos button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}
@@ -136,15 +139,16 @@ const GRAF=new Map();let gid=0;
 function colunas(pontos,op){const id='g'+(++gid);GRAF.set(id,[pontos,op]);return `<div class="grafico" data-g="${id}" style="min-height:${op.altura??190}px"></div>`;}
 function desenhar(){document.querySelectorAll('[data-g]').forEach(el=>{const s=GRAF.get(el.dataset.g);if(s)el.innerHTML=svgColunas(s[0],s[1],el.clientWidth);});}
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(desenhar,150);});
-function svgColunas(pontos,{rotulo,valor=p=>p.v,dica,altura=190,destaque},largura){
+function svgColunas(pontos,{rotulo,valor=p=>p.v,dica,altura=190,destaque,ref},largura){
  const W=Math.max(280,Math.floor(largura||600)),H=altura,pad={t:14,r:6,b:26,l:64};
- const max=Math.max(1,...pontos.map(valor));const passo=niceStep(max);const topo=Math.ceil(max/passo)*passo;
+ const max=Math.max(1,...pontos.map(valor),...(ref?pontos.map(ref):[]));const passo=niceStep(max);const topo=Math.ceil(max/passo)*passo;
  const iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,bw=iw/pontos.length,larg=Math.min(24,bw-4);
  let g='';
  for(let y=0;y<=topo;y+=passo){const yy=pad.t+ih-(y/topo)*ih;g+=`<line class="grade" x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}"/><text class="eixo" x="${pad.l-6}" y="${yy+4}" text-anchor="end">${y?compacto(y):'0'}</text>`;}
  const cada=Math.ceil(pontos.length/Math.floor(iw/38));
  pontos.forEach((p,i)=>{const v=valor(p),h=v/topo*ih,x=pad.l+i*bw+(bw-larg)/2,y=pad.t+ih-h,r=Math.min(4,h/2);
   g+=`<path class="m" fill="var(--verde)" ${destaque&&destaque(p)?'opacity=".55"':''} d="M${x},${pad.t+ih}V${y+r}q0,-${r} ${r},-${r}h${larg-2*r}q${r},0 ${r},${r}V${pad.t+ih}Z"/>`;
+  if(ref){const ry=pad.t+ih-ref(p)/topo*ih;g+=`<line x1="${x-3}" x2="${x+larg+3}" y1="${ry}" y2="${ry}" stroke="var(--texto)" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;}
   g+=`<rect class="alvo" x="${pad.l+i*bw}" y="${pad.t}" width="${bw}" height="${ih}" data-dica="${esc(dica(p))}"/>`;
   if(i%cada===0)g+=`<text class="eixo" x="${pad.l+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(rotulo(p))}</text>`;});
  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
@@ -154,6 +158,41 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-di
 document.addEventListener('pointerleave',()=>$('dica').style.opacity=0);
 
 const fonteVendas=n=>`<details class="fonte"><summary>De onde vem este número</summary><p>Comandas da Takeat que não foram canceladas nem transferidas, inclusive as ainda abertas, contadas no dia em que a comanda abriu (o dia vira às 01:30). Coleta automática concluída em ${esc(quando(n.fonte?.atualizado_em))}.${n.fonte?.inclui_dia_em_andamento?' O dia de hoje ainda está em andamento e não entrou na coleta.':''}</p></details>`;
+
+// ---------- AGORA (hoje ao vivo) ----------
+// A Takeat é lida a cada 15 minutos pelo servidor; a tela busca de novo a cada 5 minutos enquanto está aberta.
+let tVivo=null;
+const hm=iso=>new Date(iso).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
+async function vivo(){
+ const el=$('agora');if(!el)return;
+ for(const k of [...cache.keys()])if(k.startsWith('ao_vivo'))cache.delete(k);
+ let v;try{v=await call('ao_vivo');}catch(e){el.innerHTML=`<div class="aviso erro">Não foi possível ler o dia de hoje agora. ${esc(e.message||'')}</div>`;return;}
+ if(!$('agora'))return;
+ const atraso=v.atualizado_em?(Date.parse(v.agora)-Date.parse(v.atualizado_em))/60000:null;
+ const horas=v.por_hora.filter(p=>p.hoje>0||p.media4>0);
+ const nS=v.semanas;const s=sem(v.dia);
+ el.innerHTML=`<section class="carta"><div class="esq"><div><h2>Agora · ${esc(s)}, até ${esc(hm(v.agora))}</h2>
+  <p class="sub">Atualiza sozinho. Última leitura da Takeat às ${v.atualizado_em?esc(hm(v.atualizado_em)):'—'} (a cada 15 minutos).</p></div><span class="ao-vivo"><span aria-hidden="true">●</span> ao vivo</span></div>
+  ${atraso!=null&&atraso>40?`<div class="aviso">A última leitura da Takeat foi há ${Math.round(atraso)} minutos: os números podem estar atrasados.</div>`:''}
+  <div class="grid k3" style="margin-top:12px">
+   <div class="kpi"><div class="rot">Lançado até agora</div><div class="val">${brl0(v.lancado)}</div>
+    <div>${delta(pct(v.lancado,v.semana_passada),`vs ${s} passada até a mesma hora (${brl0(v.semana_passada)})`)}</div>
+    <div>${delta(pct(v.lancado,v.media4),`vs média das últimas ${nS} ${s}s (${brl0(v.media4)})`)}</div></div>
+   <div class="kpi"><div class="rot">Comandas de hoje</div><div class="val">${num(v.comandas)}</div>
+    <div class="det">${num(v.abertas.n)} abertas agora, somando ${brl0(v.abertas.centavos)}</div>
+    <div class="det">${num(v.pessoas)} pessoas informadas${v.comandas?` · ${brl(v.lancado/v.comandas)} por comanda até agora`:''}</div></div>
+   <div class="kpi"><div class="rot">Por garçom (quem lançou)</div>
+    ${v.garcons.length?`<ul class="lista curta">${v.garcons.slice(0,5).map(g=>`<li><div class="t">${esc(g.garcom)}</div><div class="d">${brl0(g.centavos)} · ${num(g.comandas)} comanda${g.comandas===1?'':'s'}</div></li>`).join('')}</ul>`:'<p class="vazio">Nenhum lançamento ainda.</p>'}</div>
+  </div>
+  <h3 style="margin:18px 0 4px;font-size:15px">Por hora: hoje (barra) x média das últimas ${nS} ${esc(s)}s (traço)</h3>
+  ${horas.length?colunas(horas,{rotulo:p=>p.hora+'h',valor:p=>p.hoje,ref:p=>p.media4,dica:p=>`${p.hora}h às ${p.hora+1}h · hoje ${brl(p.hoje)} · média ${brl(p.media4)}`,altura:170}):'<p class="vazio">Nenhuma venda lançada hoje até agora.</p>'}
+  ${v.top.length?`<details class="fonte"><summary>Mais vendidos hoje</summary>${tabelaProdutos(v.top,v.lancado)}</details>`:''}
+  <details class="fonte"><summary>De onde vem este número</summary><p>Itens lançados na Takeat, sem os cancelados, em comandas de hoje que não foram canceladas nem transferidas (inclusive as abertas). As comparações cortam as semanas anteriores no mesmo horário. O faturamento oficial do dia, com descontos, aparece amanhã em "Como foi ontem".</p></details>
+ </section>`;
+ desenhar();
+}
+function ligarVivo(){clearInterval(tVivo);tVivo=setInterval(()=>{if(!document.hidden&&$('agora'))vivo();},5*60e3);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('agora'))vivo();});
 
 // ---------- HOJE ----------
 async function telaHoje(){
@@ -167,6 +206,7 @@ async function telaHoje(){
  const nAlto=conf.fontes.filter(f=>f.selo==='alto').length,ruins=conf.fontes.filter(f=>f.selo!=='alto');
  const h=new Date(ontem+'T12:00:00Z');
  app.innerHTML=`
+ <div id="agora"><div class="carta"><p class="vazio">Lendo o dia de hoje…</p></div></div><div style="height:18px"></div>
  <section class="carta saud"><h1>Como foi ${esc(sem(ontem))}, ${h.getUTCDate()} de ${MES[h.getUTCMonth()]}</h1><p class="sub">${esc(d1.unidade)} · fechamento do dia operacional (até 01:30)</p></section>
  <div class="grid k3">
   <div class="kpi"><div class="rot">Faturamento de ${esc(sem(ontem))} ${selo(sV)}</div><div class="val">${brl0(d1.faturamento)}</div>
@@ -190,6 +230,7 @@ async function telaHoje(){
  </div>
  <section class="carta"><div class="esq"><div><h2>Mais vendidos nos últimos 7 dias</h2><p class="sub">Por valor vendido. <a href="#vendas">Ver vendas completas</a></p></div></div>
   ${tabelaProdutos(d7.top.slice(0,8),d7.faturamento)}</section>`;
+ vivo();ligarVivo();
 }
 function tabelaProdutos(top,total){
  if(!top.length)return '<p class="vazio">Sem vendas no período.</p>';const max=top[0].fat;
