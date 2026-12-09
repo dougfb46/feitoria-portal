@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Feitoria Gestão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* Gestão nova (fase 1, 08/12/2026). Mesmo visual do módulo de RH: verde-sálvia, DM Sans, cartões. */
+:root{--verde:#3e6552;--verde2:#78977c;--ambar:#976316;--verm:#a3402e;--fundo:#eeeee7;--carta:#fff;--texto:#242a26;--suave:#5f6962;--borda:#e1e7dd;--soft:#e8efdf;--grade:#ecefe8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--verde:#a4c69b;--verde2:#5f7f63;--ambar:#ebc27c;--verm:#f0a08f;--fundo:#17201c;--carta:#222e27;--texto:#f0f3e9;--suave:#b2bfb4;--borda:#3c4a40;--soft:#344735;--grade:#2e3a32;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;background:radial-gradient(ellipse at top right,#a4bb971f,transparent 65%),var(--fundo);color:var(--texto);line-height:1.45;font-size:15px}
+a{color:var(--verde)}
+button,select,input{font:inherit;color:inherit}
+.topo{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--fundo) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--borda)}
+.topo-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:14px;padding:12px 20px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.3px}
+.marca svg{width:34px;height:34px;color:var(--verde)}
+.marca small{display:block;font-weight:400;color:var(--suave);font-size:12px;letter-spacing:0}
+nav{display:flex;gap:6px;margin-left:auto;background:var(--carta);border:1px solid var(--borda);border-radius:99px;padding:4px}
+nav a{padding:8px 14px;border-radius:99px;text-decoration:none;color:var(--suave);font-weight:500;font-size:14px;min-height:36px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--verde);color:#fff}
+@media (prefers-color-scheme:dark){nav a[aria-current=page]{color:#17231c}}
+select.unid{border:1px solid var(--borda);background:var(--carta);border-radius:12px;padding:8px 10px;min-height:40px}
+main{max-width:1120px;margin:auto;padding:22px 20px 60px}
+.carta{background:var(--carta);border:1px solid var(--borda);border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 8px 24px #24372606}
+h1{font-size:26px;font-weight:600;letter-spacing:-.7px;margin:0 0 4px}
+h2{font-size:17px;font-weight:600;letter-spacing:-.2px;margin:0 0 4px}
+.sub{color:var(--suave);margin:0;font-size:14px}
+.saud{background:linear-gradient(115deg,#426951,#78977c);color:#fff;border:0;position:relative;overflow:hidden}
+.saud .sub{color:#e4ecdf}
+.saud:after{content:'';position:absolute;width:170px;height:170px;right:-50px;top:-60px;border:28px solid #ffffff12;border-radius:50%}
+.grid{display:grid;gap:14px}
+.k3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpi{background:var(--carta);border:1px solid var(--borda);border-radius:18px;padding:16px 18px}
+.kpi .rot{font-size:13px;color:var(--suave);display:flex;align-items:center;gap:6px;justify-content:space-between}
+.kpi .val{font-size:30px;font-weight:600;letter-spacing:-1px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi.peq .val{font-size:22px}
+.kpi .det{font-size:13px;color:var(--suave)}
+.delta{font-weight:600;font-size:13px;white-space:nowrap}
+.delta.up{color:var(--verde)}.delta.down{color:var(--verm)}
+.selo{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.selo.alto{background:var(--soft);color:var(--verde)}
+.selo.medio{background:color-mix(in srgb,var(--ambar) 16%,transparent);color:var(--ambar)}
+.selo.baixo{background:color-mix(in srgb,var(--verm) 14%,transparent);color:var(--verm)}
+.fonte{font-size:12px;color:var(--suave);margin-top:10px}
+.fonte summary{cursor:pointer;list-style:none;display:inline}
+.fonte summary::-webkit-details-marker{display:none}
+.fonte summary:before{content:'ⓘ ';}
+.fonte p{margin:6px 0 0}
+.lista{list-style:none;margin:0;padding:0}
+.lista li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--borda)}
+.lista li:first-child{border-top:0}
+.lista .t{font-weight:600}
+.lista .d{color:var(--suave);font-size:14px}
+.periodos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.periodos button{border:1px solid var(--borda);background:var(--carta);border-radius:99px;padding:7px 13px;min-height:38px;cursor:pointer;font-size:14px}
+.periodos button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}
+@media (prefers-color-scheme:dark){.periodos button[aria-pressed=true]{color:#17231c}}
+.periodos input{border:1px solid var(--borda);background:var(--carta);border-radius:12px;padding:6px 8px;min-height:38px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--suave);font-weight:500;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--borda)}
+td{padding:8px 4px;border-bottom:1px solid var(--grade)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.barra-h{height:8px;border-radius:0 4px 4px 0;background:var(--verde);min-width:2px}
+.grafico{position:relative}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+.grafico .eixo{fill:var(--suave);font-size:11px}
+.grafico .grade{stroke:var(--grade);stroke-width:1}
+.grafico rect.m{fill:var(--verde)}
+.grafico rect.m.hoje{fill:var(--verde2)}
+.grafico rect.alvo{fill:transparent;cursor:default}
+.dica{position:fixed;pointer-events:none;background:var(--texto);color:var(--carta);font-size:12px;padding:6px 9px;border-radius:8px;z-index:20;opacity:0;transition:opacity .1s;white-space:nowrap}
+details.tab{margin-top:10px;font-size:13px}
+details.tab summary{cursor:pointer;color:var(--suave)}
+.aviso{border-left:4px solid var(--ambar);padding:10px 14px;background:color-mix(in srgb,var(--ambar) 9%,var(--carta));border-radius:0 12px 12px 0;font-size:14px;margin-bottom:14px}
+.erro{border-left-color:var(--verm)}
+.vazio{color:var(--suave);font-size:14px}
+.esq{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.carregando{opacity:.55;transition:opacity .2s}
+.rodape{color:var(--suave);font-size:12px;text-align:center;padding:10px}
+@media (max-width:640px){.topo-in{padding:10px 14px}nav{margin-left:0;width:100%;justify-content:space-between}nav a{padding:8px 10px}main{padding:16px 12px 50px}.kpi .val{font-size:26px}.carta{padding:18px;border-radius:18px}}
+</style>
+</head>
+<body>
+<header class="topo"><div class="topo-in">
+ <div class="marca"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="2.5"/><path d="M16 31V17h12M16 24h9M30 31l4-14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><div>Feitoria Gestão<small id="unidade-nome">carregando…</small></div></div>
+ <select class="unid" id="unid" aria-label="Unidade" hidden></select>
+ <nav aria-label="Seções"><a href="#hoje">Hoje</a><a href="#vendas">Vendas</a><a href="#lancar">A lançar</a><a href="#confianca">Confiança</a></nav>
+</div></header>
+<main id="app" aria-live="polite"><div class="carta"><p class="vazio">Conferindo sua sessão de gestão…</p></div></main>
+<p class="rodape">Gestão nova, em construção · <a href="gestao.html" target="_top">voltar ao portal de gestão</a></p>
+<div class="dica" id="dica" role="tooltip"></div>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
+const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ';
+const sb=createClient(SB,ANON);
+const PUB='ba705d74-ae0a-40ef-9150-f183bfdc6aee';
+let unit=new URLSearchParams(location.search).get('restaurant_id')||localStorage.getItem('erp_unidade')||PUB;
+let HOJE=null;const cache=new Map();
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const brl=c=>c==null?'—':(Number(c)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl0=c=>c==null?'—':(Number(c)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const compacto=c=>{const v=Number(c)/100;return v>=1000?'R$ '+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:v>=10000?0:1})+' mil':'R$ '+Math.round(v);};
+const num=n=>Number(n??0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const add=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+const dm=d=>{const [,m,x]=String(d).split('-');return x+'/'+m;};
+const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const sem=d=>SEM[new Date(d+'T12:00:00Z').getUTCDay()];
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const quando=iso=>iso?new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'nunca';
+const pct=(a,b)=>b?(a/b-1)*100:null;
+const delta=(p,txt)=>p==null||!isFinite(p)?`<span class="det">${esc(txt)}: sem base</span>`:`<span class="delta ${p>=0?'up':'down'}">${p>=0?'▲ +':'▼ −'}${Math.abs(p)<10?Math.abs(p).toFixed(1).replace('.',','):Math.round(Math.abs(p))}%</span> <span class="det">${esc(txt)}</span>`;
+const SELO={alto:['✓','Confiável'],medio:['!','Usar com cuidado'],baixo:['✕','Não confiar']};
+const selo=s=>`<span class="selo ${esc(s)}"><span aria-hidden="true">${SELO[s]?.[0]??'?'}</span>${SELO[s]?.[1]??'Sem selo'}</span>`;
+
+async function call(acao,body={}){
+ const key=acao+JSON.stringify(body)+unit;if(cache.has(key))return cache.get(key);
+ const p=(async()=>{const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Object.assign(Error('sessao'),{sessao:true});
+ const pedir=()=>fetch(SB+'/functions/v1/erp',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({acao,restaurant_id:unit,...body})});
+ // A função "acorda" na primeira chamada do dia e pode recusar pedidos simultâneos: tenta de novo.
+ let r;for(let i=0;;i++){try{r=await pedir();if(r.status<500||i>=2)break;}catch(e){if(i>=2)throw Error('Sem conexão com o servidor. Tente de novo.');}await new Promise(ok=>setTimeout(ok,1200*(i+1)));}
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.erro||'Não foi possível consultar agora.');return d;})();
+ cache.set(key,p);p.catch(()=>cache.delete(key));return p;
+}
+
+// ---------- gráficos (uma série: sem legenda; o título diz o que é; dica ao passar o dedo/mouse; tabela abaixo) ----------
+// O gráfico é desenhado depois de entrar na página, na largura real do cartão (sem esticar letra nem barra).
+const GRAF=new Map();let gid=0;
+function colunas(pontos,op){const id='g'+(++gid);GRAF.set(id,[pontos,op]);return `<div class="grafico" data-g="${id}" style="min-height:${op.altura??190}px"></div>`;}
+function desenhar(){document.querySelectorAll('[data-g]').forEach(el=>{const s=GRAF.get(el.dataset.g);if(s)el.innerHTML=svgColunas(s[0],s[1],el.clientWidth);});}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(desenhar,150);});
+function svgColunas(pontos,{rotulo,valor=p=>p.v,dica,altura=190,destaque},largura){
+ const W=Math.max(280,Math.floor(largura||600)),H=altura,pad={t:14,r:6,b:26,l:64};
+ const max=Math.max(1,...pontos.map(valor));const passo=niceStep(max);const topo=Math.ceil(max/passo)*passo;
+ const iw=W-pad.l-pad.r,ih=H-pad.t-pad.b,bw=iw/pontos.length,larg=Math.min(24,bw-4);
+ let g='';
+ for(let y=0;y<=topo;y+=passo){const yy=pad.t+ih-(y/topo)*ih;g+=`<line class="grade" x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}"/><text class="eixo" x="${pad.l-6}" y="${yy+4}" text-anchor="end">${y?compacto(y):'0'}</text>`;}
+ const cada=Math.ceil(pontos.length/Math.floor(iw/38));
+ pontos.forEach((p,i)=>{const v=valor(p),h=v/topo*ih,x=pad.l+i*bw+(bw-larg)/2,y=pad.t+ih-h,r=Math.min(4,h/2);
+  g+=`<path class="m" fill="var(--verde)" ${destaque&&destaque(p)?'opacity=".55"':''} d="M${x},${pad.t+ih}V${y+r}q0,-${r} ${r},-${r}h${larg-2*r}q${r},0 ${r},${r}V${pad.t+ih}Z"/>`;
+  g+=`<rect class="alvo" x="${pad.l+i*bw}" y="${pad.t}" width="${bw}" height="${ih}" data-dica="${esc(dica(p))}"/>`;
+  if(i%cada===0)g+=`<text class="eixo" x="${pad.l+i*bw+bw/2}" y="${H-8}" text-anchor="middle">${esc(rotulo(p))}</text>`;});
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">${g}</svg>`;
+}
+function niceStep(max){const raw=max/4,mag=10**Math.floor(Math.log10(raw)),n=raw/mag;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*mag;}
+document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-dica]'),d=$('dica');if(!t){d.style.opacity=0;return;}d.textContent=t.dataset.dica;d.style.opacity=1;const w=d.offsetWidth;d.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';d.style.top=(e.clientY-40)+'px';});
+document.addEventListener('pointerleave',()=>$('dica').style.opacity=0);
+
+const fonteVendas=n=>`<details class="fonte"><summary>De onde vem este número</summary><p>Comandas da Takeat que não foram canceladas nem transferidas, inclusive as ainda abertas, contadas no dia em que a comanda abriu (o dia vira às 01:30). Coleta automática concluída em ${esc(quando(n.fonte?.atualizado_em))}.${n.fonte?.inclui_dia_em_andamento?' O dia de hoje ainda está em andamento e não entrou na coleta.':''}</p></details>`;
+
+// ---------- HOJE ----------
+async function telaHoje(){
+ const ontem=add(HOJE,-1),ini7=add(HOJE,-7),iniMes=ontem.slice(0,8)+'01';
+ // Mês até ontem contra os mesmos dias do mês anterior (01 a N), cortando no último dia dele.
+ const fimMesAnt=add(iniMes,-1),iniMesAnt=fimMesAnt.slice(0,8)+'01',diaN=Number(ontem.slice(8)),
+       fimComp=diaN>=Number(fimMesAnt.slice(8))?fimMesAnt:iniMesAnt.slice(0,8)+ontem.slice(8);
+ const [d1,d7,dm_,dmAnt,conf]=await Promise.all([call('numeros',{inicio:ontem,fim:ontem}),call('numeros',{inicio:ini7,fim:ontem}),call('numeros',{inicio:iniMes,fim:ontem}),call('numeros',{inicio:iniMesAnt,fim:fimComp}),call('confiabilidade')]);
+ const sV=conf.fontes.find(f=>f.chave==='vendas')?.selo;
+ const md=d1.mesmo_dia;
+ const nAlto=conf.fontes.filter(f=>f.selo==='alto').length,ruins=conf.fontes.filter(f=>f.selo!=='alto');
+ const h=new Date(ontem+'T12:00:00Z');
+ app.innerHTML=`
+ <section class="carta saud"><h1>Como foi ${esc(sem(ontem))}, ${h.getUTCDate()} de ${MES[h.getUTCMonth()]}</h1><p class="sub">${esc(d1.unidade)} · fechamento do dia operacional (até 01:30)</p></section>
+ <div class="grid k3">
+  <div class="kpi"><div class="rot">Faturamento de ${esc(sem(ontem))} ${selo(sV)}</div><div class="val">${brl0(d1.faturamento)}</div>
+   <div>${md?delta(pct(d1.faturamento,md.fat),`vs média das últimas ${md.semanas} ${sem(ontem)}s (${brl0(md.fat)})`):'<span class="det">Sem semanas anteriores para comparar.</span>'}</div>
+   <div class="det">${num(d1.comandas)} comandas · ticket ${brl(d1.ticket)}</div>${fonteVendas(d1)}</div>
+  <div class="kpi"><div class="rot">Últimos 7 dias · ${dm(ini7)} a ${dm(ontem)} ${selo(sV)}</div><div class="val">${brl0(d7.faturamento)}</div>
+   <div>${delta(pct(d7.faturamento,d7.anterior.faturamento),`vs 7 dias antes (${brl0(d7.anterior.faturamento)})`)}</div>
+   <div class="det">${num(d7.comandas)} comandas · ticket ${brl(d7.ticket)}</div></div>
+  <div class="kpi"><div class="rot">${MES[h.getUTCMonth()][0].toUpperCase()+MES[h.getUTCMonth()].slice(1)} até ${dm(ontem)} ${selo(sV)}</div><div class="val">${brl0(dm_.faturamento)}</div>
+   <div>${delta(pct(dm_.faturamento,dmAnt.faturamento),`vs ${dm(iniMesAnt)} a ${dm(fimComp)} (${brl0(dmAnt.faturamento)})`)}</div>
+   <div class="det">${num(dm_.comandas)} comandas · média de ${brl0(dm_.faturamento/dm_.dias)} por dia</div></div>
+ </div>
+ <div style="height:18px"></div>
+ <div class="grid g2">
+  <section class="carta"><h2>Venda por hora de ${esc(sem(ontem))}</h2><p class="sub">Pela hora em que cada item foi lançado.</p>
+   ${d1.por_hora.length?colunas(d1.por_hora,{rotulo:p=>p.hora+'h',valor:p=>p.fat,dica:p=>`${p.hora}h às ${p.hora+1}h · ${brl(p.fat)}`,altura:170}):'<p class="vazio">Nenhuma venda neste dia.</p>'}
+  </section>
+  <section class="carta"><h2>Pode confiar nestes números?</h2><p class="sub">${nAlto} de ${conf.fontes.length} fontes estão confiáveis. <a href="#confianca">Ver todas</a></p>
+   <ul class="lista">${ruins.slice(0,4).map(f=>`<li>${selo(f.selo)}<div><div class="t">${esc(f.nome)}</div><div class="d">${esc(f.acao||f.resumo)}</div></div></li>`).join('')||'<li class="vazio">Todas as fontes estão em dia.</li>'}</ul>
+  </section>
+ </div>
+ <section class="carta"><div class="esq"><div><h2>Mais vendidos nos últimos 7 dias</h2><p class="sub">Por valor vendido. <a href="#vendas">Ver vendas completas</a></p></div></div>
+  ${tabelaProdutos(d7.top.slice(0,8),d7.faturamento)}</section>`;
+}
+function tabelaProdutos(top,total){
+ if(!top.length)return '<p class="vazio">Sem vendas no período.</p>';const max=top[0].fat;
+ return `<table><tr><th>Produto</th><th class="n">Qtd.</th><th class="n">Vendido</th><th style="width:28%">Participação</th></tr>${top.map(p=>`<tr><td>${esc(p.nome)}<div class="det" style="font-size:12px;color:var(--suave)">${esc(p.categoria)}</div></td><td class="n">${num(p.qtd)}</td><td class="n">${brl0(p.fat)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="barra-h" style="width:${p.fat/max*100}%"></div><span class="det" style="font-size:12px;color:var(--suave)">${total?Math.round(p.fat/total*100):0}%</span></div></td></tr>`).join('')}</table>`;
+}
+
+// ---------- VENDAS ----------
+let periodo='7';
+function faixa(){const ontem=add(HOJE,-1);
+ if(periodo==='1')return [ontem,ontem];if(periodo==='7')return [add(HOJE,-7),ontem];if(periodo==='30')return [add(HOJE,-30),ontem];
+ if(periodo==='mes')return [ontem.slice(0,8)+'01',ontem];
+ if(periodo==='mespass'){const fim=add(ontem.slice(0,8)+'01',-1);return [fim.slice(0,8)+'01',fim];}
+ return [$('p-ini')?.value||add(HOJE,-7),$('p-fim')?.value||ontem];}
+async function telaVendas(){
+ const [ini,fim]=faixa();
+ const conf=await call('confiabilidade');const sV=conf.fontes.find(f=>f.chave==='vendas')?.selo;
+ const btn=(k,t)=>`<button data-p="${k}" aria-pressed="${periodo===k}">${t}</button>`;
+ const casca=$('vendas-corpo');
+ if(!casca){app.innerHTML=`<section class="carta"><div class="esq"><div><h1>Vendas</h1><p class="sub" id="v-sub"></p></div>${selo(sV)}</div>
+  <div class="periodos" role="group" aria-label="Período">${btn('1','Ontem')}${btn('7','7 dias')}${btn('30','30 dias')}${btn('mes','Este mês')}${btn('mespass','Mês passado')}${btn('custom','Escolher')}
+  <span id="p-custom" ${periodo==='custom'?'':'hidden'}><input type="date" id="p-ini" value="${ini}" max="${add(HOJE,-1)}" aria-label="Início"> a <input type="date" id="p-fim" value="${fim}" max="${add(HOJE,-1)}" aria-label="Fim"></span></div></section><div id="vendas-corpo"></div>`;
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{periodo=b.dataset.p;app.querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('p-custom').hidden=periodo!=='custom';if(periodo!=='custom')telaVendas().catch(falha);});
+  ['p-ini','p-fim'].forEach(id=>$(id).onchange=()=>{if($('p-ini').value&&$('p-fim').value&&$('p-ini').value<=$('p-fim').value)telaVendas().catch(falha);});}
+ const corpo=$('vendas-corpo');corpo.classList.add('carregando');
+ const n=await call('numeros',{inicio:ini,fim});corpo.classList.remove('carregando');
+ $('v-sub').textContent=`${n.unidade} · ${dm(ini)} a ${dm(fim)} (${n.dias} dia${n.dias>1?'s':''}) · comparado com ${dm(n.anterior.inicio)} a ${dm(n.anterior.fim)}`;
+ const cats=n.categorias,maxC=Math.max(1,...cats.map(c=>c.fat));
+ corpo.innerHTML=`
+ <div class="grid k4">
+  <div class="kpi"><div class="rot">Faturamento</div><div class="val">${brl0(n.faturamento)}</div><div>${delta(pct(n.faturamento,n.anterior.faturamento),'vs período anterior')}</div></div>
+  <div class="kpi"><div class="rot">Comandas</div><div class="val">${num(n.comandas)}</div><div>${delta(pct(n.comandas,n.anterior.comandas),'vs período anterior')}</div></div>
+  <div class="kpi"><div class="rot">Ticket por comanda</div><div class="val">${brl(n.ticket)}</div><div>${delta(pct(n.ticket,n.anterior.ticket),'vs período anterior')}</div></div>
+  ${n.comandas&&n.pessoas/n.comandas<1.3
+   ?`<div class="kpi"><div class="rot">Ticket por pessoa ${selo('baixo')}</div><div class="val" style="color:var(--suave)">${brl(n.ticket_pessoa)}</div><div class="det">Quase toda comanda vem com 1 pessoa (${num(n.pessoas)} pessoas em ${num(n.comandas)} comandas). Só vale quando o salão informar quantas pessoas sentaram.</div></div>`
+   :`<div class="kpi"><div class="rot">Ticket por pessoa</div><div class="val">${brl(n.ticket_pessoa)}</div><div class="det">${num(n.pessoas)} pessoas informadas na comanda</div></div>`}
+ </div>
+ ${fonteVendas(n)}
+ <div style="height:14px"></div>
+ <div class="grid k4">
+  <div class="kpi peq"><div class="rot">Descontos dados</div><div class="val">${brl0(n.descontos)}</div><div class="det">${n.faturamento?((n.descontos/(n.faturamento+n.descontos))*100).toFixed(1).replace('.',','):0}% sobre a venda</div></div>
+  <div class="kpi peq"><div class="rot">Itens cancelados</div><div class="val">${num(n.cancelados.itens)}</div><div class="det">${brl0(n.cancelados.centavos)} que saíram da conta</div></div>
+  <div class="kpi peq"><div class="rot">Comandas ainda abertas</div><div class="val">${num(n.abertas)}</div><div class="det">Entram no faturamento, como na Takeat</div></div>
+  <div class="kpi peq"><div class="rot">Média por dia</div><div class="val">${brl0(n.faturamento/n.dias)}</div><div class="det">${num(n.comandas/n.dias)} comandas por dia</div></div>
+ </div>
+ <div style="height:18px"></div>
+ ${n.dias>1?`<section class="carta"><h2>Faturamento por dia</h2><p class="sub">Dia operacional (vira às 01:30).</p>
+  ${colunas(n.por_dia,{rotulo:p=>n.dias>14?dm(p.dia):sem(p.dia).slice(0,3)+' '+dm(p.dia).slice(0,2),valor:p=>p.fat,dica:p=>`${sem(p.dia)} ${dm(p.dia)} · ${brl0(p.fat)} · ${p.comandas} comandas`})}
+  <details class="tab"><summary>Ver em tabela</summary><table><tr><th>Dia</th><th class="n">Faturamento</th><th class="n">Comandas</th><th class="n">Ticket</th></tr>${n.por_dia.map(p=>`<tr><td>${sem(p.dia)} ${dm(p.dia)}</td><td class="n">${brl0(p.fat)}</td><td class="n">${p.comandas}</td><td class="n">${p.comandas?brl(p.fat/p.comandas):'—'}</td></tr>`).join('')}</table></details></section>`:''}
+ <div class="grid g2">
+  <section class="carta"><h2>Venda por hora</h2><p class="sub">Soma do período, pela hora do lançamento do item.</p>
+   ${n.por_hora.length?colunas(n.por_hora,{rotulo:p=>p.hora+'h',valor:p=>p.fat,dica:p=>`${p.hora}h às ${p.hora+1}h · ${brl0(p.fat)} · ${n.faturamento?Math.round(p.fat/n.faturamento*100):0}% do período`,altura:170}):'<p class="vazio">Sem vendas.</p>'}</section>
+  <section class="carta"><h2>Por categoria</h2><p class="sub">Valor vendido em cada categoria da Takeat.</p>
+   <table>${cats.slice(0,10).map(c=>`<tr><td style="width:38%">${esc(c.categoria)}</td><td><div class="barra-h" style="width:${c.fat/maxC*100}%" data-dica="${esc(c.categoria+' · '+brl0(c.fat)+' · '+num(c.qtd)+' itens')}"></div></td><td class="n">${brl0(c.fat)}</td></tr>`).join('')}</table>
+   ${cats.length>10?`<details class="tab"><summary>Mais ${cats.length-10} categorias</summary><table>${cats.slice(10).map(c=>`<tr><td>${esc(c.categoria)}</td><td class="n">${brl0(c.fat)}</td></tr>`).join('')}</table></details>`:''}</section>
+ </div>
+ <section class="carta"><h2>Produtos mais vendidos</h2><p class="sub">Os 20 maiores por valor.</p>${tabelaProdutos(n.top,n.faturamento)}</section>
+ <div class="grid g2">
+  <section class="carta"><h2>Por garçom</h2><p class="sub">Itens lançados por cada pessoa no período.</p>
+   <table><tr><th>Quem lançou</th><th class="n">Vendido</th><th class="n">Parte</th></tr>${n.garcons.map(g=>`<tr><td>${esc(g.garcom)}</td><td class="n">${brl0(g.fat)}</td><td class="n">${n.faturamento?Math.round(g.fat/n.faturamento*100):0}%</td></tr>`).join('')}</table></section>
+  <section class="carta"><h2>Por canal</h2><p class="sub">Onde o pedido foi lançado.</p>
+   <table><tr><th>Canal</th><th class="n">Vendido</th><th class="n">Parte</th></tr>${n.canais.map(c=>`<tr><td>${esc(({pdv:'Caixa (PDV)',gm:'Garçom no celular',gd:'Garçom digital / totem',OPERATION:'Operação'})[c.canal]||c.canal)}</td><td class="n">${brl0(c.fat)}</td><td class="n">${n.faturamento?Math.round(c.fat/n.faturamento*100):0}%</td></tr>`).join('')}</table></section>
+ </div>`;
+ desenhar();
+}
+
+// ---------- A LANÇAR (despesas que chegaram por e-mail e ainda não estão no financeiro da Takeat) ----------
+const TIPO_DOC={boleto:'Boleto',fatura:'Fatura',fatura_gas:'Fatura de gás',tributo:'Imposto',guia_tributo:'Guia de imposto',guia_fiscal:'Guia fiscal',cobranca:'Cobrança',cobranca_servico:'Cobrança de serviço',nota_fiscal_cobranca:'Nota com cobrança',comunicado_boleto:'Aviso de boleto',recibo:'Recibo',nota_fiscal:'Nota fiscal',documento_fiscal:'Documento fiscal'};
+const DECIDIR={ja_lancada:'Já está na Takeat (valor ou data diferente)',duplicada:'É cópia de outro documento da lista',outra_unidade:'É de outra unidade (Prainha)',nao_e_despesa:'Não é uma despesa'};
+function prazo(venc){if(!venc)return '<span class="det">sem vencimento no e-mail</span>';const d=Math.round((Date.parse(venc+'T12:00:00Z')-Date.parse(HOJE+'T12:00:00Z'))/864e5);
+ return d<0?`<span class="delta down">venceu ${dm(venc)}</span>`:d===0?'<span class="delta down">vence hoje</span>':`<span class="det">vence ${dm(venc)}${d<=3?' · em '+d+' dia'+(d>1?'s':''):''}</span>`;}
+async function telaLancar(){
+ const f=await call('despesas');
+ const atras=f.itens.filter(i=>Date.parse(i.recebido)<Date.now()-3*864e5).length;
+ app.innerHTML=`<section class="carta"><div class="esq"><div><h1>Despesas a lançar na Takeat</h1>
+  <p class="sub">Boletos, guias e cobranças que chegaram no e-mail e ainda não aparecem no financeiro da Takeat. As notas fiscais de compra entram sozinhas pela SEFAZ e não precisam estar aqui.</p></div>
+  ${selo(f.pendentes===0?'alto':atras?'baixo':'medio')}</div>
+  <div class="grid k3">
+   <div class="kpi peq"><div class="rot">Falta lançar</div><div class="val">${num(f.pendentes)}</div><div class="det">${brl0(f.total_pendente)} no total</div></div>
+   <div class="kpi peq"><div class="rot">Chegaram há mais de 3 dias</div><div class="val">${num(atras)}</div><div class="det">Meta: lançar até 3 dias depois do e-mail</div></div>
+   <div class="kpi peq"><div class="rot">Já reconhecidos na Takeat</div><div class="val">${num(f.ja_na_takeat)}</div><div class="det">Saem da lista sozinhos, sem ninguém marcar</div></div>
+  </div>
+  <details class="fonte"><summary>Como a lista funciona</summary><p>Um agente lê o e-mail da Feitoria todo dia (última leitura: ${esc(quando(f.ultimo_email))}) e guarda cada cobrança. O portal procura no financeiro da Takeat uma despesa com o mesmo valor e vencimento até 7 dias de diferença. Achou, sai da lista. O financeiro da Takeat é copiado para o portal toda madrugada, então o que for lançado hoje some da lista amanhã. Se o valor lançado for diferente (juros, desconto), use "Resolver sem lançar". Nada é apagado: cada decisão fica guardada com quem marcou, quando e por quê.</p></details>
+ </section>
+ <section class="carta">${f.itens.length?`<ul class="lista">${f.itens.map(i=>`<li data-id="${esc(i.id)}"><div style="flex:1;min-width:0">
+   <div class="t">${esc(i.quem)}</div>
+   <div class="d">${esc(TIPO_DOC[i.tipo]||i.tipo)} · recebido ${esc(dm(String(i.recebido).slice(0,10)))} · ${prazo(i.vencimento)}${i.unidade==='NAO_IDENTIFICADA'?' · <b>confirmar se é do PUB</b>':''}</div>
+   <div class="d" style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">Abrir o e-mail</a>`:''}<a href="#" data-resolver>Resolver sem lançar</a></div>
+   <div data-form hidden style="margin-top:10px"></div></div>
+   <div class="n" style="font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap">${brl(i.valor)}</div></li>`).join('')}</ul>`
+  :'<p class="vazio">Nada a lançar: tudo o que chegou no e-mail já está na Takeat. 🎉</p>'}</section>`;
+ app.querySelectorAll('[data-resolver]').forEach(a=>a.onclick=e=>{e.preventDefault();const li=a.closest('li'),box=li.querySelector('[data-form]');box.hidden=!box.hidden;if(box.hidden)return;
+  box.innerHTML=`<div style="display:grid;gap:8px;max-width:520px"><select aria-label="Motivo" class="unid"><option value="">Escolha o motivo…</option>${Object.entries(DECIDIR).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select>
+   <input class="unid" maxlength="500" placeholder="Explique em poucas palavras (fica registrado)" aria-label="Explicação">
+   <div class="periodos"><button type="button" aria-pressed="true" data-ok>Registrar</button><button type="button" data-cancela>Cancelar</button><span class="det" data-msg></span></div></div>`;
+  box.querySelector('[data-cancela]').onclick=()=>box.hidden=true;
+  box.querySelector('[data-ok]').onclick=async ev=>{const s=box.querySelector('select').value,m=box.querySelector('input').value.trim(),msg=box.querySelector('[data-msg]');
+   if(!s||m.length<3){msg.textContent='Escolha o motivo e escreva ao menos 3 letras.';return;}
+   ev.target.disabled=true;msg.textContent='Registrando…';
+   try{await call('despesa_decidir',{acervo_id:li.dataset.id,decisao:s,motivo:m,_t:Date.now()});[...cache.keys()].filter(k=>k.startsWith('despesas')||k.startsWith('confiabilidade')).forEach(k=>cache.delete(k));await telaLancar();}
+   catch(err){ev.target.disabled=false;msg.textContent=err.message;}};});
+}
+
+// ---------- CONFIANÇA ----------
+async function telaConfianca(){
+ const c=await call('confiabilidade');
+ const ord={baixo:0,medio:1,alto:2};const fs=[...c.fontes].sort((a,b)=>ord[a.selo]-ord[b.selo]);
+ app.innerHTML=`<section class="carta"><h1>Pode confiar nos números?</h1><p class="sub">Cada número da gestão vem de uma fonte. Aqui está, fonte por fonte, se ela está completa e atualizada, e o que falta para subir o selo. Medido agora, ${esc(quando(c.gerado_em))}.</p></section>
+ <section class="carta"><ul class="lista">${fs.map(f=>`<li><div style="min-width:150px">${selo(f.selo)}</div><div style="flex:1"><div class="t">${esc(f.nome)}</div><div class="d">${esc(f.resumo)}</div>${f.acao?`<div class="d" style="margin-top:4px"><b>O que fazer:</b> ${esc(f.acao)}</div>`:''}<div class="d" style="font-size:12px;margin-top:4px">Atualizado: ${esc(f.atualizado_em?quando(f.atualizado_em):'—')}</div></div></li>`).join('')}</ul></section>
+ <section class="carta"><h2>Como o selo é dado</h2><ul class="lista">
+  <li>${selo('alto')}<div class="d">A fonte está atualizada e completa. Pode decidir com ela.</div></li>
+  <li>${selo('medio')}<div class="d">Falta um pedaço ou está atrasada. Use olhando o que falta.</div></li>
+  <li>${selo('baixo')}<div class="d">O número sairia errado. A tela diz o que precisa acontecer primeiro.</div></li></ul>
+  <details class="fonte"><summary>Regras de cada fonte</summary><p>Vendas: coleta completa nas últimas 36 h. Notas: lidas nas últimas 48 h. Contas e despesas: nada da aba "A lançar" parado há mais de 3 dias (mais de 7 dias = não confiar) e nenhuma conta vencida sem baixa nos últimos 12 meses. Fichas: custo para 95% ou mais da venda dos últimos 30 dias (75% = com cuidado). Pessoal: salário de todos os CLT (o pagamento dos freelas é calculado na planilha online). Ponto: marcação nas últimas 48 h. Estoque: contagem da semana feita nos últimos 7 dias (até 14 = com cuidado). Comprovantes: leitura do e-mail nas últimas 48 h e valor lido em 80% ou mais dos comprovantes.</p></details></section>`;
+}
+
+// ---------- casca ----------
+const TELAS={hoje:telaHoje,vendas:telaVendas,lancar:telaLancar,confianca:telaConfianca};
+function falha(e){if(e?.sessao){app.innerHTML=`<section class="carta"><h1>Entre pelo portal de gestão</h1><p class="sub">A gestão nova usa o mesmo login. Entre por lá e volte para esta página.</p><p><a href="gestao.html" target="_top">Abrir o portal de gestão</a></p></section>`;return;}
+ app.innerHTML=`<div class="aviso erro">${esc(e.message||'Algo deu errado.')} <a href="#" onclick="location.reload();return false">Tentar de novo</a></div>`;}
+async function rota(){const t=(location.hash||'#hoje').slice(1);const f=TELAS[t]||telaHoje;
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+(TELAS[t]?t:'hoje')?'page':'false'));
+ if(t!=='vendas'||!$('vendas-corpo'))app.innerHTML='<div class="carta"><p class="vazio">Montando os números…</p></div>';
+ try{await f();desenhar();}catch(e){falha(e);}}
+async function iniciar(){
+ try{const i=await call('inicio');HOJE=i.hoje;$('unidade-nome').textContent=i.unidade;localStorage.setItem('erp_unidade',unit);
+  if(i.unidades.length>1){const s=$('unid');s.hidden=false;s.innerHTML=i.unidades.map(u=>`<option value="${esc(u.id)}" ${u.id===unit?'selected':''}>${esc(u.name)}</option>`).join('');s.onchange=()=>{unit=s.value;cache.clear();iniciar();};}
+  onhashchange=rota;await rota();
+ }catch(e){falha(e);}
+}
+iniciar();
+</script>
+</body>
+</html>
