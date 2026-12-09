@@ -600,7 +600,7 @@ async function abaEquipe(){
         </div>
         ${r.equipe.length ? `<table>
           <tr><th>Nome</th><th>Função</th><th>Vínculo</th><th>Ponto</th><th>Portal</th><th>PIN</th><th></th></tr>
-          ${r.equipe.map(p => `<tr style="${p.ativo?"":"opacity:.5"}">
+          ${r.equipe.filter(p => p.ativo).map(p => `<tr style="${p.ativo?"":"opacity:.5"}">
             <td><b>${esc(p.nome)}</b>${p.ativo?"":" <span class='etiqueta'>inativo</span>"}</td>
             <td>${esc(p.funcao || "—")}</td>
             <td>${esc(rotuloTipo(p.tipo))}</td>
@@ -615,7 +615,10 @@ async function abaEquipe(){
               <button class="discreto" data-ficha='${guarde({id:p.id,nome:p.nome})}'>ficha</button>
               <button class="discreto" data-documentos="${esc(p.id)}">documentos</button>
             </td></tr>`).join("")}
-        </table>` : `<p class="vazio">Nenhum colaborador cadastrado ainda.</p>`}
+        </table>${r.equipe.some(p => !p.ativo) ? `<details style="margin-top:14px"><summary class="sub">Inativos (${r.equipe.filter(p => !p.ativo).length}): ficam guardados, nada é apagado</summary><table>
+          ${r.equipe.filter(p => !p.ativo).map(p => `<tr style="opacity:.6"><td><b>${esc(p.nome)}</b></td><td>${esc(p.funcao || "—")}</td><td>${esc(rotuloTipo(p.tipo))}</td>
+            <td style="text-align:right"><button class="discreto" data-editar='${guarde(p)}'>editar</button></td></tr>`).join("")}
+        </table></details>` : ""}` : `<p class="vazio">Nenhum colaborador cadastrado ainda.</p>`}
       </div>`;
     document.getElementById("novo").onclick = () => formulario(null);
     document.getElementById("equipe-aparelhos").onclick = () => aparelhosEAcessos();
@@ -1696,7 +1699,7 @@ async function abaPonto(){
           <button id="incluir">Incluir marcação</button>
         </div>
         <p class="sub" style="margin:10px 0 16px">
-          O dia fecha às 01:00 — marcação depois da meia-noite pertence ao dia anterior.</p>
+          O dia fecha às 01:30 — marcação depois da meia-noite pertence ao dia anterior.</p>
         ${porPessoa.size ? [...porPessoa.entries()].map(([, lista]) => `
           <h2 style="margin:18px 0 6px">${esc(lista[0].nome)}</h2>
           <table>
@@ -1917,7 +1920,7 @@ async function abaEscala(){
 
     conteudo().innerHTML = `
       <div class="carta">
-        <h2 style="margin-top:0">Escala da semana</h2>
+        <h2 style="margin-top:0">Jornada fixa dos CLT</h2>
         <p class="sub">É a escala que diz ao sistema o que é falta e o que é folga.
           Sem ela, dia sem marcação passa em branco.</p>
         ${gente.length ? `<table>
