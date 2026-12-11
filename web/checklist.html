@@ -317,13 +317,14 @@ function desenharItem(item){
     const lim = item.limites;
     const un = item.unidade_medida ? " " + item.unidade_medida : "";
     const padrao = !lim ? null
+      : lim.minimo != null && lim.minimo === lim.maximo ? `${lim.minimo}${un}`
       : lim.minimo != null && lim.maximo != null ? `entre ${lim.minimo} e ${lim.maximo}${un}`
       : lim.maximo != null ? `até ${lim.maximo}${un}` : `no mínimo ${lim.minimo}${un}`;
     campo.placeholder = padrao ? "padrão: " + padrao : "digite o valor";
     // O teclado numérico do iPhone não tem o sinal de menos: temperatura ganha um botão "−".
     // Freezer e congelado (limite abaixo de zero) já começam no menos.
     const aceitaNegativo = item.unidade_medida === "°C" || (lim && ((lim.minimo ?? 0) < 0 || (lim.maximo != null && lim.maximo <= 0)));
-    let negativo = Boolean(lim && lim.maximo != null && lim.maximo <= 0);
+    let negativo = Boolean(lim && lim.maximo != null && lim.maximo < 0);
     const sinal = el("button", "−", "sinal");
     sinal.type = "button"; sinal.title = "Trocar o sinal (+ ou −)";
     const marcarSinal = () => { sinal.textContent = negativo ? "−" : "+"; sinal.setAttribute("aria-pressed", String(negativo)); };
