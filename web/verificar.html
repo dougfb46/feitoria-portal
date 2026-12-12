@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Feitoria · Conferir assinatura</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:light-dark(#f5f4ee,#171f1b); --paper:light-dark(#fffefa,#232e27);
+  --ink:light-dark(#24352b,#eef3e9); --muted:light-dark(#626d64,#b6c3b8);
+  --line:light-dark(#dde2d8,#3e4b42); --verde:light-dark(#234f3b,#c1dbbf);
+  --sobre-verde:light-dark(#fffefa,#1b3324); --soft:light-dark(#eaf0e5,#334133);
+  --ok:light-dark(#1f5c3c,#a9dcb9); --ok-bg:light-dark(#e3f1e7,#20382a);
+  --erro:light-dark(#8d2f1a,#f3b3a2); --erro-bg:light-dark(#fbe6e0,#45251f);
+  --ambar:light-dark(#785015,#f0c876); --ambar-bg:light-dark(#fbefcf,#413720);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.topo{background:var(--paper);border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;gap:11px}
+.marca{width:34px;height:34px;border-radius:50%;background:var(--verde);color:var(--sobre-verde);font:24px Georgia,serif;display:grid;place-items:center}
+.nome{font-weight:750;letter-spacing:.14em;font-size:15px}
+.sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+main{max-width:640px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:24px;line-height:1.18;font-weight:650;letter-spacing:-.03em;margin:0 0 6px}
+.legenda{color:var(--muted);font-size:14px;margin:0 0 18px}
+.painel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input[type=text]{width:100%;font:600 20px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;padding:12px;border:1px solid var(--line);
+  border-radius:10px;background:var(--bg);color:var(--ink);text-transform:uppercase}
+button,.arquivo{display:block;width:100%;margin-top:10px;min-height:48px;border:0;border-radius:10px;background:var(--verde);
+  color:var(--sobre-verde);font:650 16px inherit;cursor:pointer;text-align:center;line-height:48px}
+.arquivo{background:var(--soft);color:var(--ink)}
+.arquivo input{display:none}
+.ou{text-align:center;color:var(--muted);font-size:13px;margin:12px 0}
+.resultado{border-radius:14px;padding:16px;margin-top:4px}
+.resultado.ok{background:var(--ok-bg);color:var(--ok)}
+.resultado.erro{background:var(--erro-bg);color:var(--erro)}
+.resultado.ambar{background:var(--ambar-bg);color:var(--ambar)}
+.resultado h2{margin:0 0 8px;font-size:18px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;color:var(--ink)}
+dt{color:var(--muted);font-size:13px}
+dd{margin:0;font-size:14px;word-break:break-all}
+.nota{color:var(--muted);font-size:12.5px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="topo"><div class="marca">F</div><div><div class="nome">FEITORIA</div><div class="sub">Conferir assinatura</div></div></div>
+<main>
+  <h1>Conferir um documento assinado</h1>
+  <p class="legenda">Digite o código de conferência que está na última página do documento, ou envie o próprio arquivo PDF.
+    O arquivo não sai do seu aparelho: só a "impressão digital" dele (SHA-256) é enviada para a conferência.</p>
+
+  <div class="painel">
+    <label for="codigo">Código de conferência</label>
+    <input type="text" id="codigo" inputmode="text" autocomplete="off" maxlength="19" placeholder="ABCD-1234-EF56-7890">
+    <button id="conferir">Conferir código</button>
+    <div class="ou">ou</div>
+    <label class="arquivo">Enviar o arquivo PDF<input type="file" id="arquivo" accept="application/pdf,.pdf"></label>
+  </div>
+
+  <div id="saida" aria-live="polite"></div>
+
+  <p class="nota">Assinatura eletrônica simples, nos termos da Lei 14.063/2020, feita no portal do colaborador da Feitoria com PIN
+    pessoal. Esta página mostra se o documento é o original, quem assinou, quando, e se o registro da assinatura continua íntegro.</p>
+</main>
+<script>
+const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/assinaturas";
+const saida = document.getElementById("saida");
+const campo = document.getElementById("codigo");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo", dateStyle:"long", timeStyle:"medium" });
+
+function mostrar(classe, titulo, corpo){ saida.innerHTML = `<div class="resultado ${classe}"><h2>${esc(titulo)}</h2>${corpo || ""}</div>`; }
+
+async function conferir(payload){
+  mostrar("ambar", "Conferindo…");
+  let r, d;
+  try {
+    r = await fetch(FUNCAO, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ action:"conferir", ...payload }) });
+    d = await r.json();
+  } catch { return mostrar("erro", "Sem conexão agora. Tente de novo em alguns segundos."); }
+  if (!r.ok) return mostrar("erro", d.error || "Não foi possível conferir agora.");
+  if (!d.encontrado) {
+    return mostrar("erro", payload.sha256 ? "Este arquivo não corresponde a nenhum documento assinado." : "Código não encontrado.",
+      payload.sha256 ? "<p>Se o arquivo foi alterado, mesmo que um pouco, ele deixa de corresponder ao original.</p>" : "<p>Confira se digitou os 16 caracteres certos.</p>");
+  }
+  const integro = d.selo_integro && d.encadeamento_integro && d.arquivo_guardado_igual;
+  const linhas = [
+    ["Documento", d.documento + (d.competencia ? ` (${d.competencia})` : "")],
+    ["Empresa", "Feitoria da Cerveja — " + d.unidade],
+    ["Assinado por", d.assinado_por],
+    ["Quando", quando(d.assinado_em) + " (horário de Brasília)"],
+    ["Código", d.codigo.match(/.{4}/g).join("-")],
+    ["Arquivo original (SHA-256)", d.sha256_original],
+  ];
+  if (d.arquivo) linhas.push(["Arquivo enviado", d.arquivo === "original" ? "é o original assinado" : "é o certificado de assinatura (original + página final)"]);
+  if (d.documento_arquivado) linhas.push(["Situação", "documento retirado da lista da pessoa pela gestão (a assinatura continua válida para o que foi assinado)"]);
+  const dl = "<dl>" + linhas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("") + "</dl>";
+  if (integro) mostrar("ok", "Assinatura válida", dl);
+  else mostrar("erro", "Atenção: o registro desta assinatura não confere", dl +
+    "<p>O documento foi encontrado, mas a conferência interna do registro falhou. Procure a Feitoria.</p>");
+}
+
+document.getElementById("conferir").onclick = () => {
+  const c = campo.value.replace(/[^0-9a-f]/gi, "");
+  if (c.length !== 16) return mostrar("erro", "O código tem 16 caracteres (letras de A a F e números).");
+  conferir({ codigo: c });
+};
+campo.addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("conferir").click(); });
+document.getElementById("arquivo").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 15e6) return mostrar("erro", "Arquivo grande demais para conferir aqui.");
+  mostrar("ambar", "Lendo o arquivo…");
+  const h = await crypto.subtle.digest("SHA-256", await f.arrayBuffer());
+  conferir({ sha256: [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("") });
+  e.target.value = "";
+};
+const doLink = new URLSearchParams(location.search).get("c");
+if (doLink) { campo.value = doLink.toUpperCase(); document.getElementById("conferir").click(); }
+</script>
+</body>
+</html>
