@@ -187,7 +187,7 @@ function telaPin(codigo, titulo, camposContexto=[], frequencia=""){
   for(const [v,nome] of [["almoco","Almoço"],["noite","Noite"]]){const o=el("option",nome);o.value=v;turno.append(o);}
   turno.value=P.get("t")||"noite";
   const campos=camposContexto.map(c=>{const label=el("label",c.rotulo),input=el("input");input.maxLength=200;input.placeholder=c.obrigatorio?"Obrigatório":"Opcional";label.append(input);return{c,label,input};});
-  if(codigo==="K02")tela.append(el("p","O pedido e a nota serão guardados como referência manual. A integração automática com compras ainda está pendente.","aviso"));
+  if(codigo==="K02"&&!MODO_GESTAO){const a=el("a","Conferir pela nota da Takeat (item por item, com foto) →","botao");a.href="recebimento.html?u="+encodeURIComponent(TOKEN);a.style.cssText="display:grid;place-items:center;text-decoration:none";tela.append(a,el("p","Use o formulário abaixo só se a nota não aparecer na lista nem depois de buscar.","aviso"));}
   const voltar = el("button", "Voltar", "botao secundaria");
   voltar.onclick = () => telaLista();
   ok.onclick = async () => {

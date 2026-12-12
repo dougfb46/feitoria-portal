@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feitoria · Recebimento</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:light-dark(#f5f4ee,#171f1b); --paper:light-dark(#fffefa,#232e27);
+  --ink:light-dark(#24352b,#eef3e9); --muted:light-dark(#626d64,#b6c3b8);
+  --line:light-dark(#dde2d8,#3e4b42); --verde:light-dark(#234f3b,#c1dbbf);
+  --sobre-verde:light-dark(#fffefa,#1b3324); --soft:light-dark(#eaf0e5,#334133);
+  --ambar:light-dark(#785015,#f0c876); --ambar-bg:light-dark(#fbefcf,#413720);
+  --erro:light-dark(#8d2f1a,#f3b3a2); --erro-bg:light-dark(#fbe6e0,#45251f);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:90px}
+.topo{background:var(--paper);border-bottom:1px solid var(--line);padding:14px 16px;
+      display:flex;align-items:center;gap:11px;position:sticky;top:0;z-index:5}
+.marca{width:34px;height:34px;border-radius:50%;background:var(--verde);color:var(--sobre-verde);
+       font:24px Georgia,serif;display:grid;place-items:center;flex:0 0 auto}
+.nome{font-weight:750;letter-spacing:.14em;font-size:15px}
+.sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+main{max-width:720px;margin:0 auto;padding:18px 16px}
+h1{font-size:24px;line-height:1.18;font-weight:650;letter-spacing:-.03em;margin:0 0 4px}
+h2{font-size:15px;font-weight:650;margin:22px 0 8px}
+.chapeu{font-size:11px;font-weight:650;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.legenda{color:var(--muted);font-size:13px;margin:0 0 16px}
+.painel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.item{border-top:1px solid var(--line);padding:13px 0}
+.item:first-child{border-top:none}
+.item .txt{font-size:15px;display:flex;gap:7px;align-items:flex-start;overflow-wrap:anywhere}
+.item .txt b{flex:0 0 auto;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--erro-bg);color:var(--erro);padding:2px 6px;border-radius:5px;margin-top:3px}
+.escolhas{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.escolhas button{flex:1;min-width:92px;min-height:46px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--ink);font:600 14px inherit;cursor:pointer}
+.escolhas button[aria-pressed="true"]{background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)}
+.escolhas button.ruim[aria-pressed="true"]{background:var(--erro);color:#fff;border-color:var(--erro)}
+input,select,textarea{width:100%;font-family:inherit;font-size:16px;line-height:1.4;color:inherit;
+  background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-top:9px}
+textarea{min-height:70px;resize:vertical}
+.linha-num{display:flex;gap:8px;align-items:center;margin-top:9px}
+.linha-num input{margin-top:0;flex:1;width:auto;min-width:0}
+.linha-num span{flex:0 0 auto;color:var(--muted);font-size:13px}
+.aviso{background:var(--ambar-bg);color:var(--ambar);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
+.erro{background:var(--erro-bg);color:var(--erro);border-radius:9px;padding:10px 12px;font-size:13px;margin:9px 0}
+.ok{background:var(--soft);color:var(--verde);border-radius:9px;padding:12px 14px;font-size:14px;margin:10px 0}
+.vazio{color:var(--muted);font-size:14px}
+.botao{width:100%;min-height:48px;border:none;border-radius:10px;background:var(--verde);
+  color:var(--sobre-verde);font:650 15px inherit;cursor:pointer;margin-top:14px}
+.botao.secundaria{background:var(--paper);color:var(--verde);border:1.5px solid var(--verde)}
+.botao[disabled]{opacity:.5;cursor:default}
+.rodape{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.rodape .conta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.rodape .botao{margin-top:0}
+.cartao{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;
+  display:flex;gap:12px;align-items:center;cursor:pointer}
+.cartao b{display:block;font-size:15px}
+.cartao span{font-size:12px;color:var(--muted)}
+.selo{margin-left:auto;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--soft);color:var(--verde)}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:3px}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca"><span>f</span></div>
+  <div><div class="nome">FEITORIA</div><div class="sub" id="unidade">Recebimento</div></div>
+</header>
+<main id="tela"><p class="vazio">Carregando…</p></main>
+<div class="rodape" id="rodape" hidden></div>
+
+<script>
+// Recebimento pela nota. Fala só com a Edge Function `recebimento`.
+//
+// Quem recebe escolhe a nota que a Takeat já recebeu e confere item a item. Cada item é gravado NA HORA
+// (como no checklist): o celular cai, a pessoa é chamada, e o que foi conferido não se perde.
+// A equipe não vê preço. Fotos: o celular reduz a foto antes de enviar (máx. 1600 px) e o servidor
+// guarda no portal e copia para o Drive, na pasta da nota.
+//
+// Modo gestão (?gestao=1&r=<unidade>): login da gestão, notas com valores e decisão sobre divergências.
+// Tudo que vem do servidor entra por textContent.
+const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/recebimento";
+const P = new URLSearchParams(location.search);
+const TOKEN = P.get("u") || "";
+const MODO_GESTAO = P.get("gestao") === "1";
+const UNIDADE = P.get("r") || "";
+let clienteGestao = null;
+const tela = document.getElementById("tela");
+const rodape = document.getElementById("rodape");
+let pin = sessionStorage.getItem("receb_pin") || "";
+
+function el(tag, texto, classe){
+  const n = document.createElement(tag);
+  if(texto !== undefined && texto !== null) n.textContent = texto;
+  if(classe) n.className = classe;
+  return n;
+}
+function botao(texto, classe, acao){ const b = el("button", texto, classe); b.type = "button"; b.onclick = acao; return b; }
+async function chamar(payload){
+  const headers = { "Content-Type":"application/json" };
+  let corpo = { unit_token: TOKEN, pin, ...payload };
+  if(MODO_GESTAO){
+    if(!clienteGestao){
+      const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+      clienteGestao = createClient("https://kujelbcbrcmkitzyswbh.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ");
+    }
+    const { data:{ session } } = await clienteGestao.auth.getSession();
+    if(!session) throw new Error("Entre no portal de gestão antes de abrir esta tela.");
+    headers.Authorization = `Bearer ${session.access_token}`;
+    corpo = { restaurant_id: UNIDADE, ...payload };
+  }
+  const r = await fetch(FUNCAO, { method:"POST", headers, body: JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({ error:"Resposta inválida do servidor." }));
+  if(!r.ok){ const e = new Error(d.error || "Não foi possível completar."); e.dados = d; e.status = r.status; throw e; }
+  return d;
+}
+const semRede = (e) => e.message === "Failed to fetch"
+  ? "Sem conexão agora. Confira o Wi-Fi e tente de novo — o que você já conferiu está gravado."
+  : e.message;
+const dataBR = (iso) => iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone:"America/Sao_Paulo", day:"2-digit", month:"2-digit" }) : "";
+const horaBR = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }) : "";
+const qtd = (n) => n === null || n === undefined ? "?" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits:3 });
+const reais = (c) => c === null || c === undefined ? "—" : (c/100).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+const SITUACAO = {
+  a_conferir:["a conferir",""], em_conferencia:["conferindo",""], conferida:["conferida ✓",""],
+  divergencia:["com diferença","ruim"], resolvida:["resolvida",""], sem_itens:["sem itens ainda","ruim"],
+};
+function selo(s){ const [t, c] = SITUACAO[s] || [s, ""]; const x = el("span", t, "selo"); if(c) x.style.cssText = "background:var(--erro-bg);color:var(--erro)"; return x; }
+
+/** Reduz a foto no celular antes de enviar: até 1600 px no lado maior, JPEG 0,8. */
+function lerFoto(arquivo){
+  return new Promise((ok, falha) => {
+    const img = new Image(), url = URL.createObjectURL(arquivo);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não foi possível ler a foto. Tire de novo.")); };
+    img.src = url;
+  });
+}
+/** Botão "Tirar foto": abre a câmera traseira e envia na hora. */
+function botaoFoto(texto, enviar){
+  const caixa = el("div"), retorno = el("div");
+  const input = el("input"); input.type = "file"; input.accept = "image/*"; input.capture = "environment"; input.hidden = true;
+  const b = botao("📷 " + texto, "botao secundaria", () => input.click());
+  input.onchange = async () => {
+    const arq = input.files[0]; if(!arq) return;
+    b.disabled = true; retorno.replaceChildren(el("div", "enviando foto…", "vazio"));
+    try {
+      const foto = await lerFoto(arq);
+      const r = await enviar(foto);
+      retorno.replaceChildren(el("div", r.aviso || "Foto guardada" + (r.no_drive ? " e copiada para o Drive." : "."), r.aviso ? "aviso" : "ok"));
+    } catch(e){ retorno.replaceChildren(el("div", semRede(e), "erro")); }
+    b.disabled = false; input.value = "";
+  };
+  caixa.append(b, input, retorno);
+  return caixa;
+}
+
+/* ---------- PIN ---------- */
+function telaPin(erro){
+  rodape.hidden = true;
+  tela.replaceChildren(el("p", "K02 · Recebimento", "chapeu"), el("h1", "Conferir entrega pela nota"),
+    el("p", "Digite seu PIN. É ele que identifica quem conferiu.", "legenda"));
+  const campo = el("input"); campo.type = "password"; campo.inputMode = "numeric"; campo.maxLength = 6;
+  campo.placeholder = "••••"; campo.autocomplete = "off";
+  campo.style.cssText = "font-size:26px;text-align:center;letter-spacing:10px";
+  const caixaErro = el("div"); if(erro) caixaErro.append(el("div", erro, "erro"));
+  const entrar = botao("Entrar", "botao", () => { pin = campo.value.trim(); sessionStorage.setItem("receb_pin", pin); telaNotas(); });
+  campo.onkeydown = (e) => { if(e.key === "Enter") entrar.click(); };
+  tela.append(campo, caixaErro, entrar);
+  campo.focus();
+}
+
+/* ---------- lista de notas ---------- */
+async function telaNotas(aviso){
+  rodape.hidden = true;
+  tela.replaceChildren(el("p", "Carregando…", "vazio"));
+  let d;
+  try { d = await chamar({ action: MODO_GESTAO ? "gestao_notas" : "notas" }); }
+  catch(e){
+    if(e.status === 401 && !MODO_GESTAO){ sessionStorage.removeItem("receb_pin"); return telaPin(e.message); }
+    tela.replaceChildren(el("div", semRede(e), "erro"), botao("Tentar de novo", "botao", () => telaNotas())); return;
+  }
+  if(d.unidade) document.getElementById("unidade").textContent = d.unidade;
+  tela.replaceChildren();
+  if(aviso) tela.append(el("div", aviso, "ok"));
+  tela.append(el("p", MODO_GESTAO ? "Gestão · Recebimento" : "K02 · Recebimento", "chapeu"),
+    el("h1", MODO_GESTAO ? "Notas recebidas" : "Qual nota chegou?"),
+    el("p", MODO_GESTAO ? "Diferenças em vermelho esperam sua decisão." :
+      "Toque na nota da entrega e confira item por item. Se a nota não aparece, toque em Buscar nota agora.", "legenda"));
+  if(!MODO_GESTAO){
+    const retorno = el("div");
+    const buscar = botao("🔄 Buscar nota agora", "botao secundaria", async () => {
+      buscar.disabled = true;
+      try { const r = await chamar({ action:"buscar" }); retorno.replaceChildren(el("div", r.mensagem, r.ok ? "ok" : "aviso")); }
+      catch(e){ retorno.replaceChildren(el("div", semRede(e), "erro")); }
+      setTimeout(() => { buscar.disabled = false; }, 4000);
+    });
+    tela.append(buscar, botao("Atualizar lista", "botao secundaria", () => telaNotas()), retorno);
+    if(d.ultima_busca?.concluido_em) tela.append(el("p", "Última busca na Takeat: " + horaBR(d.ultima_busca.concluido_em), "vazio"));
+  }
+  const notas = MODO_GESTAO ? d.notas : d.notas;
+  if(!notas.length){ tela.append(el("p", "Nenhuma nota nos últimos dias.", "vazio")); return; }
+  const ordem = MODO_GESTAO ? ["divergencia","em_conferencia","a_conferir","sem_itens","resolvida","conferida"]
+                            : ["em_conferencia","a_conferir","sem_itens","divergencia","resolvida","conferida"];
+  notas.sort((a, b) => ordem.indexOf(a.situacao) - ordem.indexOf(b.situacao));
+  for(const n of notas){
+    const c = el("div", null, "cartao"); c.tabIndex = 0;
+    const t = el("div");
+    const numero = String(n.numero || "").replace(/^0+/, "");
+    t.append(el("b", n.fornecedor || "Fornecedor"),
+      el("span", `NF ${numero} · ${dataBR(n.emitida_em)} · ${n.itens} itens` +
+        (n.conferidos && n.conferidos < n.itens ? ` · ${n.conferidos} conferidos` : "") +
+        (MODO_GESTAO && n.falta_centavos ? ` · faltou ${reais(n.falta_centavos)}` : "")));
+    c.append(t, selo(n.situacao));
+    c.onclick = () => MODO_GESTAO ? telaGestaoNota(n.nfe_id) : telaNota(n.nfe_id);
+    c.onkeydown = (e) => { if(e.key === "Enter") c.click(); };
+    tela.append(c);
+  }
+}
+
+/* ---------- conferência de uma nota (equipe) ---------- */
+async function telaNota(nfe){
+  rodape.hidden = true;
+  tela.replaceChildren(el("p", "Carregando…", "vazio"));
+  let d;
+  try { d = await chamar({ action:"nota", nfe_id:nfe }); }
+  catch(e){ tela.replaceChildren(el("div", semRede(e), "erro"), botao("Voltar", "botao", () => telaNotas())); return; }
+  const n = d.nota;
+  const fechada = ["conferida","divergencia","resolvida"].includes(n.situacao);
+  tela.replaceChildren(el("p", `NF ${String(n.numero || "").replace(/^0+/, "")} · ${dataBR(n.emitida_em)}`, "chapeu"),
+    el("h1", n.fornecedor || "Fornecedor"),
+    el("p", fechada ? "Esta nota já foi conferida." :
+      "Para cada item: Certo, Veio menos, Veio mais ou Não veio. Cada toque é gravado na hora.", "legenda"));
+  if(!fechada){
+    tela.append(botaoFoto("Tirar foto da nota", (foto) => chamar({ action:"foto", nfe_id:nfe, tipo:"nota", foto })));
+  }
+  const painel = el("div", null, "painel");
+  for(const l of n.linhas) painel.append(desenharItem(nfe, l, fechada));
+  tela.append(painel);
+  if(fechada){
+    tela.append(el("div", n.situacao === "conferida" ? "Tudo certo com esta nota." : "As diferenças estão com a gestão.", "ok"));
+  } else {
+    tela.append(el("h2", "Para fechar"));
+    tela.append(fechamento(nfe, n));
+  }
+  tela.append(botao("Voltar para as notas", "botao secundaria", () => telaNotas()));
+  atualizarRodape(n);
+}
+function atualizarRodape(n){
+  rodape.hidden = false;
+  rodape.replaceChildren(el("div", `${n.conferidos} de ${n.itens} itens conferidos`, "conta"));
+}
+
+function desenharItem(nfe, l, fechada){
+  const caixa = el("div", null, "item");
+  const linha = el("div", null, "txt");
+  linha.append(el("span", `${l.descricao} — ${qtd(l.quantidade)} ${l.unidade || ""}`.trim()));
+  caixa.append(linha);
+  const feedback = el("div");
+  let atual = l;
+
+  const mostrar = () => {
+    feedback.replaceChildren();
+    if(atual.situacao){
+      const t = { certo:"Certo", menos:`Veio menos: ${qtd(atual.qtd_recebida)}`, mais:`Veio mais: ${qtd(atual.qtd_recebida)}`, nao_veio:"Não veio" }[atual.situacao];
+      feedback.append(el("div", "✓ " + t + (atual.temperatura !== null && atual.temperatura !== undefined ? ` · ${qtd(atual.temperatura)} °C` : "") +
+        (atual.autor_nome ? ` · ${atual.autor_nome}` : ""), atual.situacao === "certo" && !atual.fora_do_limite ? "ok" : "aviso"));
+    }
+  };
+  mostrar();
+  if(fechada){ caixa.append(feedback); return caixa; }
+
+  const escolhas = el("div", null, "escolhas");
+  const extra = el("div");
+  let temperatura = null;
+  if(l.pede_temperatura){
+    const lim = l.temp_limite === null ? "sem limite cadastrado" : `até ${l.temp_limite} °C`;
+    const linhaT = el("div", null, "linha-num");
+    temperatura = el("input"); temperatura.type = "text"; temperatura.inputMode = "decimal"; temperatura.placeholder = "temperatura";
+    if(l.temperatura !== null && l.temperatura !== undefined) temperatura.value = String(l.temperatura).replace(".", ",");
+    linhaT.append(temperatura, el("span", `°C (${l.temp_categoria}: ${lim})`));
+    caixa.append(linhaT);
+  }
+  const gravar = async (situacao, qtdRecebida, observacao) => {
+    const corpo = { action:"conferir", nfe_id:nfe, numero_item:l.numero_item, situacao };
+    if(qtdRecebida !== undefined) corpo.qtd_recebida = qtdRecebida;
+    if(temperatura && temperatura.value.trim() && situacao !== "nao_veio") corpo.temperatura = temperatura.value.trim();
+    if(observacao) corpo.observacao = observacao;
+    if(atual.conferencia_id){ corpo.corrige = atual.conferencia_id; corpo.motivo = "corrigido na hora"; }
+    feedback.replaceChildren(el("div", "gravando…", "vazio"));
+    [...escolhas.children].forEach(b => b.disabled = true);
+    try {
+      const r = await chamar(corpo);
+      atual = r.nota.linhas.find(x => x.numero_item === l.numero_item) || atual;
+      extra.replaceChildren();
+      mostrar();
+      if(r.fora_do_limite) feedback.append(el("div", "Fora do limite de temperatura. Isso vai para a gestão.", "aviso"));
+      atualizarRodape(r.nota);
+    } catch(e){
+      const precisaObs = /Escreva o que foi feito/.test(e.message);
+      feedback.replaceChildren(el("div", semRede(e), "erro"));
+      if(precisaObs) pedirObs(situacao, qtdRecebida);
+    }
+    [...escolhas.children].forEach(b => b.disabled = false);
+  };
+  const pedirObs = (situacao, qtdRecebida) => {
+    const obs = el("textarea"); obs.placeholder = "O que foi feito? (recusado, devolvido ao entregador, separado)";
+    extra.replaceChildren(obs, botao("Gravar com observação", "botao", () => gravar(situacao, qtdRecebida, obs.value.trim())));
+  };
+  const pedirQtd = (situacao) => {
+    const linhaQ = el("div", null, "linha-num");
+    const q = el("input"); q.type = "text"; q.inputMode = "decimal"; q.placeholder = "quanto chegou";
+    linhaQ.append(q, el("span", l.unidade || ""));
+    extra.replaceChildren(linhaQ, botao("Gravar quantidade", "botao", () => gravar(situacao, q.value.trim())));
+    q.focus();
+  };
+  escolhas.append(
+    botao("Certo", "", () => gravar("certo")),
+    botao("Veio menos", "ruim", () => pedirQtd("menos")),
+    botao("Veio mais", "", () => pedirQtd("mais")),
+    botao("Não veio", "ruim", () => gravar("nao_veio")),
+  );
+  caixa.append(escolhas, extra, feedback,
+    botaoFoto("Foto deste item", (foto) => chamar({ action:"foto", nfe_id:nfe, tipo:"item", numero_item:l.numero_item, foto })));
+  return caixa;
+}
+
+function fechamento(nfe, n){
+  const caixa = el("div", null, "painel");
+  const pergunta = (texto) => {
+    const p = el("div", null, "item"); let valor = null;
+    const esc = el("div", null, "escolhas");
+    const sim = botao("Sim", "", () => { valor = true; sim.setAttribute("aria-pressed","true"); nao.setAttribute("aria-pressed","false"); });
+    const nao = botao("Não", "ruim", () => { valor = false; nao.setAttribute("aria-pressed","true"); sim.setAttribute("aria-pressed","false"); });
+    esc.append(sim, nao); p.append(el("div", texto, "txt"), esc);
+    return { p, get: () => valor };
+  };
+  const emb = pergunta("Embalagem inteira e validade boa? Se recusar algo: foto, separe com aviso NÃO USAR e devolva ao entregador.");
+  const guard = pergunta("Já guardou e etiquetou pela tela da cozinha (fora do chão, o que vence primeiro na frente)?");
+  let foto = null;
+  const input = el("input"); input.type = "file"; input.accept = "image/*"; input.capture = "environment";
+  const fotoInfo = el("div", "Foto (obrigatória se a embalagem ou a validade tiver problema)", "vazio");
+  input.onchange = async () => { try { foto = await lerFoto(input.files[0]); fotoInfo.textContent = "Foto pronta ✓"; } catch(e){ fotoInfo.textContent = e.message; } };
+  const obs = el("textarea"); obs.placeholder = "Observação (opcional)";
+  const erro = el("div");
+  const fechar = botao("Fechar recebimento", "botao", async () => {
+    erro.replaceChildren(); fechar.disabled = true; fechar.textContent = "Fechando…";
+    try {
+      const r = await chamar({ action:"fechar", nfe_id:nfe, embalagem_ok: emb.get(), guardado_ok: guard.get(), observacao: obs.value.trim(), foto });
+      const avisos = [r.mensagem, r.k02_aviso, r.drive_aviso].filter(Boolean).join(" ");
+      telaNotas(avisos);
+    } catch(e){
+      erro.replaceChildren(el("div", semRede(e), "erro"));
+      if(e.dados?.faltam?.length) erro.append(el("div", "Falta conferir: " + e.dados.faltam.join(", "), "aviso"));
+      fechar.disabled = false; fechar.textContent = "Fechar recebimento";
+    }
+  });
+  caixa.append(emb.p, guard.p, fotoInfo, input, obs, erro, fechar);
+  return caixa;
+}
+
+/* ---------- gestão: uma nota com valores e a decisão ---------- */
+async function telaGestaoNota(nfe){
+  rodape.hidden = true;
+  tela.replaceChildren(el("p", "Carregando…", "vazio"));
+  let d;
+  try { d = await chamar({ action:"gestao_nota", nfe_id:nfe }); }
+  catch(e){ tela.replaceChildren(el("div", semRede(e), "erro"), botao("Voltar", "botao", () => telaNotas())); return; }
+  const n = d.nota;
+  tela.replaceChildren(el("p", `NF ${String(n.numero || "").replace(/^0+/, "")} · ${dataBR(n.emitida_em)} · ${reais(n.total_centavos)}`, "chapeu"),
+    el("h1", n.fornecedor || "Fornecedor"), selo(n.situacao));
+  if(n.falta_centavos) tela.append(el("div", `Faltou na entrega: ${reais(n.falta_centavos)} (pelo preço da nota)`, "aviso"));
+  if(n.sobra_centavos) tela.append(el("div", `Veio a mais: ${reais(n.sobra_centavos)} — confira se vai ser cobrado.`, "aviso"));
+  if(n.fechamento) tela.append(el("p", `Fechado por ${n.fechamento.por} em ${horaBR(n.fechamento.em)}` +
+    (n.fechamento.embalagem_ok ? "" : " · embalagem/validade com problema") + (n.fechamento.observacao ? ` · "${n.fechamento.observacao}"` : ""), "legenda"));
+  if(d.pasta_drive){ const a = el("a", "📁 Abrir fotos no Drive"); a.href = d.pasta_drive; a.target = "_blank"; a.rel = "noopener"; tela.append(a); }
+  const painel = el("div", null, "painel");
+  for(const l of n.linhas){
+    const it = el("div", null, "item");
+    const s = { certo:"certo", menos:`veio ${qtd(l.qtd_recebida)}`, mais:`veio ${qtd(l.qtd_recebida)}`, nao_veio:"não veio" }[l.situacao] || "não conferido";
+    it.append(el("div", `${l.descricao} — ${qtd(l.quantidade)} ${l.unidade || ""} × ${reais(Math.round((l.valor_unitario || 0) * 100))}`, "txt"),
+      el("div", s + (l.temperatura !== null ? ` · ${qtd(l.temperatura)} °C` : "") + (l.falta_centavos ? ` · falta ${reais(l.falta_centavos)}` : "") +
+        (l.sobra_centavos ? ` · a mais ${reais(l.sobra_centavos)}` : "") + (l.observacao ? ` · "${l.observacao}"` : ""),
+        l.situacao && l.situacao !== "certo" || l.fora_do_limite ? "aviso" : "vazio"));
+    painel.append(it);
+  }
+  tela.append(painel);
+  for(const f of d.fotos || []){
+    if(!f.url) continue;
+    const img = el("img"); img.src = f.url; img.alt = `Foto ${f.tipo}`; img.style.cssText = "max-width:48%;border-radius:8px;margin:4px";
+    tela.append(img);
+  }
+  if(n.decisao) tela.append(el("div", `Decisão: ${n.decisao.decisao.replace(/_/g, " ")}` + (n.decisao.valor_centavos ? ` · ${reais(n.decisao.valor_centavos)}` : "") +
+    ` · ${n.decisao.motivo} · ${n.decisao.por}, ${horaBR(n.decisao.em)}`, "ok"));
+  if(["divergencia","resolvida"].includes(n.situacao)){
+    tela.append(el("h2", "Decidir"));
+    const sel = el("select");
+    const opcoes = d.pode_decidir
+      ? [["pedir_credito","Pedir crédito ao fornecedor"],["credito_recebido","Crédito recebido"],["aceitar_diferenca","Aceitar a diferença"],["recusar_nota","Recusar a nota"],["refazer","Pedir para conferir de novo"]]
+      : [["refazer","Pedir para conferir de novo"]];
+    for(const [v, t] of opcoes){ const o = el("option", t); o.value = v; sel.append(o); }
+    const valor = el("input"); valor.inputMode = "decimal"; valor.placeholder = "Valor do crédito (R$)";
+    if(n.falta_centavos) valor.value = (n.falta_centavos/100).toFixed(2).replace(".", ",");
+    const motivo = el("textarea"); motivo.placeholder = "Motivo / combinado com o fornecedor";
+    const erro = el("div");
+    const ir = botao("Registrar decisão", "botao", async () => {
+      erro.replaceChildren();
+      const corpo = { action:"decidir", nfe_id:nfe, decisao: sel.value, motivo: motivo.value.trim() };
+      if(["pedir_credito","credito_recebido"].includes(sel.value)) corpo.valor_centavos = Math.round(Number(valor.value.replace(/\./g, "").replace(",", ".")) * 100);
+      try { await chamar(corpo); telaGestaoNota(nfe); } catch(e){ erro.replaceChildren(el("div", semRede(e), "erro")); }
+    });
+    tela.append(sel, valor, motivo, erro, ir);
+  }
+  tela.append(botao("Voltar", "botao secundaria", () => telaNotas()));
+}
+
+if(MODO_GESTAO){ if(!/^[0-9a-f-]{36}$/i.test(UNIDADE)) tela.replaceChildren(el("div", "Abra esta tela pelo portal de gestão.", "erro")); else telaNotas(); }
+else if(!TOKEN) tela.replaceChildren(el("div", "Abra esta tela pelo link da unidade.", "erro"));
+else if(pin) telaNotas(); else telaPin();
+</script>
+</body>
+</html>
