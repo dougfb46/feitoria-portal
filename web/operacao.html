@@ -355,24 +355,21 @@ function telaLembretes(){
 }
 
 /* ---------- turno ---------- */
-// Escala e posições têm nomes: só com PIN (12/12/2026). O PIN fica só na memória desta aba.
-// Dentro do portal, ele chega sozinho (mensagem "feitoria-identificar" da janela de cima).
-let pinTurno = "";
+// Escala e posições têm nomes: só para quem entrou no portal (12/12/2026).
+// A identificação (PIN, nascimento e aparelho) chega do portal pela mensagem
+// "feitoria-identificar" e fica só na memória desta aba.
+let pinTurno = "", nascTurno = "", aparelhoTurno = "";
 window.addEventListener("message", e => {
   if(window.parent===window || e.source!==window.parent || e.origin!==location.origin) return;
   const d=e.data;
   if(d?.tipo!=="feitoria-identificar" || d.unidade!==TOKEN || !/^[0-9]{4,6}$/.test(d.pin)) return;
-  pinTurno=d.pin; if(aba==="turno") desenhar();
+  pinTurno=d.pin; nascTurno=String(d.nascimento||""); aparelhoTurno=String(d.aparelho||""); if(aba==="turno") desenhar();
 });
-function pedirPinTurno(alvo, erro){
-  alvo.replaceChildren();
-  if(erro) alvo.append(texto("p","aviso",erro));
-  alvo.append(texto("p","legenda","A escala e as posições têm nomes da equipe. Digite seu PIN para ver."));
-  const campo=texto("input"); campo.type="password"; campo.inputMode="numeric"; campo.maxLength=6; campo.autocomplete="off"; campo.placeholder="••••";
-  const ok=texto("button",null,"Ver o turno");
-  ok.onclick=()=>{ const v=campo.value.trim(); if(!/^[0-9]{4,6}$/.test(v)){ pedirPinTurno(alvo,"Digite um PIN de 4 a 6 números."); return; } pinTurno=v; desenhar(); };
-  campo.onkeydown=ev=>{ if(ev.key==="Enter") ok.click(); };
-  alvo.append(campo, ok);
+function pedirPinTurno(alvo){
+  alvo.replaceChildren(texto("p","legenda","A escala e as posições têm nomes da equipe. Para ver, abra pelo portal da equipe."));
+  const link=texto("a","botao","Abrir o portal da equipe");
+  link.href=new URL("../novo/?u="+encodeURIComponent(TOKEN)+"#/equipe/portal", location.href).href;
+  alvo.append(link);
 }
 const NOMES_ESCALA = { equipe:"Equipe", freelas:"Freelas", musicos:"Música", eventos:"Eventos" };
 
@@ -386,7 +383,7 @@ async function telaTurno(){
   alvo.append(texto("p","vazio","Carregando…"));
   if(!pinTurno){ pedirPinTurno(alvo); return frag; }
 
-  chamar({ action:"painel", pin: pinTurno }).then(d => {
+  chamar({ action:"painel", pin: pinTurno, nascimento: nascTurno, device_hash: aparelhoTurno }).then(d => {
     alvo.replaceChildren();
     const dia = d.dia_operacional.split("-").reverse().join("/");
 
@@ -419,7 +416,7 @@ async function telaTurno(){
       alvo.append(c);
     });
   }).catch(err => {
-    if(/PIN/i.test(err.message)){ pinTurno=""; pedirPinTurno(alvo, err.message); return; }
+    if(/portal/i.test(err.message)){ pinTurno=""; pedirPinTurno(alvo); return; }
     alvo.replaceChildren(texto("p","aviso", err.message));
   });
 
