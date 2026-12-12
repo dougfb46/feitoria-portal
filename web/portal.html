@@ -73,6 +73,12 @@
   .certificado{border:3px solid #17241c;outline:1px solid #a8670a;outline-offset:-9px;border-radius:6px;padding:28px 20px;text-align:center;background:#f6f2e9;color:#17241c}
   .certificado .t{font-size:34px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:6px 0}
   .certificado .n{font-size:24px;font-weight:800;text-transform:uppercase;border-bottom:2px solid #17241c;display:inline-block;padding:0 12px 4px;margin:8px 0}
+  .malta-msgs{display:flex;flex-direction:column;gap:10px;margin:12px 0;max-height:55dvh;overflow-y:auto}
+  .malta-msg{padding:11px 13px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;max-width:88%}
+  .malta-msg.eu{align-self:flex-end;background:var(--verde);color:#fff;border-bottom-right-radius:4px}
+  .malta-msg.ele{align-self:flex-start;background:#f1efe9;border-bottom-left-radius:4px}
+  .malta-msg.aviso-m{align-self:center;background:none;color:var(--suave);font-size:13px;text-align:center}
+  .malta-form textarea{width:100%;min-height:76px;padding:12px;border:1px solid var(--borda);border-radius:10px;font:inherit;resize:vertical}
   @media print{.employee-header,.menu-portal,.saudacao,.nao-imprimir{display:none!important}body{background:#fff;padding:0}.carta{border:0}}
   @media(max-width:360px){body{padding:10px}.carta{padding:16px}.atalhos-portal{gap:8px}.atalhos-portal button,.atalhos-portal .atalho-externo{padding:13px}}
 
@@ -95,6 +101,8 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) =>
 let pin = "", nascimento = "", sessao = null;
 let secao = "inicio", tempoSessao = null, frameAtivo = null;
 let abaOperacao = "turno";
+// Conversa com o Malta: só na memória desta aba; some ao sair.
+let maltaConversa = [], maltaOcupado = false;
 function abrirOperacao(aba){abaOperacao=aba;secao="operacao";telaInicio();}
 // Cozinha incorporada: somente esta janela e a sessão ativa recebem respostas.
 window.addEventListener("message",async e=>{
@@ -109,7 +117,7 @@ window.addEventListener("message",async e=>{
   }catch(err){if(sessao===atual && janela===frameAtivo?.contentWindow)janela.postMessage({tipo:"feitoria-cozinha-resposta",id,erro:err.message,status:err.status??0},location.origin);}
 });
 
-function encerrarPortal(){ frameAtivo=null; clearTimeout(tempoSessao); sessao=null; pin=""; nascimento=""; secao="inicio"; telaEntrar(); }
+function encerrarPortal(){ maltaConversa=[]; maltaOcupado=false; frameAtivo=null; clearTimeout(tempoSessao); sessao=null; pin=""; nascimento=""; secao="inicio"; telaEntrar(); }
 function manterSessao(){
   clearTimeout(tempoSessao);
   if(sessao) tempoSessao=setTimeout(encerrarPortal, 5*60*1000);
@@ -196,7 +204,7 @@ function telaInicio(msg){
   const docs = sessao.documentos.filter(d => secao === "treinamentos" ? tipos.has(d.tipo) : secao === "documentos" ? !tipos.has(d.tipo) : true).slice().sort((a,b)=>Number(!!b.pendente)-Number(!!a.pendente));
   const pendentes=docs.filter(d=>d.pendente).length;
   const menu = [["inicio","Início"],["documentos","Documentos"],["treinamentos","Aprender"],
-    ["tarefas","Tarefas"],["checklists","Minha rotina"],["operacao","Salão e turno"]];
+    ["tarefas","Tarefas"],["checklists","Minha rotina"],["operacao","Salão e turno"],["malta","Pergunte ao Malta"]];
   if(sessao.perfil==="completo")menu.push(["cozinha","Fechamento da cozinha"],["producao","Registrar produção"]);
   if(sessao.registra_ponto) menu.splice(3,0,["ponto","Ponto"]);
   app.innerHTML = `
@@ -232,7 +240,7 @@ function telaInicio(msg){
     const card=document.createElement("section");card.setAttribute("aria-label","Atalhos da sua rotina");card.className="atalhos-portal";
     const atalhos=[...(sessao.registra_ponto?[["ponto","Meu ponto","Registrar ou consultar marcações."]]:[]),
       ["tarefas","Minhas tarefas","O que fazer hoje, com aviso no celular."],["checklists","Minha rotina","Abertura, fechamento e recebimento."],["operacao","Salão e turno","Mapa de mesas, cervejas e escala."],
-      ["documentos","Documentos","Consultar e revisar assinaturas."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."]];
+      ["documentos","Documentos","Consultar e revisar assinaturas."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."],["malta","Pergunte ao Malta","Dúvida do turno? A IA da casa responde."]];
     if(sessao.perfil==="completo")atalhos.push(["cozinha","Fechamento da cozinha","Etiquetas, perdas, sobras e fotos do turno."],["producao","Registrar produção","Lotes preparados, rendimento real e conferência da ficha."]);
     card.innerHTML=atalhos.map(([id,titulo,descricao],i)=>`<button data-secao="${id}" class="${i===0?'principal':''}"><strong>${titulo}</strong><small>${descricao}</small></button>`).join("");
     if(TOKEN_UNIDADE){
@@ -271,6 +279,7 @@ function telaInicio(msg){
     app.insertBefore(trilha,guia);
     carregarTrilha(trilha);
   }
+  if(secao==="malta") telaMalta();
   const paginas={tarefas:"tarefas.html",checklists:"checklist.html",operacao:"operacao.html",seguranca:"nr1.html",trilha:"treinamento/feed-equipe.html"};
   if(secao==="ponto" && sessao.registra_ponto) paginas.ponto="ponto.html";
   if(sessao.perfil==="completo"){paginas.cozinha="cozinha-fechamento.html";paginas.producao="cozinha-producao.html";}
@@ -307,6 +316,58 @@ function telaInicio(msg){
     };
     frameAtivo=frame;card.append(frame);
   }
+}
+
+/* ---------- Malta ---------- */
+// Usa a sessão do PIN que já está aberta: nenhum PIN novo. A pergunta vai para a
+// fila do servidor e a resposta chega quando o Malta (na VPS) terminar.
+function telaMalta(){
+  const card=document.getElementById("conteudo-portal");
+  card.replaceChildren();
+  const h=document.createElement("h2");h.textContent="Pergunte ao Malta";
+  const sub=document.createElement("p");sub.className="sub";
+  sub.textContent="O Malta é a IA da Feitoria. Pergunte sobre rotina, checklist, cerveja ou treinamento. Ele só conversa: nada é registrado no seu nome por aqui.";
+  const msgs=document.createElement("div");msgs.className="malta-msgs";msgs.id="malta-msgs";msgs.setAttribute("aria-live","polite");
+  const form=document.createElement("form");form.className="malta-form";
+  const txt=document.createElement("textarea");txt.id="malta-texto";txt.maxLength=800;txt.placeholder="Escreva sua pergunta";txt.setAttribute("aria-label","Sua pergunta para o Malta");
+  const bt=document.createElement("button");bt.type="submit";bt.style.marginTop="10px";bt.textContent=maltaOcupado?"Esperando o Malta…":"Enviar";bt.disabled=maltaOcupado;
+  form.append(txt,bt);
+  form.onsubmit=(e)=>{e.preventDefault();perguntarMalta(txt.value);};
+  txt.onkeydown=(e)=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();perguntarMalta(txt.value);}};
+  card.append(h,sub,msgs,form);
+  desenharMalta();
+}
+function desenharMalta(){
+  const msgs=document.getElementById("malta-msgs");if(!msgs)return;
+  msgs.replaceChildren(...(maltaConversa.length?maltaConversa:[{quem:"aviso-m",texto:"Comece com uma pergunta. Ex.: qual é o primeiro item da abertura?"}]).map(m=>{
+    const d=document.createElement("div");d.className="malta-msg "+m.quem;d.textContent=m.texto;return d;}));
+  msgs.scrollTop=msgs.scrollHeight;
+  const bt=document.querySelector(".malta-form button");if(bt){bt.disabled=maltaOcupado;bt.textContent=maltaOcupado?"Esperando o Malta…":"Enviar";}
+}
+async function perguntarMalta(texto){
+  const pergunta=String(texto||"").trim();
+  if(maltaOcupado||pergunta.length<2)return;
+  const requisicao=crypto.randomUUID();
+  maltaOcupado=true;maltaConversa.push({quem:"eu",texto:pergunta});
+  const pensando={quem:"aviso-m",texto:"O Malta está pensando…"};maltaConversa.push(pensando);
+  const campo=document.getElementById("malta-texto");if(campo)campo.value="";
+  desenharMalta();
+  const atual=sessao;
+  const fim=(m)=>{if(sessao!==atual)return;const i=maltaConversa.indexOf(pensando);if(i>=0)maltaConversa.splice(i,1,m);maltaOcupado=false;desenharMalta();};
+  try{ await chamar({action:"malta_perguntar",pergunta,requisicao}); }
+  catch(e){ return fim({quem:"aviso-m",texto:e.message||"Não foi possível enviar."}); }
+  const limite=Date.now()+110000;
+  while(Date.now()<limite){
+    await new Promise(r=>setTimeout(r,3000));
+    if(sessao!==atual)return;
+    manterSessao();
+    try{
+      const d=await chamar({action:"malta_resposta",requisicao});
+      if(d.pronta)return fim({quem:"ele",texto:d.resposta});
+      if(d.expirada)break;
+    }catch(e){ if(e.status!==503)return fim({quem:"aviso-m",texto:e.message}); }
+  }
+  fim({quem:"aviso-m",texto:"O Malta não respondeu a tempo. Tente de novo daqui a pouco."});
 }
 
 /* ---------- abrir e assinar ---------- */
