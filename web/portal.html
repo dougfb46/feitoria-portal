@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Portal do Colaborador — Feitoria</title>
+<script>
+// O portal da equipe agora é o site novo (decisão do Douglas, 12/12/2026). ?antigo=1 mantém esta página.
+(function(){var q=new URLSearchParams(location.search);if(q.get("antigo")!=="1")location.replace("../novo/"+location.search+"#/equipe");})();
+</script>
+
 <style>
   :root{--verde:#1f4d3a;--ambar:#c8871f;--fundo:#f4f2ed;--carta:#fff;--texto:#23261f;
         --suave:#6b7169;--erro:#a3341f;--ok:#1f6b3f;--borda:#e2ded4}
