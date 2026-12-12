@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Escala dos freelas · Sr. Malte · Feitoria</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Escala dos freelas · Malta · Feitoria</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
 :root{--font:"DM Sans",-apple-system,"Segoe UI",Roboto,sans-serif;--page:#f7f8f5;--card:#fff;--soft:#f4f4f0;--line:#efeee9;--line-2:#e3e2dc;--ink:#1c1e1d;--ink-2:#3a3e3c;--muted:#7a7e7b;--sage:#5f7f69;--sage-soft:#e8eee9;--down:#c4483e;--down-bg:#fbe8e6;--amber:#9a6f17;--amber-bg:#f8efd9}
@@ -30,7 +30,7 @@ details summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;font:13p
 <div class="nav"><button id="ant" aria-label="Semana anterior">◀</button><b id="semanaTxt">—</b><button id="prox" aria-label="Próxima semana">▶</button></div></div>
 <div id="msg"></div>
 <section class="card" id="semana"></section>
-<section class="card"><h2>Freelas engatilhados</h2><p class="sub">Quem o Sr. Malte consulta toda semana. O celular fica guardado à parte e só aparece no botão do WhatsApp.</p><div id="freelas"></div></section>
+<section class="card"><h2>Freelas engatilhados</h2><p class="sub">Quem o Malta consulta toda semana. O celular fica guardado à parte e só aparece no botão do WhatsApp.</p><div id="freelas"></div></section>
 <section class="card"><details><summary>Mensagem e turnos padrão da casa</summary><div id="config"></div></details></section>
 <section class="card"><details><summary>Quem confirma presença no domingo</summary><div id="confirmadores"></div></details></section>
 </main>
@@ -60,7 +60,7 @@ function desenhar(){
  const r=P.rodada,S=el('semana');
  if(!P.config){S.innerHTML='<h2>Antes de começar</h2><div class="aviso">Preencha a mensagem da casa (nome, endereço, orientações e turnos padrão) lá embaixo.</div>';}
  else if(!r||r.etapa==='cancelada'){
-  S.innerHTML=etapas('pedir')+`<h2>Semana sem pedido de disponibilidade</h2>${r?'<p class="sub">O pedido anterior desta semana foi cancelado.</p>':''}`+(sugestao?telaSugestao():`<div class="malte">🍺<div><b>Sr. Malte:</b> posso sugerir quantos freelas cada dia precisa, olhando o histórico, a previsão do tempo, as vendas recentes, feriados e semana de salário.</div></div><div class="acoes"><button class="prim" id="sugerir">Sugerir os dias</button></div>`);
+  S.innerHTML=etapas('pedir')+`<h2>Semana sem pedido de disponibilidade</h2>${r?'<p class="sub">O pedido anterior desta semana foi cancelado.</p>':''}`+(sugestao?telaSugestao():`<div class="malte">🍺<div><b>Malta:</b> posso sugerir quantos freelas cada dia precisa, olhando o histórico, a previsão do tempo, as vendas recentes, feriados e semana de salário.</div></div><div class="acoes"><button class="prim" id="sugerir">Sugerir os dias</button></div>`);
   if(el('sugerir'))el('sugerir').onclick=async()=>{const d=await acao({acao:'sugerir_dias'});if(d.aviso)return aviso(d.aviso,'aviso');sugestao=d.dias;desenhar();};
   if(sugestao)ligarSugestao();
  } else if(r.etapa==='coletando'||r.etapa==='proposta'){
@@ -68,9 +68,9 @@ function desenhar(){
   let h=etapas(r.etapa)+`<h2>${r.etapa==='coletando'?'Esperando as respostas':'Pré-escala para aprovar'}</h2><p class="sub">${resp} de ${r.convites.length} responderam · prazo ${new Date(r.responder_ate).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p>`;
   h+='<div class="rolar"><table><tr><th>Freela</th>'+r.dias.map(d=>`<th>${esc(diaBR(d.dia))}</th>`).join('')+'</tr>'+r.convites.map(c=>`<tr><td>${esc(c.nome)}${c.observacao?`<br><small>“${esc(c.observacao)}”</small>`:''}</td>`+r.dias.map(d=>`<td>${!c.dias?'<small>—</small>':c.dias[d.dia]?'<span class="tag sim">pode</span>':'<span class="tag nao">não</span>'}</td>`).join('')+'</tr>').join('')+'</table></div>';
   if(r.proposta)h+=telaProposta();
-  h+=`<div class="acoes"><button class="prim" id="propor">${r.proposta?'Pedir nova sugestão ao Sr. Malte':'Montar a escala (Sr. Malte)'}</button><button id="verConvites">Mandar o pedido de novo</button><button id="cancelar">Cancelar o pedido</button></div><div id="convites"></div>`;
+  h+=`<div class="acoes"><button class="prim" id="propor">${r.proposta?'Pedir nova sugestão ao Malta':'Montar a escala (Malta)'}</button><button id="verConvites">Mandar o pedido de novo</button><button id="cancelar">Cancelar o pedido</button></div><div id="convites"></div>`;
   S.innerHTML=h;
-  el('propor').onclick=async()=>{const d=await acao({acao:'propor'},'Sr. Malte montou a pré-escala. Confira e aprove.');await carregar();if(d.faltando?.length)aviso('Faltou gente: '+d.faltando.map(f=>`${diaBR(f.dia)} (${f.faltam})`).join(', ')+'. Ajuste à mão ou chame mais freelas.','aviso');};
+  el('propor').onclick=async()=>{const d=await acao({acao:'propor'},'O Malta montou a pré-escala. Confira e aprove.');await carregar();if(d.faltando?.length)aviso('Faltou gente: '+d.faltando.map(f=>`${diaBR(f.dia)} (${f.faltam})`).join(', ')+'. Ajuste à mão ou chame mais freelas.','aviso');};
   el('verConvites').onclick=async()=>{const d=await acao({acao:'convites'});el('convites').innerHTML=listaMensagens(d.convites,'Pedidos de disponibilidade');ligarCopiar(d.convites);};
   el('cancelar').onclick=async()=>{const m=prompt('Por que cancelar o pedido desta semana?');if(m===null)return;await acao({acao:'cancelar',motivo:m},'Pedido cancelado.');carregar();};
   if(r.proposta)ligarProposta();
@@ -81,7 +81,7 @@ function desenhar(){
  desenharFreelas();desenharConfig();desenharConfirmadores();
 }
 
-function telaSugestao(){return `<div class="malte">🍺<div><b>Sr. Malte:</b> esta é a minha sugestão. Mude o que quiser antes de pedir a disponibilidade.</div></div>`+sugestao.map((d,i)=>`<div class="dia"><h3>${esc(diaBR(d.dia))}</h3><div class="grade mini"><div><label>Entrada</label><input type="time" data-i="${i}" data-k="entrada" value="${d.entrada}"></div><div><label>Saída</label><input type="time" data-i="${i}" data-k="saida" value="${d.saida}"></div><div><label>Intervalo (min)</label><input type="number" min="0" max="120" data-i="${i}" data-k="pausa" value="${d.pausa}"></div><div><label>Freelas</label><input type="number" min="0" max="15" data-i="${i}" data-k="vagas" value="${d.vagas}"></div></div><ul class="motivos">${d.motivos.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')+`<label>Responder até</label><input type="datetime-local" id="ate"><div class="acoes"><button class="prim" id="abrir">Pedir disponibilidade aos engatilhados</button><button id="desistir">Voltar</button></div>`;}
+function telaSugestao(){return `<div class="malte">🍺<div><b>Malta:</b> esta é a minha sugestão. Mude o que quiser antes de pedir a disponibilidade.</div></div>`+sugestao.map((d,i)=>`<div class="dia"><h3>${esc(diaBR(d.dia))}</h3><div class="grade mini"><div><label>Entrada</label><input type="time" data-i="${i}" data-k="entrada" value="${d.entrada}"></div><div><label>Saída</label><input type="time" data-i="${i}" data-k="saida" value="${d.saida}"></div><div><label>Intervalo (min)</label><input type="number" min="0" max="120" data-i="${i}" data-k="pausa" value="${d.pausa}"></div><div><label>Freelas</label><input type="number" min="0" max="15" data-i="${i}" data-k="vagas" value="${d.vagas}"></div></div><ul class="motivos">${d.motivos.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')+`<label>Responder até</label><input type="datetime-local" id="ate"><div class="acoes"><button class="prim" id="abrir">Pedir disponibilidade aos engatilhados</button><button id="desistir">Voltar</button></div>`;}
 function ligarSugestao(){
  let ate=new Date(Date.parse(P.semana+'T12:00:00-03:00')-4*864e5);if(ate<Date.now()+2*3600e3)ate=new Date(Date.now()+24*3600e3);el('ate').value=new Date(ate.getTime()-ate.getTimezoneOffset()*6e4).toISOString().slice(0,16);
  document.querySelectorAll('[data-i]').forEach(x=>x.onchange=()=>{const v=x.dataset.k==='entrada'||x.dataset.k==='saida'?x.value:Number(x.value);sugestao[+x.dataset.i][x.dataset.k]=v;});
@@ -92,7 +92,7 @@ function ligarSugestao(){
 function telaProposta(){
  const r=P.rodada,p=r.proposta;edicao=edicao||p.linhas.map(l=>({...l}));
  const nomes=Object.fromEntries(P.freelas.map(f=>[f.id,f.nome]));
- return `<div class="malte">🍺<div><b>Sr. Malte${p.origem==='gestao'?' (ajustada por você)':''}:</b><ul class="motivos">${(p.motivos||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div></div>`+r.dias.map(d=>{
+ return `<div class="malte">🍺<div><b>Malta${p.origem==='gestao'?' (ajustada por você)':''}:</b><ul class="motivos">${(p.motivos||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div></div>`+r.dias.map(d=>{
   const no=edicao.filter(l=>l.dia===d.dia),podem=r.convites.filter(c=>c.dias?.[d.dia]&&!no.some(l=>l.employee_id===c.employee_id));
   return `<div class="dia"><h3>${esc(diaBR(d.dia))} <small>· ${d.entrada}–${d.saida} · ${no.length} de ${d.vagas}</small></h3>${no.map(l=>`<div class="pessoa"><span>${esc(nomes[l.employee_id]||'?')}</span><button data-tirar="${d.dia}|${l.employee_id}">Tirar</button></div>`).join('')||'<p class="sub">Ninguém ainda.</p>'}<div class="acoes"><select data-por="${d.dia}"><option value="">+ pôr alguém…</option>${podem.map(c=>`<option value="${c.employee_id}">${esc(c.nome)} (disse que pode)</option>`).join('')}${P.freelas.filter(f=>f.ativo&&!no.some(l=>l.employee_id===f.id)&&!podem.some(c=>c.employee_id===f.id)).map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></div></div>`;}).join('')+`<div class="acoes"><button id="salvarAjuste" disabled>Salvar ajuste</button><button class="prim" id="aprovar">Aprovar e gerar as confirmações</button></div>`;
 }
