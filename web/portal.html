@@ -303,7 +303,7 @@ function telaInicio(msg){
         eventos.forEach(tipo=>doc.addEventListener(tipo,atividade,{capture:true,passive:true}));
         frame.__limparAtividade=()=>eventos.forEach(tipo=>doc.removeEventListener(tipo,atividade,true));
       } catch {}
-      if(sessao && ["ponto","checklists","tarefas"].includes(secao))frame.contentWindow.postMessage({tipo:"feitoria-identificar",unidade:TOKEN_UNIDADE,pin},location.origin);
+      if(sessao && ["ponto","checklists","tarefas","operacao"].includes(secao))frame.contentWindow.postMessage({tipo:"feitoria-identificar",unidade:TOKEN_UNIDADE,pin,nascimento,aparelho:aparelho()},location.origin);
     };
     frameAtivo=frame;card.append(frame);
   }
