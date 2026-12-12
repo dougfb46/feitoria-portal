@@ -109,7 +109,7 @@ window.addEventListener("message",async e=>{
   }catch(err){if(sessao===atual && janela===frameAtivo?.contentWindow)janela.postMessage({tipo:"feitoria-cozinha-resposta",id,erro:err.message,status:err.status??0},location.origin);}
 });
 
-function encerrarPortal(){ frameAtivo=null; clearTimeout(tempoSessao); sessao=null; pin=""; nascimento=""; secao="inicio"; telaEntrar(); }
+function encerrarPortal(){ window.MaltaEquipe?.limpar(); frameAtivo=null; clearTimeout(tempoSessao); sessao=null; pin=""; nascimento=""; secao="inicio"; telaEntrar(); }
 function manterSessao(){
   clearTimeout(tempoSessao);
   if(sessao) tempoSessao=setTimeout(encerrarPortal, 5*60*1000);
@@ -198,6 +198,7 @@ function telaInicio(msg){
   const menu = [["inicio","Início"],["documentos","Documentos"],["treinamentos","Aprender"],
     ["tarefas","Tarefas"],["checklists","Minha rotina"],["operacao","Salão e turno"]];
   if(sessao.perfil==="completo")menu.push(["cozinha","Fechamento da cozinha"],["producao","Registrar produção"]);
+  if(sessao.perfil==="completo")menu.push(["malta","Malta"]);
   if(sessao.registra_ponto) menu.splice(3,0,["ponto","Ponto"]);
   app.innerHTML = `
     <div class="carta saudacao">
@@ -234,6 +235,7 @@ function telaInicio(msg){
       ["tarefas","Minhas tarefas","O que fazer hoje, com aviso no celular."],["checklists","Minha rotina","Abertura, fechamento e recebimento."],["operacao","Salão e turno","Mapa de mesas, cervejas e escala."],
       ["documentos","Documentos","Consultar e revisar assinaturas."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."]];
     if(sessao.perfil==="completo")atalhos.push(["cozinha","Fechamento da cozinha","Etiquetas, perdas, sobras e fotos do turno."],["producao","Registrar produção","Lotes preparados, rendimento real e conferência da ficha."]);
+    if(sessao.perfil==="completo"&&window.MaltaEquipe)atalhos.push(["malta","Pergunte ao Malta","Rotina, checklist e regras da casa, sem novo PIN."]);
     card.innerHTML=atalhos.map(([id,titulo,descricao],i)=>`<button data-secao="${id}" class="${i===0?'principal':''}"><strong>${titulo}</strong><small>${descricao}</small></button>`).join("");
     if(TOKEN_UNIDADE){
       const etiquetas=new URL("https://dougfb46.github.io/feitoria-etiquetas/");
@@ -270,6 +272,11 @@ function telaInicio(msg){
     trilha.querySelector("[data-trilha]").onclick=()=>{secao="trilha";telaInicio();};
     app.insertBefore(trilha,guia);
     carregarTrilha(trilha);
+  }
+  if(secao==="malta" && sessao.perfil==="completo" && window.MaltaEquipe){
+    // Conversa com o Malta: usa a mesma identificação desta entrada (sem PIN novo).
+    const atual=sessao;
+    window.MaltaEquipe.montar(document.getElementById("conteudo-portal"),{chamar,ativo:()=>sessao===atual,chave:atual});
   }
   const paginas={tarefas:"tarefas.html",checklists:"checklist.html",operacao:"operacao.html",seguranca:"nr1.html",trilha:"treinamento/feed-equipe.html"};
   if(secao==="ponto" && sessao.registra_ponto) paginas.ponto="ponto.html";
@@ -461,6 +468,6 @@ async function voltar(){
 
 telaEntrar();
 </script>
-<footer class="employee-footer">Feitoria · Portal do colaborador<br><a href="privacidade.html">Privacidade e proteção dos seus dados</a></footer><script src="assets/employee-theme.js"></script></body>
+<footer class="employee-footer">Feitoria · Portal do colaborador<br><a href="privacidade.html">Privacidade e proteção dos seus dados</a></footer><script src="malta-equipe.js"></script><script src="assets/employee-theme.js"></script></body>
 </html>
 
