@@ -32,7 +32,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--line-2);border-bottom:0}
 @media(max-width:760px){h1{font-size:24px}.linha{grid-template-columns:1fr 1fr}}
 </style></head><body><main>
 <div class="topo"><div><h1>Escala da semana</h1><p class="sub" id="unidade">Carregando…</p></div>
- <div class="nav"><button id="ant" aria-label="Semana anterior">←</button><strong id="periodo">—</strong><button id="prox" aria-label="Próxima semana">→</button><button id="hoje">Esta semana</button></div></div>
+ <div class="nav"><button id="ant" aria-label="Semana anterior">←</button><strong id="periodo">—</strong><button id="prox" aria-label="Próxima semana">→</button><button id="hoje">Esta semana</button><a id="malte" class="prim" style="text-decoration:none;border-radius:12px;padding:8px 14px" href="escala-malte.html">Freelas pelo Sr. Malte</a></div></div>
 <div id="msg" aria-live="polite"></div>
 <div id="saida"><p class="vazio">Buscando a escala…</p></div>
 </main>
@@ -286,4 +286,4 @@ new ResizeObserver(() => {
   parent.postMessage({escalaAltura: altura}, location.origin);
 }).observe(conteudoPrincipal);
 carregar();
-</script></body></html>
+<script>{const u=new URLSearchParams(location.search).get("restaurant_id");if(u)document.getElementById("malte").href="escala-malte.html?restaurant_id="+encodeURIComponent(u);}</script></body></html>

@@ -1,0 +1,124 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Escala dos freelas · Sr. Malte · Feitoria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--font:"DM Sans",-apple-system,"Segoe UI",Roboto,sans-serif;--page:#f7f8f5;--card:#fff;--soft:#f4f4f0;--line:#efeee9;--line-2:#e3e2dc;--ink:#1c1e1d;--ink-2:#3a3e3c;--muted:#7a7e7b;--sage:#5f7f69;--sage-soft:#e8eee9;--down:#c4483e;--down-bg:#fbe8e6;--amber:#9a6f17;--amber-bg:#f8efd9}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--font)}main{max-width:900px;margin:auto;padding:18px 14px 50px}
+h1{font-size:25px;margin:0;letter-spacing:-.01em}h2{font-size:18px;margin:0 0 8px}.sub,small{color:var(--muted)}p{margin:6px 0}
+.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.nav{display:flex;gap:6px;align-items:center}
+button,a.bt{font:inherit;border:1px solid var(--line-2);border-radius:12px;padding:9px 14px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button:hover,a.bt:hover{background:var(--soft)}button:disabled{opacity:.5;cursor:default}
+.prim{background:var(--sage)!important;border-color:var(--sage)!important;color:#fff!important}.zap{background:#1f8a4c!important;border-color:#1f8a4c!important;color:#fff!important}
+.card{background:var(--card);border:1px solid var(--line-2);border-radius:20px;padding:18px;margin:14px 0}
+.aviso{background:var(--amber-bg);border-radius:14px;padding:11px 14px;margin:10px 0;color:#5b4512;font-size:14px}
+.erro{background:var(--down-bg);color:#7a2a23;border-radius:14px;padding:11px 14px;margin:10px 0}.ok{background:var(--sage-soft);color:#2f4a37;border-radius:14px;padding:10px 14px;margin:10px 0}
+.malte{display:flex;gap:10px;align-items:flex-start;background:var(--sage-soft);border-radius:16px;padding:12px 14px;margin:10px 0;font-size:14px}.malte b{color:#2f4a37}
+.etapas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.etapa{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--muted)}.etapa.on{background:var(--sage);color:#fff}.etapa.feita{background:var(--sage-soft);color:#2f4a37}
+.rolar{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.dia{border:1px solid var(--line-2);border-radius:16px;padding:12px;margin:10px 0}.dia h3{margin:0 0 4px;font-size:16px}
+.motivos{font-size:13px;color:var(--muted);margin:4px 0 0;padding-left:18px}
+.pessoa{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.pessoa:last-child{border-bottom:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--soft);color:var(--ink-2);white-space:nowrap}.tag.sim{background:var(--sage-soft);color:#2f4a37}.tag.nao{background:var(--down-bg);color:var(--down)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input,select,textarea{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line-2);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:110px}.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.mini input{padding:6px 8px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+details summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;font:13px/1.45 var(--font);background:var(--soft);border-radius:12px;padding:10px;margin:6px 0}
+@media(max-width:600px){.grade{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<div class="topo"><div><h1>Escala dos freelas</h1><p class="sub" id="unidade">Carregando…</p></div>
+<div class="nav"><button id="ant" aria-label="Semana anterior">◀</button><b id="semanaTxt">—</b><button id="prox" aria-label="Próxima semana">▶</button></div></div>
+<div id="msg"></div>
+<section class="card" id="semana"></section>
+<section class="card"><h2>Freelas engatilhados</h2><p class="sub">Quem o Sr. Malte consulta toda semana. O celular fica guardado à parte e só aparece no botão do WhatsApp.</p><div id="freelas"></div></section>
+<section class="card"><details><summary>Mensagem e turnos padrão da casa</summary><div id="config"></div></details></section>
+<section class="card"><details><summary>Quem confirma presença no domingo</summary><div id="confirmadores"></div></details></section>
+</main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
+const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ';
+const sb=createClient(SB,ANON),q=new URLSearchParams(location.search),unit=q.get('restaurant_id');
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const diaBR=d=>{const x=new Date(d+'T12:00:00Z');return `${DIAS[x.getUTCDay()]} ${d.slice(8,10)}/${d.slice(5,7)}`;};
+const soma=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+let semana=q.get('semana')||null,P=null,sugestao=null,edicao=null;
+async function call(body){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/escala-malte',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({restaurant_id:unit,semana,...body})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||'Não foi possível concluir agora.');return d;}
+const aviso=(t,c='erro')=>{el('msg').innerHTML=t?`<div class="${c}">${esc(t)}</div>`:'';if(t)scrollTo({top:0,behavior:'smooth'});};
+async function acao(body,okMsg){try{const d=await call(body);if(okMsg)aviso(okMsg,'ok');return d;}catch(e){aviso(e.message);throw e;}}
+async function carregar(){try{P=await call({acao:'painel'});semana=P.semana;edicao=null;desenhar();}catch(e){aviso(e.message);el('semana').innerHTML='';}}
+el('ant').onclick=()=>{semana=soma(semana,-7);sugestao=null;carregar();};el('prox').onclick=()=>{semana=soma(semana,7);sugestao=null;carregar();};
+
+function etapas(atual){const ord=['pedir','coletando','proposta','aprovada'],nomes={pedir:'1. Pedir disponibilidade',coletando:'2. Respostas',proposta:'3. Aprovar',aprovada:'4. Confirmações'};const i=ord.indexOf(atual);return '<div class="etapas">'+ord.map((e,j)=>`<span class="etapa ${j===i?'on':j<i?'feita':''}">${nomes[e]}</span>`).join('')+'</div>';}
+function copiar(t,b){navigator.clipboard.writeText(t).then(()=>{b.textContent='Copiado ✓';setTimeout(()=>b.textContent='Copiar',1500);});}
+function listaMensagens(itens,titulo){return `<h3>${titulo}</h3>`+itens.map((c,i)=>`<div class="pessoa"><div><b>${esc(c.nome)}</b>${c.respondeu?' <span class="tag sim">respondeu</span>':''}${c.whatsapp?'':' <small>· sem celular: copie e mande</small>'}</div><div class="acoes" style="margin:0">${c.whatsapp?`<a class="bt zap" target="_blank" rel="noopener" href="${esc(c.whatsapp)}">WhatsApp</a>`:''}<button data-copiar="${i}">Copiar</button></div></div>`).join('');}
+function ligarCopiar(itens){document.querySelectorAll('[data-copiar]').forEach(b=>b.onclick=()=>copiar(itens[+b.dataset.copiar].mensagem,b));}
+
+function desenhar(){
+ el('unidade').textContent=P.unidade;el('semanaTxt').textContent=`${P.semana.slice(8,10)}/${P.semana.slice(5,7)} a ${soma(P.semana,6).slice(8,10)}/${soma(P.semana,6).slice(5,7)}`;
+ const r=P.rodada,S=el('semana');
+ if(!P.config){S.innerHTML='<h2>Antes de começar</h2><div class="aviso">Preencha a mensagem da casa (nome, endereço, orientações e turnos padrão) lá embaixo.</div>';}
+ else if(!r||r.etapa==='cancelada'){
+  S.innerHTML=etapas('pedir')+`<h2>Semana sem pedido de disponibilidade</h2>${r?'<p class="sub">O pedido anterior desta semana foi cancelado.</p>':''}`+(sugestao?telaSugestao():`<div class="malte">🍺<div><b>Sr. Malte:</b> posso sugerir quantos freelas cada dia precisa, olhando o histórico, a previsão do tempo, as vendas recentes, feriados e semana de salário.</div></div><div class="acoes"><button class="prim" id="sugerir">Sugerir os dias</button></div>`);
+  if(el('sugerir'))el('sugerir').onclick=async()=>{const d=await acao({acao:'sugerir_dias'});if(d.aviso)return aviso(d.aviso,'aviso');sugestao=d.dias;desenhar();};
+  if(sugestao)ligarSugestao();
+ } else if(r.etapa==='coletando'||r.etapa==='proposta'){
+  const resp=r.convites.filter(c=>c.respondeu).length;
+  let h=etapas(r.etapa)+`<h2>${r.etapa==='coletando'?'Esperando as respostas':'Pré-escala para aprovar'}</h2><p class="sub">${resp} de ${r.convites.length} responderam · prazo ${new Date(r.responder_ate).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</p>`;
+  h+='<div class="rolar"><table><tr><th>Freela</th>'+r.dias.map(d=>`<th>${esc(diaBR(d.dia))}</th>`).join('')+'</tr>'+r.convites.map(c=>`<tr><td>${esc(c.nome)}${c.observacao?`<br><small>“${esc(c.observacao)}”</small>`:''}</td>`+r.dias.map(d=>`<td>${!c.dias?'<small>—</small>':c.dias[d.dia]?'<span class="tag sim">pode</span>':'<span class="tag nao">não</span>'}</td>`).join('')+'</tr>').join('')+'</table></div>';
+  if(r.proposta)h+=telaProposta();
+  h+=`<div class="acoes"><button class="prim" id="propor">${r.proposta?'Pedir nova sugestão ao Sr. Malte':'Montar a escala (Sr. Malte)'}</button><button id="verConvites">Mandar o pedido de novo</button><button id="cancelar">Cancelar o pedido</button></div><div id="convites"></div>`;
+  S.innerHTML=h;
+  el('propor').onclick=async()=>{const d=await acao({acao:'propor'},'Sr. Malte montou a pré-escala. Confira e aprove.');await carregar();if(d.faltando?.length)aviso('Faltou gente: '+d.faltando.map(f=>`${diaBR(f.dia)} (${f.faltam})`).join(', ')+'. Ajuste à mão ou chame mais freelas.','aviso');};
+  el('verConvites').onclick=async()=>{const d=await acao({acao:'convites'});el('convites').innerHTML=listaMensagens(d.convites,'Pedidos de disponibilidade');ligarCopiar(d.convites);};
+  el('cancelar').onclick=async()=>{const m=prompt('Por que cancelar o pedido desta semana?');if(m===null)return;await acao({acao:'cancelar',motivo:m},'Pedido cancelado.');carregar();};
+  if(r.proposta)ligarProposta();
+ } else if(r.etapa==='aprovada'){
+  S.innerHTML=etapas('aprovada')+'<h2>Escala aprovada</h2><p class="sub">Os turnos já estão na escala do portal. Mande a confirmação para cada freela:</p><div id="conf">Carregando…</div>';
+  acao({acao:'confirmacoes'}).then(d=>{el('conf').innerHTML=listaMensagens(d.confirmacoes,'Confirmações');ligarCopiar(d.confirmacoes);});
+ }
+ desenharFreelas();desenharConfig();desenharConfirmadores();
+}
+
+function telaSugestao(){return `<div class="malte">🍺<div><b>Sr. Malte:</b> esta é a minha sugestão. Mude o que quiser antes de pedir a disponibilidade.</div></div>`+sugestao.map((d,i)=>`<div class="dia"><h3>${esc(diaBR(d.dia))}</h3><div class="grade mini"><div><label>Entrada</label><input type="time" data-i="${i}" data-k="entrada" value="${d.entrada}"></div><div><label>Saída</label><input type="time" data-i="${i}" data-k="saida" value="${d.saida}"></div><div><label>Intervalo (min)</label><input type="number" min="0" max="120" data-i="${i}" data-k="pausa" value="${d.pausa}"></div><div><label>Freelas</label><input type="number" min="0" max="15" data-i="${i}" data-k="vagas" value="${d.vagas}"></div></div><ul class="motivos">${d.motivos.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')+`<label>Responder até</label><input type="datetime-local" id="ate"><div class="acoes"><button class="prim" id="abrir">Pedir disponibilidade aos engatilhados</button><button id="desistir">Voltar</button></div>`;}
+function ligarSugestao(){
+ let ate=new Date(Date.parse(P.semana+'T12:00:00-03:00')-4*864e5);if(ate<Date.now()+2*3600e3)ate=new Date(Date.now()+24*3600e3);el('ate').value=new Date(ate.getTime()-ate.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ document.querySelectorAll('[data-i]').forEach(x=>x.onchange=()=>{const v=x.dataset.k==='entrada'||x.dataset.k==='saida'?x.value:Number(x.value);sugestao[+x.dataset.i][x.dataset.k]=v;});
+ el('desistir').onclick=()=>{sugestao=null;desenhar();};
+ el('abrir').onclick=async()=>{const dias=sugestao.filter(d=>d.vagas>0);if(!dias.length)return aviso('Nenhum dia com freela.');const d=await acao({acao:'abrir_rodada',dias,responder_ate:new Date(el('ate').value).toISOString()},'Pedido aberto. Mande para cada freela:');sugestao=null;await carregar();el('convites').innerHTML=listaMensagens(d.convites,'Pedidos de disponibilidade');ligarCopiar(d.convites);};
+}
+
+function telaProposta(){
+ const r=P.rodada,p=r.proposta;edicao=edicao||p.linhas.map(l=>({...l}));
+ const nomes=Object.fromEntries(P.freelas.map(f=>[f.id,f.nome]));
+ return `<div class="malte">🍺<div><b>Sr. Malte${p.origem==='gestao'?' (ajustada por você)':''}:</b><ul class="motivos">${(p.motivos||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div></div>`+r.dias.map(d=>{
+  const no=edicao.filter(l=>l.dia===d.dia),podem=r.convites.filter(c=>c.dias?.[d.dia]&&!no.some(l=>l.employee_id===c.employee_id));
+  return `<div class="dia"><h3>${esc(diaBR(d.dia))} <small>· ${d.entrada}–${d.saida} · ${no.length} de ${d.vagas}</small></h3>${no.map(l=>`<div class="pessoa"><span>${esc(nomes[l.employee_id]||'?')}</span><button data-tirar="${d.dia}|${l.employee_id}">Tirar</button></div>`).join('')||'<p class="sub">Ninguém ainda.</p>'}<div class="acoes"><select data-por="${d.dia}"><option value="">+ pôr alguém…</option>${podem.map(c=>`<option value="${c.employee_id}">${esc(c.nome)} (disse que pode)</option>`).join('')}${P.freelas.filter(f=>f.ativo&&!no.some(l=>l.employee_id===f.id)&&!podem.some(c=>c.employee_id===f.id)).map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></div></div>`;}).join('')+`<div class="acoes"><button id="salvarAjuste" disabled>Salvar ajuste</button><button class="prim" id="aprovar">Aprovar e gerar as confirmações</button></div>`;
+}
+function ligarProposta(){
+ const r=P.rodada;
+ document.querySelectorAll('[data-tirar]').forEach(b=>b.onclick=()=>{const [dia,id]=b.dataset.tirar.split('|');edicao=edicao.filter(l=>!(l.dia===dia&&l.employee_id===id));marcar();});
+ document.querySelectorAll('[data-por]').forEach(s=>s.onchange=()=>{if(!s.value)return;const d=r.dias.find(x=>x.dia===s.dataset.por);edicao.push({dia:d.dia,employee_id:s.value,entrada:d.entrada,saida:d.saida,pausa:d.pausa});marcar();});
+ function marcar(){const y=scrollY;desenhar();scrollTo(0,y);el('salvarAjuste').disabled=false;el('aprovar').disabled=true;el('aprovar').title='Salve o ajuste antes de aprovar';}
+ el('salvarAjuste').onclick=async()=>{await acao({acao:'ajustar',linhas:edicao},'Ajuste salvo. Agora pode aprovar.');carregar();};
+ el('aprovar').onclick=async()=>{if(!confirm('Aprovar a escala? Os turnos entram na escala do portal e você recebe as mensagens de confirmação.'))return;await acao({acao:'aprovar',proposta_id:r.proposta.id},'Escala aprovada.');carregar();};
+}
+
+function desenharFreelas(){
+ el('freelas').innerHTML=P.freelas.filter(f=>f.ativo).map(f=>`<div class="pessoa"><label class="check" style="margin:0;color:var(--ink)"><input type="checkbox" data-eng="${f.id}" ${f.engatilhado?'checked':''}> ${esc(f.nome)}</label><span>${f.tem_telefone?'<span class="tag sim">celular ✓</span> ':''}<button data-tel="${f.id}">${f.tem_telefone?'Trocar celular':'Pôr celular'}</button></span></div>`).join('')||'<p class="vazio">Nenhum freela cadastrado nesta casa. Cadastre em Equipe e cadastros.</p>';
+ document.querySelectorAll('[data-eng]').forEach(c=>c.onchange=async()=>{try{await acao({acao:'engatilhar',employee_id:c.dataset.eng,engatilhado:c.checked});}catch{c.checked=!c.checked;}});
+ document.querySelectorAll('[data-tel]').forEach(b=>b.onclick=async()=>{const t=prompt('Celular com DDD (ex.: 11 91234-5678):');if(!t)return;await acao({acao:'telefone_salvar',employee_id:b.dataset.tel,telefone:t},'Celular guardado.');carregar();});
+}
+function desenharConfig(){
+ const c=P.config||{nome_mensagem:'',endereco:'',orientacoes:'',turnos_padrao:{}},tp=c.turnos_padrao||{};
+ const nomes={1:'Segunda',2:'Terça',3:'Quarta',4:'Quinta',5:'Sexta',6:'Sábado',7:'Domingo'};
+ el('config').innerHTML=`<label>Nome da casa na mensagem</label><input id="cNome" value="${esc(c.nome_mensagem)}" placeholder="Feitoria da Cerveja – PUB Mogi"><label>Endereço</label><input id="cEnd" value="${esc(c.endereco)}"><label>Orientações importantes</label><textarea id="cOri">${esc(c.orientacoes)}</textarea><h3>Turnos padrão dos freelas</h3><p class="sub">Deixe vagas 0 no dia que não precisa de freela.</p>`+Object.entries(nomes).map(([k,n])=>{const t=tp[k]||{entrada:'18:00',saida:'00:15',pausa:15,vagas:0};return `<div class="dia"><b>${n}</b><div class="grade mini"><div><label>Entrada</label><input type="time" data-tp="${k}" data-k="entrada" value="${t.entrada}"></div><div><label>Saída</label><input type="time" data-tp="${k}" data-k="saida" value="${t.saida}"></div><div><label>Intervalo</label><input type="number" data-tp="${k}" data-k="pausa" value="${t.pausa}"></div><div><label>Vagas</label><input type="number" data-tp="${k}" data-k="vagas" value="${t.vagas}"></div></div></div>`;}).join('')+'<div class="acoes"><button class="prim" id="cSalvar">Salvar</button></div>';
+ el('cSalvar').onclick=async()=>{const tpN={};document.querySelectorAll('[data-tp]').forEach(i=>{(tpN[i.dataset.tp]??={})[i.dataset.k]=i.type==='time'?i.value:Number(i.value);});for(const k of Object.keys(tpN))if(!tpN[k].vagas)delete tpN[k];await acao({acao:'config_salvar',nome_mensagem:el('cNome').value,endereco:el('cEnd').value,orientacoes:el('cOri').value,turnos_padrao:tpN},'Mensagem da casa salva.');carregar();};
+}
+function desenharConfirmadores(){
+ el('confirmadores').innerHTML=`<p class="sub">Quem marcar aqui confirma, com o próprio PIN, quem veio e o horário real. Sai o texto pronto para o grupo.</p>${P.link_presenca?`<p>Link da tela de domingo: <a href="${esc(P.link_presenca)}" target="_blank" rel="noopener">abrir</a></p>`:''}`+P.confirmadores.map(c=>`<label class="check" style="color:var(--ink)"><input type="checkbox" data-conf="${c.id}" ${c.ativo?'checked':''}> ${esc(c.nome)}</label>`).join('');
+ document.querySelectorAll('[data-conf]').forEach(c=>c.onchange=async()=>{try{await acao({acao:'confirmador_salvar',employee_id:c.dataset.conf,ativo:c.checked});}catch{c.checked=!c.checked;}});
+}
+if(!unit)aviso('Abra esta tela pelo portal de gestão (falta a unidade no endereço).');else carregar();
+</script></body></html>
