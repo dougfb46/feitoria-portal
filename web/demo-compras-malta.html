@@ -31,7 +31,7 @@ const chat=(title,x)=>'<div class="chat"><header>WhatsApp · '+title+'<br><small
 const sum=o=>o[0]*q+o[1]*t
 const detail=o=>row(q+' kg de cebola × '+money(o[0]),money(q*o[0]))+row(t+' kg de tomate × '+money(o[1]),money(t*o[1]))+row('Total com entrega',money(sum(o)))
 const terms='Sexta até 10h · frete incluso · pagamento em 14 dias'
-const request=n=>'Olá, '+vendors[n]+'! Aqui é o Malta, do PUB Mogi. Pode passar os preços por kg até quinta às 18h?<p>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg</p>'+terms+'.<p>Use o link individual ou responda aqui com texto, foto ou PDF. É uma consulta de preços.</p>'
+const request=n=>'Olá, '+vendors[n]+'! Aqui é o Malta da Feitoria. Pode passar os preços por kg até quinta às 18h?<p>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg</p>Entrega no PUB Mogi. '+terms+'.<p>Use o link individual ou responda aqui com texto, foto ou PDF. É uma consulta de preços.</p>'
 const field=(id,label,value)=>'<label>'+label+' (R$/kg) <input id="'+id+'" required inputmode="decimal" type="number" min="0.01" max="500" step="0.01" value="'+(value?(value/100).toFixed(2):'')+'"></label>'
 function parseReply(x){
  return ['cebola','tomate'].map(item=>{
