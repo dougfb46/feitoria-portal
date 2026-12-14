@@ -120,7 +120,7 @@ async function chamar(payload){
     payload={...payload,action:payload.action==="detalhar"?"detalhar":`gestao_${payload.action}`,publico:P.get("publico")||"gerente"};
   }
   const r = await fetch(FUNCAO, { method:"POST", headers,
-    body: JSON.stringify({ unit_token: TOKEN, ...payload, ...(TESTE_MALTA?{teste:true}:{}) }) });
+    body: JSON.stringify({ unit_token: TOKEN, ...payload, ...(TESTE_MALTA && payload.action!=="detalhar"?{teste:true}:{}) }) });
   const d = await r.json().catch(() => ({ error:"Resposta inválida do servidor." }));
   if(!r.ok){ const e = new Error(d.error || "Não foi possível completar."); e.dados = d; throw e; }
   return d;
