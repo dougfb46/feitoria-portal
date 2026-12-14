@@ -448,7 +448,7 @@ function telaItens(retomada, nome){
     fechar.disabled = true; fechar.textContent = "Fechando…";
     try {
       const d = await chamar({ action:"concluir", pin, execucao_id: execucao,
-        nota: Number(document.getElementById("nota")?.value) || undefined,
+        nota: document.getElementById("nota")?.value?.trim() ? Number(document.getElementById("nota").value) : undefined,
         justificativa: document.getElementById("justificativa")?.value || undefined,
         observacoes: document.getElementById("observacoes")?.value || undefined });
       execucao = null;
