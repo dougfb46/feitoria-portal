@@ -117,7 +117,7 @@ async function chamar(payload){
     const {data:{session}}=await clienteGestao.auth.getSession();
     if(!session)throw new Error("Entre no portal de gestao antes de abrir esta rotina.");
     headers.Authorization=`Bearer ${session.access_token}`;
-    payload={...payload,action:`gestao_${payload.action}`,publico:P.get("publico")||"gerente"};
+    payload={...payload,action:payload.action==="detalhar"?"detalhar":`gestao_${payload.action}`,publico:P.get("publico")||"gerente"};
   }
   const r = await fetch(FUNCAO, { method:"POST", headers,
     body: JSON.stringify({ unit_token: TOKEN, ...payload, ...(TESTE_MALTA?{teste:true}:{}) }) });
@@ -265,7 +265,7 @@ function desenharItem(item){
       } else if(r.sem_limite_cadastrado){
         feedback.append(el("div", "Este item ainda não tem limite cadastrado. Ficou registrado assim mesmo.", "aviso"));
       } else {
-        feedback.append(el("div", "gravado", "vazio"));
+        feedback.append(el("div", "gravado", "vazio")); mostrarFoto(r);
       }
     } catch(e){ feedback.replaceChildren(el("div", semRede(e) + " Resposta ainda não gravada; tente novamente.", "erro")); }
     finally { gravando = false; controles.forEach(c => c.disabled = false); }
@@ -380,7 +380,43 @@ function desenharItem(item){
     caixa.append(el("div", item.evidencia === "foto_obrigatoria" ? "📷 Tire a foto" : "📷 Se tiver problema, tire a foto", "vazio"), foto);
   }
 
-  caixa.append(feedback);
+  const evidencia = el("div");
+  function mostrarFoto(r) {
+    evidencia.replaceChildren();
+    if (!r?.evidencia_path || !MODO_GESTAO) return;
+    const id = execucao;
+    const abrir = el("button", "Ver foto · recibo " + r.id);
+    abrir.type = "button";
+    abrir.onclick = async () => {
+      if (evidencia.querySelector("img")) {
+        evidencia.replaceChildren(abrir);
+        abrir.textContent = "Ver foto · recibo " + r.id;
+        return;
+      }
+      abrir.disabled = true;
+      const falha = () => {
+        evidencia.replaceChildren(abrir, el("div","Foto indisponível. Tente novamente.","erro"));
+        abrir.textContent = "Ver foto · recibo " + r.id;
+      };
+      try {
+        const dados = await chamar({action:"detalhar",id});
+        const foto = dados.respostas.find(x=>x.id===r.id && x.item_id===chave);
+        if (!foto?.foto_url) throw Error();
+        if (evidencia.firstChild !== abrir || execucao!==id) return;
+        const img = el("img");
+        img.alt = item.texto;
+        img.style.maxWidth = "100%";
+        img.onerror = () => { if (img.parentNode===evidencia) falha(); };
+        img.src = foto.foto_url;
+        evidencia.replaceChildren(abrir,img);
+        abrir.textContent = "Ocultar foto · recibo " + r.id;
+      } catch { if(evidencia.firstChild===abrir) falha(); }
+      finally { abrir.disabled = false; }
+    };
+    evidencia.append(abrir);
+  }
+  mostrarFoto(jaTem);
+  caixa.append(feedback,evidencia);
   return caixa;
 }
 
