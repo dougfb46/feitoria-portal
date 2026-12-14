@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Compras com Malta · Feitoria</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#193e32;font:15px/1.5 system-ui}header{background:#153e31;color:white}header div,main{max-width:1080px;margin:auto;padding:18px 24px}header div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b,small{font:bold 12px system-ui;letter-spacing:1.3px}header span{color:#ffdc91}h1{font: bold 34px Georgia;margin:15px 0}h2{font-size:21px;margin:4px 0 16px}nav{margin:16px 0 24px;gap:5px}nav span{flex:1;border-top:4px solid #d6dcd3;padding:10px 2px;color:#637269}nav .on{border-color:#bd7920;color:#704206;font-weight:bold}nav .done{border-color:#347758}article,aside{background:white;border:1px solid #dedfd4;border-radius:18px;padding:24px;min-width:0}section{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}.msg,.warn{padding:16px;border-radius:4px 15px 15px;background:#e7f3ea;margin:14px 0}.warn{background:#fff0d6;color:#77420c}button,input,select{font:inherit;border:1px solid #b8c9be;border-radius:10px;padding:10px;background:white;color:#174535;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #d6ac5a}form>button{background:#17543e;color:white;margin-top:18px;padding:13px 18px}input[type=number]{width:86px}label{display:block;margin:12px 0}input[type=checkbox]{accent-color:#17543e;width:18px;height:18px;vertical-align:middle}.row{padding:13px 0;border-bottom:1px solid #eee}ol{padding-left:20px}li{margin-bottom:12px}aside strong{font: bold 29px Georgia;display:block;margin:10px 0}small{color:#587361}a{color:inherit}p{margin:10px 0}footer{margin:20px 0;color:#56695f} @media(max-width:740px){section{display:block}aside{margin-top:12px}main,header div,article{padding:15px}nav span{flex-basis:30%;font-size:13px}h1{font-size:27px}}
+</style>
+<header><div><b>FEITORIA　 /　 PUB MOGI</b><span>DEMO · Dados fictícios</span><button id="reset">Recomeçar</button></div></header>
+<main><small>GESTÃO　 /　 COMPRAS</small><h1>Compras com Malta</h1><nav></nav><section><article><form></form></article><aside></aside></section><footer>Simulação local · Sem envio pelo WhatsApp ou gravação na Takeat, no estoque ou no financeiro. <a href="assistente-compras.html">Voltar a Compras</a></footer></main>
+<script>
+const $=q=>document.querySelector(q), form=$('form'),money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),steps=['Cotação','Ofertas','Pedido','Recebimento','Nota fiscal','Resumo']
+let i=0,q=15,t=20,p=430,r=0,price=430,supplier='',historyLog=[],partial=false,issue=false
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*580,log=a=>historyLog.push(a)
+function render(){
+$('nav').innerHTML=steps.map((s,j)=>'<span class="'+(j===i?'on':j<i?'done':'')+'">'+(j<i?'✓':j+1)+'　'+s+'</span>').join('')
+let html='',action='',a=q*p+t*580,b=q*450+t*580
+if(i===0){
+html='<h2>Reposição para sexta-feira</h2>'+msg('Separei dois itens de hortifruti para o PUB. Confira as quantidades antes de eu pedir os preços à Serra e à Horta.')+row('Cebola · 5 kg em estoque',num('q',q,1,100)+' kg')+row('Tomate · 8 kg em estoque',num('t',t,1,100)+' kg')+'<p>Entrega na sexta, até 10h. Respostas até quinta, às 18h.</p>'
+action='Pedir cotações pelo Malta'}
+if(i===1){
+html='<h2>Respostas dos fornecedores</h2>'+msg('Os dois responderam. Comparei a cesta completa, já com as condições de entrega.')+row('Serra · mínimo R$ 150',money(a))+'<label>Cebola (R$/kg) <input id="p" type="number" required min="0.01" max="500" step="0.01" value="'+(p/100).toFixed(2)+'"> · Tomate R$ 5,80/kg</label>'+row('Horta · sem mínimo',money(b))+'<p>Cebola R$ 4,50/kg · Tomate R$ 5,80/kg</p><div id="tip"></div><label>Fornecedor escolhido <select id="pick"><option>Serra</option><option>Horta</option></select></label>'
+action='Preparar pedido'}
+if(i===2){
+html='<h2>Pedido 014 · '+supplier+'</h2>'+row(q+' kg de cebola × '+money(price),money(q*price))+row(t+' kg de tomate × R$ 5,80',money(t*580))+row('Frete incluso · pagamento em 14 dias',money(total()))+msg('Posso confirmar a entrega de sexta no PUB? O envio será simulado.')+check('Aprovo este pedido como responsável pelo PUB')
+action='Simular envio do pedido'}
+if(i===3){
+html='<h2>K02 · Conferência '+(partial?'complementar':'da entrega')+'</h2>'+msg('Pedido 014 confirmado pela '+supplier+'. Registre apenas o que foi aceito nesta entrega.')+row('Cebola · faltam '+(q-r)+' kg',num('received',partial?q-r:Math.max(1,q-3),1,q-r)+' kg')+row('Tomate · '+(partial?'já conferido':'entrega integral'),t+' kg')+check('Conferi peso, qualidade e condições da entrega')+'<p>Se faltar cebola, o saldo ficará pendente e o Malta simulará a solicitação do complemento.</p>'
+action='Registrar conferência'}
+if(i===4){
+html='<h2>NF-e 804 · '+supplier+'</h2><p>Destinatário conferido · PUB Mogi</p>'+row('Cebola · pedido / recebido / nota',q+' / '+r+' / '+q+' kg')+row('Tomate · pedido / recebido / nota',t+' / '+t+' / '+t+' kg')+row('Cebola · preço aprovado / nota',money(price)+' / '+money(price+(issue?20:0)))+row('Valor aceito',money(r*price+t*580))+row('Valor da nota',money(total()+(issue?20*q:0)))
+if(r<q||issue){html+=warn('Lançamento bloqueado. '+(q-r)+' kg pendentes. '+(issue?'Cebola faturada R$ 0,20/kg acima do combinado. ':'')+'Diferença de '+money((q-r)*price+(issue?20*q:0))+'.');action=r<q?'Conferir próxima entrega':'Simular correção pelo fornecedor'}
+else{html+=msg('Pedido, recebimentos e nota conferem. A entrada considera apenas os itens aceitos, uma única vez.')+check('Confirmo o lançamento interno simulado');action='Lançar nota na demo'}}
+if(i===5){html='<h2>✓ Nota lançada na demonstração</h2>'+msg('Concluí o pedido 014. A nota 804 ficou vinculada à compra e às conferências.')+row('Estoque · cebola','5 → '+(5+q)+' kg')+row('Estoque · tomate','8 → '+(8+t)+' kg')+row('A pagar em 14 dias · em aberto',money(total()))+row('Takeat','Sem envio')+'<p>Nenhum pagamento foi realizado.</p>';action='Nova simulação'}
+form.innerHTML=html+'<button>'+action+' →</button>'
+$('aside').innerHTML='<small>RODADA 014　·　PUB</small><strong>'+(i<2?'Hortifruti':money(total()))+'</strong><p>'+(i<2?'2 fornecedores':supplier+' · '+(q+t)+' kg')+'</p><hr><h3>Histórico da rodada</h3><ol>'+historyLog.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(i?'':'Aguardando sua revisão.')
+if(i===1){let refresh=()=>{p=Math.round(Number($('#p').value)*100);a=q*p+t*580;$('#pick').options[0].disabled=a<15000;$('#pick').value=a>=15000&&a<=b?'Serra':'Horta';$('#tip').innerHTML=a<15000?warn('Serra abaixo do mínimo. Faltam '+money(15000-a)+'.'):msg('Sugestão: '+$('#pick').value+'. Diferença de '+money(Math.abs(a-b))+'.');$('.row b').textContent=money(a)};$('#p').oninput=refresh;refresh()}
+}
+form.onsubmit=e=>{e.preventDefault()
+if(i===0){q=+$('#q').value;t=+$('#t').value;log('Malta solicitou preços e recebeu 2 respostas.');i++}
+else if(i===1){supplier=$('#pick').value;price=supplier==='Serra'?p:450;log('Proposta escolhida · '+supplier);i++}
+else if(i===2){log('Pedido aprovado e confirmado.');issue=true;i++}
+else if(i===3){let n=+$('#received').value;r+=n;log('K02 · '+n+' kg de cebola'+(partial?'':' e '+t+' kg de tomate')+'.');partial=true;i++}
+else if(i===4){if(r<q){log('Complemento solicitado · '+(q-r)+' kg.');i=3}else if(issue){issue=false;log('NF-e revisada pelo fornecedor.')}else{log('Entrada e lançamento únicos · NF-e 804.');i++}}
+else return location.reload()
+render();scrollTo(0,0)}
+$('#reset').onclick=()=>location.reload();render()
+</script></html>
