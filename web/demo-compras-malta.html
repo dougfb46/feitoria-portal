@@ -18,6 +18,35 @@ button:disabled{opacity:.55;cursor:default}
 <header><div><b>FEITORIA　 /　 PUB MOGI</b><span>DEMO · Dados fictícios</span><button id="reset">Recomeçar</button></div></header>
 <main><small>GESTÃO　 /　 COMPRAS</small><h1>Compras com Malta</h1><nav></nav><section><article><form></form></article><aside></aside></section><footer>Simulação local · Sem envio pelo WhatsApp ou gravação na Takeat, no estoque ou no financeiro. <a href="assistente-compras.html">Voltar a Compras</a></footer></main>
 <script>
+if(location.hash.startsWith('#convite=')){
+ (async()=>{
+ const raw=location.hash.slice(9)
+ const main=document.querySelector('main')
+ document.querySelector('header button').hidden=true
+ main.innerHTML='<article>Conferindo convite…</article>'
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('')
+ const [dest,code,end]=raw.split('.')
+ if(digest!=='998dc6db0f67363d2c53eccff4b6d3ec30b36aa575b4594d77e7baf6d7be4c1c'||Date.now()>=Number(end)){
+ main.innerHTML='<article>Convite inválido ou encerrado.</article>';return}
+ main.innerHTML=`<small>FORNECEDOR · TESTE 014</small><h1>Cotação da Feitoria</h1><article>
+ <p>Entrega no PUB Mogi · sexta até 10h · frete incluso · 14 dias para pagar</p>
+ <form><label>15 kg de cebola · R$/kg <input required type="number" inputmode="decimal" min="0.01" max="500" step="0.01" id="c"></label>
+ <label>20 kg de tomate · R$/kg <input required type="number" inputmode="decimal" min="0.01" max="500" step="0.01" id="t"></label>
+ <h2 id="total"></h2><p class="warn">Use preços fictícios. O WhatsApp abrirá com a resposta pronta. Toque em Enviar para responder ao Malta. Nenhuma compra real será feita.</p>
+ <button>Responder pelo WhatsApp →</button></form></article>`
+ const form=main.querySelector('form')
+ const cents=id=>Math.round(main.querySelector(id).valueAsNumber*100)
+ const fmt=x=>(x/100).toFixed(2).replace('.',',')
+ form.oninput=()=>{main.querySelector('#total').textContent=form.matches(':valid')?'Total R$ '+fmt(15*cents('#c')+20*cents('#t')):''}
+ form.onsubmit=e=>{
+ e.preventDefault()
+ if(Date.now()>=Number(end)){main.textContent='Convite encerrado.';return}
+ const text='TESTE 014 '+code+' | Cebola R$ '+fmt(cents('#c'))+'/kg | Tomate R$ '+fmt(cents('#t'))+'/kg'
+ location.href='https://wa.me/'+dest+'?text='+encodeURIComponent(text)
+ }
+ })()
+}else{
+
 const $=q=>document.querySelector(q), form=$('form'),money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),steps=['Cotação','Ofertas','Pedido','Recebimento','Nota fiscal','Resumo']
 let i=0,q=15,t=20,tomato=580,r=0,price=430,supplier='',historyLog=[],partial=false,issue=false
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*tomato,log=a=>historyLog.push(a)
@@ -144,4 +173,5 @@ else if(i===4){if(r<q){log('Complemento solicitado · '+(q-r)+' kg.');i=3}else i
 else return location.reload()
 render();scrollTo(0,0)}
 $('#reset').onclick=()=>location.reload();render()
+}
 </script></html>
