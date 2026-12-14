@@ -92,8 +92,10 @@ const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/checklists
 const P = new URLSearchParams(location.search);
 const TOKEN = P.get("u") || "";
 const MODO_GESTAO = P.get("gestao") === "1";
+const TESTE_MALTA = MODO_GESTAO && P.get("teste") === "1";
 let clienteGestao = null;
 const tela = document.getElementById("tela");
+if(TESTE_MALTA){const notice=document.createElement("p");notice.textContent="TESTE TÉCNICO — não comprova abertura, conferência de caixa ou condição real da operação.";notice.style.cssText="padding:14px;margin:0;background:#fff1b8;color:#463400;font-weight:bold";tela.before(notice);}
 const rodape = document.getElementById("rodape");
 
 let pin = "", execucao = null, modelo = null, respostas = new Map();
@@ -118,7 +120,7 @@ async function chamar(payload){
     payload={...payload,action:`gestao_${payload.action}`,publico:P.get("publico")||"gerente"};
   }
   const r = await fetch(FUNCAO, { method:"POST", headers,
-    body: JSON.stringify({ unit_token: TOKEN, ...payload }) });
+    body: JSON.stringify({ unit_token: TOKEN, ...payload, ...(TESTE_MALTA?{teste:true}:{}) }) });
   const d = await r.json().catch(() => ({ error:"Resposta inválida do servidor." }));
   if(!r.ok){ const e = new Error(d.error || "Não foi possível completar."); e.dados = d; throw e; }
   return d;
