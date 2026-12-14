@@ -42,6 +42,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input{fo
  <label for="rMot">Motivo</label><input id="rMot" maxlength="300" required>
  <div class="acoes"><button value="cancel" formnovalidate>Cancelar</button><button type="submit" class="prim" id="rOk">Retirar</button></div></form></dialog>
 <script type="module">
+import {instalarPermissoesMalta} from './malta-permissoes.js';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
 const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ',sb=createClient(SB,ANON),unit=new URLSearchParams(location.search).get('restaurant_id');
 const el=id=>document.getElementById(id);
@@ -49,7 +50,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const quando=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}):'nunca';
 const PAPEL={dono:'Dono',gerente:'Gerente',equipe:'Equipe'};
 async function call(fn,body){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({restaurant_id:unit,...body})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||d.error||'Não foi possível concluir agora.');return d;}
-let D=null,alvo=null;
+let D=null,alvo=null,maltaInstalado=false;
 const msg=(t,ok)=>{el('msg').innerHTML=`<p class="${ok?'ok':'erro'}">${esc(t)}</p>`;};
 async function carregar(){
  try{D=await call('gestao-acessos',{acao:'listar'});}catch(e){el('unidade').textContent='';msg(e.message);return;}
@@ -57,6 +58,7 @@ async function carregar(){
  el('eu').textContent=(D.eu.nome?D.eu.nome+' · ':'')+D.eu.email+' · '+(PAPEL[D.eu.papel]||D.eu.papel);
  el('dono').hidden=!D.pode_gerenciar;
  if(!D.pode_gerenciar)return;
+ if(!maltaInstalado){maltaInstalado=true; await instalarPermissoesMalta({call,host:el('dono')});}
  el('lista').innerHTML=`<table style="min-width:640px"><thead><tr><th>Pessoa</th><th>Papel</th><th>Último acesso</th><th></th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td><b>${esc(p.nome||'—')}</b><br><small>${esc(p.email)}</small></td><td>${p.papeis.map(x=>`<span class="tag">${esc(PAPEL[x.papel]||x.papel)}${x.todas_unidades?' · todas as unidades':''}</span>`).join(' ')}</td><td>${quando(p.ultimo_acesso)}</td><td>${p.sou_eu?'<small>você</small>':p.papeis.some(x=>!x.todas_unidades)?`<button data-r="${esc(p.id)}">Retirar acesso</button>`:''}</td></tr>`).join('')}</tbody></table>`;
  el('lista').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{alvo=D.pessoas.find(p=>p.id===b.dataset.r);el('rQuem').textContent=(alvo.nome||'')+' · '+alvo.email;el('rMot').value='';el('dlg').showModal();});
 }
