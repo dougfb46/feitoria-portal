@@ -404,7 +404,7 @@ function telaItens(retomada, nome){
               el("p", (modelo.quando ? modelo.quando + " · " : "") + nome, "legenda"));
 
   (modelo.corpo.grupos || []).forEach(g => {
-    tela.append(el("h2", null, g.titulo));
+    tela.append(el("h2", g.titulo));
     if(g.dica) tela.append(el("p", g.dica, "vazio"));
     const p = el("div", null, "painel");
     (g.itens || []).forEach(i => p.append(desenharItem(i)));
