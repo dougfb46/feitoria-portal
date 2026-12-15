@@ -51,10 +51,13 @@ function preparar(lista) {
     for (const i of f.itens) {
       const q = escala(i.quantidade, 6)
       if (!q || q > 1000000000000n || !i.descricao?.trim() || !i.unidade?.trim()) throw Error('Revise os itens e as quantidades da lista.')
-      const chave = JSON.stringify([normal(i.descricao), normal(i.unidade)])
-      if (cesta.has(chave)) throw Error('Junte as linhas repetidas de ' + i.descricao + ' antes de simular.')
-      if (produtos.has(chave) && produtos.get(chave).q !== q) throw Error('As quantidades de ' + i.descricao + ' diferem entre fornecedores. Confira a lista antes de comparar.')
-      const item = { chave, nome: i.descricao, un: i.unidade, q, rotulo: i.descricao + ' · ' + quantidade(q) + ' ' + i.unidade }
+      if (i.especificacao != null && (typeof i.especificacao !== 'string' || i.especificacao.length > 240)) throw Error('Use até 240 caracteres no detalhe de ' + i.descricao + '.')
+      const especificacao = i.especificacao?.trim() || ''
+      const nome = i.descricao + (especificacao ? ' · ' + especificacao : '')
+      const chave = JSON.stringify([normal(i.descricao), normal(i.unidade), normal(especificacao)])
+      if (cesta.has(chave)) throw Error('Junte as linhas repetidas de ' + nome + ' antes de simular.')
+      if (produtos.has(chave) && produtos.get(chave).q !== q) throw Error('As quantidades de ' + nome + ' diferem entre fornecedores. Confira a lista antes de comparar.')
+      const item = { chave, catalog_id: i.catalog_id ?? null, descricao: i.descricao, especificacao, nome, un: i.unidade, q, rotulo: nome + ' · ' + quantidade(q) + ' ' + i.unidade }
       cesta.set(chave, item)
       produtos.set(chave, item)
     }
@@ -222,7 +225,7 @@ export function simularRodada(root, rodada, voltar) {
       const falta = [...produtos.values()].find(i => !usados.has(i.chave))
       return falta ? { erro: 'Falta escolher uma proposta para ' + falta.nome + '. Se necessário, volte à rodada para completar as respostas.' } : { escolhidos }
     }
-    tela('Comparar propostas', '<p class="nc-hint">Selecione um fornecedor por cesta de itens iguais. O menor preço aparece em verde. Confira o total com frete e desconto.</p>' +
+    tela('Comparar propostas', '<p class="nc-hint">Cada cesta reúne itens com os mesmos detalhes, unidades e quantidades. Escolha um fornecedor por cesta. O menor preço aparece em verde. Confira o total com frete e desconto.</p>' +
       tabelas + acoes(botao('voltar', 'Ver rodada'), botao('revisar', 'Revisar compra', true)), {
         voltar: inicio,
         revisar() {

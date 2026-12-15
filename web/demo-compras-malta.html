@@ -281,7 +281,7 @@ aside h3{font-size:16px}
  #now form>button:not([type]){margin-right:0}
 }
 @media(max-width:365px){.produce svg{display:none}.progress-title{flex-wrap:wrap;gap:3px}.bar .actions{gap:1px}.vendor .actions button{font-size:12px;padding-inline:5px}.vendor .actions .direct svg{display:none}}
-</style><link rel="stylesheet" href="compras-rodada.css?v=1512c">
+</style><link rel="stylesheet" href="compras-rodada.css?v=1512f">
 <style>
 .nc .nc-link{display:inline-flex;justify-content:center;align-items:center;min-height:44px;color:#08664e;border:1px solid #c7dcd3;background:white;border-radius:10px;text-decoration:none;padding:10px 14px;font-weight:650}
 .nc .nc-link.primary{background:#08664e;color:white;border-color:#08664e}
@@ -322,8 +322,8 @@ if(typeof window!=='undefined'&&window.document&&!location.hash.startsWith('#con
   <h1 style="font-size:clamp(32px,5vw,44px);margin:6px 0">Nova <span>cotação</span></h1></div>
   <div class="nc-card"><h2>Com os cadastros da Feitoria</h2>
   <p style="margin:9px 0 18px">Escolha produtos pelo saldo da Takeat e veja quem já forneceu ou cotou cada item pelas notas e conversas do WhatsApp.</p>
-  <div class="nc-actions"><a class="nc-link primary" href="assistente-compras.html?v=1512c#nova-cotacao">+ Nova cotação</a>
-  <a class="nc-link" href="assistente-compras.html?v=1512c#simular">Simular com meus cadastros</a></div>
+  <div class="nc-actions"><a class="nc-link primary" href="assistente-compras.html?v=1512f#nova-cotacao">+ Nova cotação</a>
+  <a class="nc-link" href="assistente-compras.html?v=1512f#simular">Simular com meus cadastros</a></div>
   <small style="display:block;margin-top:13px">Requer acesso à gestão. A nova cotação só grava rascunhos quando você confirmar. Envios pelo Malta pausados.</small></div>
   <div class="nc-card"><h2>Testar sem entrar</h2><p style="margin:9px 0 15px">Monte sua lista e simule as respostas, a aprovação, o recebimento e a conta a pagar com dados fictícios.</p>
   <button id="teste-livre" type="button">Usar produtos de exemplo →</button><p role="alert" id="erro-teste"></p></div>
@@ -332,7 +332,7 @@ if(typeof window!=='undefined'&&window.document&&!location.hash.startsWith('#con
  iniciar.onclick=async()=>{
   iniciar.disabled=true
   try{
-   const {novaCotacao}=await import('./compras-rodada.js?v=1512c')
+   const {novaCotacao}=await import('./compras-rodada.js?v=1512f')
    const hoje=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
    const produtos=[
     ['Tomate','Hortifruti','kg',3,8],['Cebola','Hortifruti','kg',5,4],['Limão','Hortifruti','kg',0],['Batata','Hortifruti','kg',9],

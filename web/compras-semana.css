@@ -42,7 +42,42 @@
 .su .su-acoes{margin:10px 0}
 .su .su-explica,.su .su-vazio{color:var(--muted-su);font-size:14px;line-height:1.4}
 .su .su-erro{color:#924a16;background:#fff5e3;padding:10px}
+.su .su-item button.su-ver-ficha{display:block;background:transparent;border:0;color:var(--verde-su);padding:7px 0;margin-bottom:-5px;min-height:38px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.su .su-nota{white-space:pre-wrap;overflow-wrap:anywhere}
+.su dialog.su-produto{width:min(94vw,620px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;padding:0;border:1px solid var(--line-su);border-radius:16px;color:#17343d;background:white;box-shadow:0 24px 70px #13283640;text-align:left}
+.su .su-produto::backdrop{background:#10243c80}
+.su .su-produto form{padding:0 20px 12px;line-height:1.4}
+.su .su-produto .su-cab-ficha,.su .su-produto .su-rodape-ficha{display:flex;align-items:center;gap:12px;justify-content:space-between;position:sticky;z-index:1;background:white;padding:14px 0}
+.su .su-produto .su-cab-ficha{top:0;border-bottom:1px solid var(--line-su)}
+.su .su-produto .su-cab-ficha button{flex:none}
+.su .su-produto .su-rodape-ficha{bottom:0;justify-content:flex-end;border-top:1px solid var(--line-su)}
+.su .su-produto :is(input,textarea,button):focus-visible,.su .su-ver-ficha:focus-visible{outline:3px solid #218660;outline-offset:2px}
+.su .su-niveis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.su .su-niveis div{background:#f1f6f7;border-radius:10px;padding:10px}
+.su .su-niveis dt{font-size:13px;color:var(--muted-su)}
+.su .su-niveis dd{margin:4px 0 0;font-size:16px;font-weight:650;line-height:1.25}
+.su .su-produto section,.su .su-produto fieldset{margin:16px 0 0;padding:0;border:none;background:none}
+.su .su-produto h3,.su .su-produto legend{font-size:17px;font-weight:680;padding:0;margin:0 0 5px}
+.su .su-produto label{display:block;margin:10px 0 5px;font-size:14px;font-weight:550}
+.su .su-produto textarea{display:block;width:100%;padding:10px 12px;color:#16343c;background:white;border:1px solid #c8d5dc;border-radius:10px;resize:vertical;font:inherit;font-size:16px}
+.su .su-produto label :is(input,textarea){margin-top:5px}
+.su .su-produto ul{list-style:none;margin:6px 0 0;padding:0}
+.su .su-produto li{font-size:14px;padding:7px 0;border-bottom:1px solid var(--line-su)}
+.su .su-opcoes{max-height:220px;max-height:min(220px,36dvh);overflow:auto;margin-top:6px;border:1px solid var(--line-su);border-radius:10px}
+.su .su-opcoes:empty{display:none}
+.su .su-opcoes label:not([hidden]){display:flex;align-items:center;gap:12px;min-height:48px;margin:0;padding:9px 12px;cursor:pointer}
+.su .su-opcoes label[hidden]{display:none}
+.su .su-opcoes label:has(input:checked){background:var(--fundo-su)}
+.su .su-opcoes label input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--verde-su);margin:0;padding:0}
+.su .su-possivel{color:#835026}
+.su .su-produto [data-falha-ficha]{color:#9e3019;margin:8px 0}
+.su .su-produto [data-falha-ficha]:empty{display:none}
 @media(max-width:720px){
+ .su .su-produto form{padding:0 13px 8px}
+ .su .su-produto .su-cab-ficha{padding:10px 0}
+ .su .su-produto h2{font-size:19px}
+ .su .su-produto .su-rodape-ficha button{width:100%}
+ .su .su-niveis div{padding:8px}
  .su .su-switch button{padding:7px 4px;font-size:13px}
  .su .su-chip{gap:5px}
  .su .su-chip button{font-size:12px;padding:6px 9px}

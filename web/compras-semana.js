@@ -5,7 +5,7 @@ const qtd=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:6})
 const cat=p=>p.categoria?.split(': ').at(-1)||'Sem categoria'
 const dia=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})
 const botao=(k,t,css='',attr='')=>'<button type="button" data-semana="'+esc(k)+'" class="'+css+'" '+attr+'>'+t+'</button>'
-const buscaF=f=>[f.nome,...f.apelidos,f.categoria].join(' ')
+const buscaF=f=>[f.nome,...(f.apelidos??[]),f.categoria].join(' ')
 const plural=(n,s,p)=>n+' '+(n===1?s:p)
 const porNome=(a,b)=>a.nome.localeCompare(b.nome,'pt-BR')
 const fontes=f=>f.origens.map(x=>'<span class="su-tag">'+esc(x==='Portal'?'Cadastro':x)+'</span>').join('')
@@ -32,7 +32,7 @@ export function gruposDeCompra(c,{modo='categoria',filtro='todos',busca='',selec
   if(filtro==='negativo'&&!(Number(p.saldo)<0))continue
   if(filtro==='sugerido'&&!(Number(p.sugerido)>0))continue
   const contatos=[...links.get(p.catalog_id)?.values()??[]]
-  const corresponde=norm([p.nome,p.categoria].join(' ')).includes(achar)
+   const corresponde=norm([p.nome,p.categoria,p.especificacao].join(' ')).includes(achar)
   const matches=corresponde?contatos:contatos.filter(x=>norm(buscaF(x.f)).includes(achar))
   if(!corresponde&&!matches.length)continue
   if(modo==='fornecedor'){
@@ -42,7 +42,125 @@ export function gruposDeCompra(c,{modo='categoria',filtro='todos',busca='',selec
  }
  return {grupos:[...grupos.values()].sort((a,b)=>Number(a.id==='sem'||a.id==='Sem categoria')-Number(b.id==='sem'||b.id==='Sem categoria')||porNome(a,b)),total:ids.size}
 }
-export function montarSemana(root,c,{selecionados,abrir,ativa,estoque}){
+const indicacao='Indicação da Feitoria'
+const referenciaValida=ref=>typeof ref==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ref)
+const telefone=v=>String(v??'').replace(/\D/g,'')
+const exibirTelefone=v=>telefone(v).replace(/^55(\d{2})(\d{4,5})(\d{4})$/,'+55 ($1) $2-$3')
+const observacao=v=>String(v??'').replace(/^(?:\s*\[Compra\s*:[^\]]*\]\s*)+/i,'').trim()
+function exemploFicha(p){
+ const texto=norm(cat(p)+' '+p.nome)
+ if(/carn|frang|suin|bovin|acougue|pernil|mignon|frigorifico/.test(texto))return 'Pernil sem osso, com pele, resfriado, em peça de até 5 kg.'
+ if(/horti|legume|verdura|fruta|batata|tomate/.test(texto))return 'Batata Asterix para fritura, graúda, em sacos de 25 kg.'
+ if(/cerveja|chope|chopp|barril/.test(texto))return 'Pilsen em barril de 50 L. Confirmar a troca do barril vazio.'
+ if(/bebida|refrigerante|agua|suco/.test(texto))return 'Água mineral com gás, garrafa de 300 ml, fardo com 12.'
+ if(/limpeza|descartav|embalagem|papel/.test(texto))return 'Papel interfolhado, folha dupla, pacote com 1.000 folhas.'
+ return 'Tipo, marca se obrigatória, peso por unidade e quantidade por embalagem.'
+}
+function aplicarFicha(c,p,nova){
+ p.especificacao=nova.especificacao
+ p.fornecedor_refs=[...nova.fornecedor_refs]
+ p.ficha_id=nova.ficha_id
+ const refs=new Set(p.fornecedor_refs)
+ for(const f of c.fornecedores){
+  f.vinculos=f.vinculos.filter(v=>v.catalog_id!==p.catalog_id||v.fonte!==indicacao)
+  if(f.cadastro&&refs.has(f.ref))f.vinculos.unshift({catalog_id:p.catalog_id,fonte:indicacao,peso:99,n:1,detalhe:'Vínculo manual',data:''})
+ }
+}
+let numeroFicha=0
+function abrirFicha(root,c,p,salvarFicha,atualizar,devolverFoco){
+ const leitura=c.falhas?.includes('Fichas')||typeof salvarFicha!=='function'
+ const marcados=new Set(p.fornecedor_refs??[])
+ const possiveis=new Map((p.possiveis??[]).map(v=>[v.ref,v.detalhe]))
+ const fornecedores=c.fornecedores.filter(f=>f.cadastro&&referenciaValida(f.ref))
+  .sort((a,b)=>Number(marcados.has(b.ref))-Number(marcados.has(a.ref))||
+   Number(possiveis.has(b.ref))-Number(possiveis.has(a.ref))||porNome(a,b))
+ const ausentes=[...marcados].filter(ref=>!fornecedores.some(f=>f.ref===ref))
+ const historico=c.fornecedores.flatMap(f=>{
+  const fontes=[...new Set(f.vinculos.filter(v=>v.catalog_id===p.catalog_id&&v.fonte!==indicacao).map(v=>v.fonte))]
+  return fontes.length?[{nome:f.nome,fontes}]:[]
+ }).sort(porNome)
+ const exemplos=(p.detalhes_historicos??[]).filter(v=>typeof v==='string'&&v.trim())
+ const d=root.ownerDocument.createElement('dialog')
+ const id='su-ficha-'+(++numeroFicha)
+ d.className='su-produto'
+ d.setAttribute('aria-labelledby',id)
+ const $=s=>d.querySelector(s)
+ const n=(valor,titulo)=>'<div><dt>'+titulo+'</dt><dd>'+(valor==null||valor===''?'Sem dado':qtd(valor)+' '+esc(p.unidade))+'</dd></div>'
+ const detalhe=exemplos.length?'<section><h3>Especificações anteriores</h3><small>Exemplos do histórico. Não alteram o pedido atual.</small><ul>'+exemplos.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></section>':''
+ const usados='<section><h3>Fornecedores do histórico</h3>'+(historico.length?'<ul>'+historico.map(f=>'<li>'+esc(f.nome)+' <small>'+esc(f.fontes.join(' · '))+'</small></li>').join('')+'</ul>':'<small>Sem fornecedor identificado nas compras ou cotações anteriores.</small>')+'</section>'
+ const indicados=leitura?
+  (marcados.size?'<ul>'+fornecedores.filter(f=>marcados.has(f.ref)).map(f=>'<li>'+esc(f.nome)+'</li>').join('')+'</ul>':'<small>Sem indicações cadastradas.</small>'):
+  '<label>Buscar no cadastro<input type="search" data-filtrar placeholder="Nome, apelido ou categoria" autocomplete="off"></label>'+
+  '<small data-contagem role="status"></small><div class="su-opcoes">'+fornecedores.map(f=>
+   '<label><input type="checkbox" value="'+esc(f.ref)+'" data-indicar '+(marcados.has(f.ref)?'checked':'')+'><span>'+esc(f.nome)+'<small>'+esc(f.canal)+'</small>'+
+   (possiveis.has(f.ref)?'<small class="su-possivel">Mesma categoria · venda deste insumo não confirmada'+(possiveis.get(f.ref)?' · '+esc(possiveis.get(f.ref)):'')+'</small>':'')+'</span></label>').join('')+'</div>'
+ d.innerHTML='<form><div class="su-cab-ficha"><div><small>Ficha de compra · '+esc(cat(p))+'</small><h2 id="'+id+'">'+esc(p.nome)+'</h2></div>'+
+  '<button type="button" data-fechar-ficha autofocus>Fechar</button></div>'+
+  '<dl class="su-niveis">'+n(p.saldo,p.fonte_saldo==='local'?'Contagem local':'Saldo')+n(p.minimo_takeat,'Mínimo Takeat')+n(p.ideal_takeat,'Ideal Takeat')+'</dl>'+
+  '<small>Unidade de estoque · '+esc(p.unidade||'não informada')+(p.unidade_compra&&p.unidade_compra!==p.unidade?' · Compra em '+esc(p.unidade_compra):'')+'</small>'+
+  (c.falhas?.includes('Fichas')?'<p class="su-erro">Não foi possível consultar as fichas. Atualize antes de editar.</p>':'')+
+  '<fieldset data-campos><legend>Como comprar</legend>'+
+  (leitura?'<p class="su-nota">'+esc(p.especificacao||'Sem especificação disponível.')+'</p>':
+   '<label>Especificação do insumo<textarea data-especificacao rows="3" maxlength="240" aria-describedby="'+id+'-ajuda">'+esc(p.especificacao)+'</textarea></label>'+
+   '<small id="'+id+'-ajuda">Indique variedade ou corte, marca exigida, peso e embalagem. Até 240 caracteres.</small><small>Exemplo · '+esc(exemploFicha(p))+'</small>')+
+  '<section><h3>Indicações da Feitoria</h3>'+indicados+
+  (ausentes.length?'<small>Há indicações fora do cadastro exibido. Elas serão preservadas.</small>':'')+'</section>'+
+  detalhe+usados+
+  (leitura?'':'<label>Motivo da alteração<input data-motivo required minlength="5" maxlength="500" placeholder="Ex. Ajuste de embalagem solicitado pela cozinha"></label>')+
+  '</fieldset><p data-falha-ficha role="alert" tabindex="-1"></p>'+
+  (leitura?'':'<div class="su-rodape-ficha"><button type="submit" class="primary" data-salvar-ficha>Salvar ficha</button></div>')+'</form>'
+ root.append(d)
+ let enviando=false
+ d.oncancel=e=>{if(enviando)e.preventDefault()}
+ d.onclose=()=>{d.remove();devolverFoco()}
+ $('[data-fechar-ficha]').onclick=()=>d.close()
+ $('form').onsubmit=e=>e.preventDefault()
+ if(!leitura){
+  const busca=$('[data-filtrar]'),opcoes=[...d.querySelectorAll('[data-indicar]')]
+  function filtrar(){
+   const termo=norm(busca.value)
+   let visiveis=0
+   for(const [i,check] of opcoes.entries()){
+    const mostrar=norm(buscaF(fornecedores[i])).includes(termo)
+    check.closest('label').hidden=!mostrar
+    if(mostrar)visiveis++
+   }
+   $('[data-contagem]').textContent=plural(marcados.size,'indicação','indicações')+' · '+plural(visiveis,'resultado','resultados')
+  }
+  busca.oninput=filtrar
+  busca.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+  for(const check of opcoes)check.onchange=()=>{if(check.checked)marcados.add(check.value);else marcados.delete(check.value);filtrar()}
+  filtrar()
+  $('form').onsubmit=async e=>{
+   e.preventDefault()
+   if(enviando)return
+   const especificacao=$('[data-especificacao]').value.trim(),motivo=$('[data-motivo]').value.trim()
+   const erro=$('[data-falha-ficha]'),botao=$('[data-salvar-ficha]')
+   if(especificacao.length>240||motivo.length<5||motivo.length>500){
+    erro.textContent='Use até 240 caracteres na especificação e de 5 a 500 no motivo.'
+    erro.focus();return
+   }
+   enviando=true;erro.textContent=''
+   $('[data-campos]').disabled=botao.disabled=$('[data-fechar-ficha]').disabled=true
+   botao.textContent='Salvando…'
+   try{
+    const nova=await salvarFicha(p,{especificacao,fornecedor_refs:[...marcados],motivo})
+    if(!nova||!Array.isArray(nova.fornecedor_refs)||!nova.ficha_id)throw Error('Não foi possível confirmar a ficha. Recarregue a página.')
+    aplicarFicha(c,p,nova)
+    atualizar()
+    d.close()
+   }catch(err){
+    erro.textContent=err?.message||'Não foi possível salvar a ficha. Confira os dados.'
+    erro.focus()
+   }finally{
+    enviando=false;botao.textContent='Salvar ficha'
+    $('[data-campos]').disabled=botao.disabled=$('[data-fechar-ficha]').disabled=false
+   }
+  }
+ }
+ d.showModal()
+}
+export function montarSemana(root,c,{selecionados,abrir,ativa,estoque,salvarFicha}){
  const produtos=c.produtos.filter(p=>p.tipo==='input'),leituras=produtos.filter(p=>p.fonte_saldo==='takeat'&&p.fetched_at).map(p=>p.fetched_at).sort()
  const zerados=produtos.filter(p=>p.saldo!=null&&Number(p.saldo)===0).length,negativos=produtos.filter(p=>Number(p.saldo)<0).length
  const stamp=leituras.length?'Takeat · '+(leituras[0]===leituras.at(-1)?dia(leituras[0]):dia(leituras[0])+' a '+dia(leituras.at(-1))):'Sem leitura da Takeat para os insumos'
@@ -71,10 +189,11 @@ export function montarSemana(root,c,{selecionados,abrir,ativa,estoque}){
   const fonte=p.fonte_saldo==='local'?'Contagem local':'Saldo'
   const saldo=p.saldo==null?'Sem saldo informado':fonte+' '+qtd(p.saldo)+' '+esc(p.unidade)
   const obs=Number(p.saldo)<0?' · conferir contagem':p.saldo!=null&&!Number(p.saldo)?' · zerado':''
-  const links=ev.length?ev.join(' + '):contatos.length?plural(contatos.length,'fornecedor com histórico','fornecedores com histórico'):'Sem histórico'
+  const links=ev.length?ev.join(' + '):contatos.length?plural(contatos.length,'fornecedor vinculado','fornecedores vinculados'):'Sem histórico'
   const acao=!v?botao('add-'+id,'+ Adicionar','','aria-label="Adicionar '+esc(p.nome)+' à lista"'):
    '<div class="su-q"><label>Quantidade<input data-q="'+esc(id)+'" aria-label="Quantidade de '+esc(p.nome)+'" type="text" inputmode="decimal" maxlength="15" value="'+esc(v.quantidade)+'" placeholder="Qtd."></label><span>'+esc(v.unidade)+'</span>'+botao('rem-'+id,'×','','aria-label="Retirar '+esc(p.nome)+' da lista"')+'</div>'
-  return '<div class="su-item"><div><b>'+esc(p.nome)+'</b><small>'+saldo+obs+(Number(p.pendente)>0?' · pendente '+qtd(p.pendente)+' '+esc(p.unidade):'')+'</small><small>'+esc(links)+'</small></div>'+acao+'</div>'
+  const ficha=p.tipo==='input'?botao('ficha-'+id,'Ficha de compra','su-ver-ficha','aria-haspopup="dialog" aria-label="Ficha de compra de '+esc(p.nome)+'"'):''
+  return '<div class="su-item"><div><b>'+esc(p.nome)+'</b><small>'+saldo+obs+(Number(p.pendente)>0?' · pendente '+qtd(p.pendente)+' '+esc(p.unidade):'')+'</small><small>'+esc(links)+'</small>'+ficha+'</div>'+acao+'</div>'
  }
  function render(){
   const {grupos,total}=gruposDeCompra(c,st)
@@ -104,6 +223,14 @@ export function montarSemana(root,c,{selecionados,abrir,ativa,estoque}){
   const grupo=e.target.closest('[data-grupo]')?.dataset.grupo
   abertos.clear()
   root.querySelectorAll('[data-grupo][open]').forEach(x=>abertos.add(x.dataset.grupo))
+  if(k.startsWith('ficha-')){
+   const p=porId.get(k.slice(6))
+   if(p?.tipo!=='input')return
+   return abrirFicha(root,c,p,ativa===false?null:salvarFicha,render,()=>{
+    const alvo=[...root.querySelectorAll('.su-ver-ficha')].find(x=>x.dataset.semana===k&&x.closest('[data-grupo]')?.dataset.grupo===grupo)
+    ;(alvo??$('[data-busca]'))?.focus({preventScroll:true})
+   })
+  }
   if(k==='mais')limite=Infinity
   if(k==='categoria'||k==='fornecedor'){st.modo=k;limite=6;abertos.clear()}
   if(k.startsWith('f-')){st.filtro=k.slice(2);limite=6;st.busca='';$('[data-busca]').value=''}
@@ -134,8 +261,8 @@ export function montarDiretorio(root,c,{dados,editar,revisar,cotar,abrirCanal}){
  let origem='todos',limite=15
  root.classList.add('su')
  root.innerHTML='<div class="su-head"><h2>Fornecedores</h2><small>'+base.length+' fichas na base</small></div>'+alerta(c)+
-  '<p class="su-explica">Procure por produto, empresa ou vendedor. Confira a identidade de quem apareceu só nas notas ou nas conversas antes de cadastrar.</p>'+
-  '<div class="su-busca"><input type="search" data-nome placeholder="Ex. tomate, cerveja, Berna" aria-label="Buscar fornecedor, vendedor ou produto"><select aria-label="Canal de compra" data-canal><option value="">Todos os canais</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option><option>A confirmar</option></select></div>'+
+  '<p class="su-explica">Procure por produto, empresa, vendedor ou telefone. Confira a identidade de quem apareceu só nas notas ou nas conversas antes de cadastrar.</p>'+
+  '<div class="su-busca"><input type="search" data-nome placeholder="Ex. tomate, cerveja, Berna" aria-label="Buscar fornecedor, vendedor, produto ou telefone"><select aria-label="Canal de compra" data-canal><option value="">Todos os canais</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option><option>A confirmar</option></select></div>'+
   '<div class="su-chip">'+selecoes.map(([k,t,n])=>botao(k,esc(t)+' · '+n)).join('')+'</div><small data-n role="status"></small><div data-lista></div>'
  const $=s=>root.querySelector(s)
  function render(){
@@ -145,8 +272,10 @@ export function montarDiretorio(root,c,{dados,editar,revisar,cotar,abrirCanal}){
   base.forEach((f,i)=>{
    if(canal&&f.canal!==canal)return
    if(origem==='cad'?!f.cadastro:origem==='pend'?f.cadastro:origem!=='todos'&&!f.origens.includes(origem))return
-   const d=registros.get(f.ref)?.dados
-   const match=norm([buscaF(f),d?.contato,d?.whatsapp].join(' ')).includes(busca)
+   const d=f.cadastro?registros.get(f.ref)?.dados:null
+   const numero=/^[+()\s\d.-]+$/.test(busca)?telefone(busca):''
+   const match=norm([buscaF(f),d?.contato].join(' ')).includes(busca)||
+    (numero&&[d?.whatsapp,d?.telefone_comercial].some(t=>telefone(t).includes(numero)))
    const vs=f.vinculos.filter(v=>match||norm(produtos.get(v.catalog_id)).includes(busca))
    if(!match&&!vs.length)return
    lista.push({f,i,vs,d})
@@ -157,6 +286,9 @@ export function montarDiretorio(root,c,{dados,editar,revisar,cotar,abrirCanal}){
    const fontesExtras=f.referencias.length?'<p class="su-explica">WhatsApp · '+esc(f.referencias.join(', '))+' · unidade não confirmada. Use como referência comercial.</p>':''
    return '<details><summary><span><b>'+esc(f.nome)+'</b>'+(f.apelidos.length?'<small>'+esc(f.apelidos.join(' · '))+'</small>':'')+'<small>'+esc(f.canal)+' · '+plural(n,'produto','produtos')+'</small><span class="su-fontes">'+fontes(f)+'</span></span><small>'+(f.cadastro?'Cadastrado':'Revisar')+'</small></summary><div class="su-ficha">'+
     (d?.contato?'<p>'+esc(d.contato)+'</p>':'')+(f.categoria?'<p>'+esc(f.categoria)+'</p>':'')+
+    (d?.whatsapp?'<p><b>WhatsApp</b> · '+esc(exibirTelefone(d.whatsapp))+'</p>':'')+
+    (d?.telefone_comercial?'<p><b>Telefone comercial</b> · '+esc(exibirTelefone(d.telefone_comercial))+'</p>':'')+
+    (observacao(d?.observacao)?'<p class="su-nota">'+esc(observacao(d.observacao))+'</p>':'')+
     (f.notas?'<p>'+plural(f.notas,'nota autorizada','notas autorizadas')+' na unidade</p>':'')+fontesExtras+
     f.alertas.map(a=>'<p>'+esc(a)+'</p>').join('')+
     '<div class="su-acoes">'+(d?(dados.ativa?botao('cotar-'+i,'Cotar com este fornecedor'):'')+(dados.ativa&&dados.dono?botao('editar-'+i,'Editar cadastro'):'')+abrirCanal(d,f.canal):
