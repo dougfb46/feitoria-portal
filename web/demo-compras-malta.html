@@ -74,6 +74,7 @@ function move(next){stage=next;render();scrollTo(0,0)}
 form.onclick=e=>{
  const key=e.target.dataset.do
  if(!key)return
+ if(key==='mista')return rodada(Number($('#pick').value))
  if(key==='inbox')return move('inbox')
  if(key==='open0'||key==='open1'){who=Number(key.at(-1));note='';draft=[];channel='';return move('chat')}
  if(['WhatsApp','Foto','PDF','Link'].includes(key)){channel=key;note='';draft=[];return move('compose')}
@@ -89,7 +90,7 @@ $('nav').innerHTML=steps.map((s,j)=>'<span class="'+(j===i?'on':j<i?'done':'')+'
 let html='',action='',privateView=false
 const name=vendors[who],count=offers.filter(Boolean).length
 if(i===0){
-html='<h2>Reposição para sexta-feira</h2>'+msg('Revise as quantidades. Vou preparar uma mensagem individual para cada fornecedor.')+row('Cebola · 5 kg em estoque',num('q',q,1,100)+' kg')+row('Tomate · 8 kg em estoque',num('t',t,1,100)+' kg')+'<p>Serra e Horta · '+terms+'</p>'
+html='<h2>Reposição para sexta-feira</h2>'+msg('Revise as quantidades. Depois de comparar, você pode incluir bebidas compradas por portal e aprovar item a item. Vou preparar uma mensagem individual para cada fornecedor.')+row('Cebola · 5 kg em estoque',num('q',q,1,100)+' kg')+row('Tomate · 8 kg em estoque',num('t',t,1,100)+' kg')+'<p>Serra e Horta · '+terms+'</p>'
 action='Ver mensagens do Malta'}
 if(i===1){
 if(stage==='preview'){
@@ -125,7 +126,7 @@ action='Confirmar proposta'}
 if(stage==='compare'){
 const valid=[0,1].filter(n=>offers[n]&&sum(offers[n])>=minimum[n]).sort((a,b)=>sum(offers[a])-sum(offers[b]))
 html='<h2>Comparar propostas</h2>'+vendors.map((v,n)=>offers[n]?'<h3>'+v+' · '+offers[n][2]+'</h3>'+detail(offers[n])+(sum(offers[n])<minimum[n]?warn('Abaixo do mínimo de '+money(minimum[n])):''):row(v,'Sem resposta')).join('')+btn('inbox','Voltar às conversas')
-if(valid.length){html+=msg('Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick">'+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';action='Solicitar aprovação'}
+if(valid.length){html+=msg('Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick">'+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
 else html+=warn('Nenhuma proposta atende ao pedido mínimo. Revise a cotação.')}
 }
 if(i===2){
@@ -172,6 +173,155 @@ else if(i===3){let n=+$('#received').value;r+=n;log('K02 · '+n+' kg de cebola'+
 else if(i===4){if(r<q){log('Complemento solicitado · '+(q-r)+' kg.');i=3}else if(issue){issue=false;log('NF-e revisada pelo fornecedor.')}else{log('Entrada e lançamento únicos · NF-e 804.');i++}}
 else return location.reload()
 render();scrollTo(0,0)}
+const antesClique=form.onclick,antesEnvio=form.onsubmit
+// Rodada mista local. As propostas permanecem isoladas da tela de convite.
+function interpretar(comando,itens){
+ const texto=comando.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
+ const decisoes=new Map()
+ for(const parte of texto.split(/\s*(?:;|\n|,?\s+e\s+|,\s*)(?=(?:aprovar|recusar|reprovar)\b)/)){
+  const m=/^(aprovar|recusar|reprovar)\s+(.+)$/.exec(parte.trim())
+  if(!m)throw Error('Use aprovar ou recusar seguido de número, produto ou categoria.')
+  for(const nome of m[2].split(/\s*,\s*|\s+e\s+/)){
+   const alvo=itens.filter(x=>!x.status&&(['todos','todas'].includes(nome)||[String(x.id),x.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),x.grupo].includes(nome)))
+   if(!alvo.length)throw Error('Confira a seleção. Use apenas itens pendentes da lista.')
+   for(const x of alvo){
+    const ok=m[1]==='aprovar'
+    if(decisoes.has(x.id)&&decisoes.get(x.id)!==ok)throw Error('Há duas decisões para o mesmo item. Revise a resposta.')
+    decisoes.set(x.id,ok)
+   }
+  }
+ }
+ return decisoes
+}
+function rodada(n){
+ const itens=['Cebola','Tomate','Água','Guaraná'].map((nome,j)=>({
+  nome,id:j+1,grupo:j<2?'hortifruti':'bebidas',un:j<2?'kg':'pack',
+  qtd:[q,t,3,4][j],preco:j<2?offers[n][j]:0,anterior:[440,570,2150,3650][j],
+  origem:j<2?vendors[n]:'Portal Bebidas',recebido:0,status:'',pedido:''
+ }))
+ const valor=x=>x.preco*x.qtd
+ const soma=lista=>lista.reduce((s,x)=>s+valor(x),0)
+ let fase='carrinho',previa=null,grupo='',logs=[],notas=new Set()
+ const grupos=['hortifruti','bebidas']
+ const lista=g=>itens.filter(x=>x.grupo===g&&x.status==='Aprovado')
+ const caixa=(id,label)=>'<label>'+label+'<input id="'+id+'" required type="number" min="0.01" step="0.01" max="99999"></label>'
+ const campo=(id,label)=>'<label>'+label+'<input id="'+id+'" required pattern="[A-Za-z0-9]{1,25}" maxlength="25"></label>'
+ const resumo=x=>row(x.id+' · '+x.nome+' · '+x.qtd+' '+x.un+' × '+money(x.preco),money(valor(x)))+
+ '<small>'+x.origem+' · anterior '+money(x.anterior)+'/'+x.un+' · '+(x.status||'Pendente')+'</small>'
+ function tela(){
+  const pendentes=itens.filter(x=>!x.status),aprovados=itens.filter(x=>x.status==='Aprovado')
+  const ativos=grupos.filter(g=>lista(g).length)
+  const linhas=lista(grupo)
+  let h='',acao=''
+  const passos=['carrinho','aprovar','pedido','receber','nota','fim']
+  $('nav').innerHTML=['Carrinho','Aprovação','Pedidos','K02','Notas','Resumo'].map((p,j)=>'<span class="'+(j===passos.indexOf(fase)?'on':'')+'">'+p+'</span>').join('')
+  if(fase==='carrinho'){
+   h='<h2>Incluir compra por portal</h2>'+msg('A cotação de '+vendors[n]+' entrou na rodada. No portal de bebidas, confira o destinatário e informe o preço final por pack, já com frete e descontos.')+itens.slice(0,2).map(resumo).join('')+
+   caixa('agua','Água · 3 packs de 12 · R$ por pack')+caixa('guarana','Guaraná · 4 packs de 12 · R$ por pack')+check('Conferi PUB Mogi e condições do carrinho')+btn('voltar','Voltar às propostas')
+   acao='Simular envio para aprovação pelo WhatsApp'
+  }
+  if(fase==='aprovar'){
+   h=chat('Malta → responsável',bubble('Rodada 014 · PUB Mogi · '+money(soma(itens))+' antes das decisões. Histórico ilustrativo.'+itens.map(resumo).join('')))
+   if(!previa){
+    h+='<label>Resposta no WhatsApp<textarea id="resposta" required maxlength="250" rows="2" placeholder="aprovar 1,2 e recusar bebidas"></textarea></label>'+['Aprovar todos','Recusar todos','Aprovar tomate','Reprovar bebidas'].map((x,j)=>btn('atalho'+j,x)).join('')
+    acao='Revisar resposta'
+   }else{
+    h+=msg([...previa].map(([id,ok])=>(ok?'Aprovar ':'Recusar ')+itens[id-1].nome+' · '+money(valor(itens[id-1]))).join('<br>')+'<br>Total aprovado após confirmar · '+money(soma(itens.filter(x=>previa.get(x.id)||x.status==='Aprovado')))) +btn('corrigir','Corrigir resposta')
+    acao='Confirmar decisões'
+   }
+  }
+  if(fase==='pedido'){
+   h='<h2>Conferir pedidos aprovados</h2>'+aprovados.map(resumo).join('')
+   if(lista('hortifruti').length&&soma(lista('hortifruti'))<minimum[n]){
+    h+=warn('A seleção ficou abaixo do mínimo de '+money(minimum[n])+'. Revise as decisões antes de fechar.')
+   }else{
+    for(const g of ativos)h+=campo(g,(g==='bebidas'?'Número do pedido no portal':'Confirmação do fornecedor pelo WhatsApp')+' · '+money(soma(lista(g))))
+    acao='Registrar pedidos simulados'
+   }
+   h+=btn('reabrir','Reabrir para nova aprovação')
+  }
+  if(fase==='receber'){
+   h='<h2>K02 · '+linhas[0].origem+'</h2>'+msg('Pedido '+linhas[0].pedido+'. Informe apenas o que chegou agora. O saldo continua aberto.')
+   for(const x of linhas)if(x.recebido<x.qtd)h+=row(x.nome+' · faltam '+(x.qtd-x.recebido)+' '+x.un,num('r'+x.id,0,0,x.qtd-x.recebido))
+   h+=check('Conferi os itens e as quantidades aceitas')
+   acao='Registrar recebimento'
+  }
+  if(fase==='nota'){
+   h='<h2>Conferir NF-e · '+linhas[0].origem+'</h2>'+msg('Pedido '+linhas[0].pedido+' · '+money(soma(linhas))+'. Uma foto do pedido não substitui a nota. Sem nota, deixe pendente.')+
+   campo('nf','Número da nota')+caixa('valor','Total da nota em R$')+
+   '<label>Destinatário<select id="empresa" required><option value="">Selecionar</option><option>PUB Mogi</option><option>Outra empresa</option></select></label>'+check('Conferi emitente, itens, unidades e quantidades da nota')+btn('adiar','Aguardar nota e seguir')
+   acao='Simular lançamento da nota'
+  }
+  if(fase==='fim'){
+   h='<h2>'+(aprovados.length?(ativos.every(g=>notas.has(g))?'Notas lançadas na simulação':'Ainda há notas pendentes'):'Rodada recusada')+'</h2>'+itens.map(resumo).join('')
+   for(const g of ativos)if(!notas.has(g))h+=btn('retomar'+g,'Conferir nota de '+g)
+   h+='<p>Nenhum pagamento foi efetuado.</p>'
+  }
+  form.innerHTML=h+'<p role="alert" id="falha"></p>'+(acao?'<button>'+acao+'</button>':'')
+  $('aside').innerHTML='<small>SIMULAÇÃO · PUB MOGI</small><strong>'+money(soma(aprovados))+'</strong><p>Aprovado · '+pendentes.length+' sem decisão</p>'+logs.map(x=>'<p>'+escapeText(x)+'</p>').join('')
+  scrollTo(0,0)
+ }
+ function proximo(){
+  const x=itens.find(x=>x.status==='Aprovado'&&x.recebido<x.qtd)
+  if(x){grupo=x.grupo;fase='receber'}else fase='fim'
+ }
+ form.onclick=e=>{
+  const k=e.target.dataset.do
+  if(!k)return
+  if(k==='voltar'){form.onclick=antesClique;form.onsubmit=antesEnvio;return move('compare')}
+  if(k.startsWith('atalho')){$('#resposta').value=e.target.textContent;return}
+  if(k==='corrigir')previa=null
+  if(k==='reabrir'){itens.forEach(x=>x.status='');logs.push('Decisões anteriores substituídas.');fase='aprovar'}
+  if(k==='adiar'){logs.push('Nota pendente · '+grupo);proximo()}
+  if(k.startsWith('retomar')){grupo=k.slice(7);fase='nota'}
+  tela()
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const linhas=lista(grupo)
+  try{
+   if(fase==='carrinho'){
+    itens[2].preco=Math.round(+$('#agua').value*100)
+    itens[3].preco=Math.round(+$('#guarana').value*100)
+    fase='aprovar'
+   }else if(fase==='aprovar'){
+    if(!previa)previa=interpretar($('#resposta').value,itens)
+    else{
+     for(const [id,ok] of previa){
+      const x=itens[id-1]
+      x.status=ok?'Aprovado':'Recusado'
+      logs.push(x.nome+' · '+x.status+' · '+money(valor(x)))
+     }
+     previa=null
+     if(itens.every(x=>x.status))fase=itens.some(x=>x.status==='Aprovado')?'pedido':'fim'
+    }
+   }else if(fase==='pedido'){
+    for(const g of grupos)if(lista(g).length){
+     if(!$('#'+g))throw Error('Revise o mínimo do fornecedor.')
+     for(const x of lista(g))x.pedido=$('#'+g).value
+     logs.push(g+' · pedido '+$('#'+g).value)
+    }
+    proximo()
+   }else if(fase==='receber'){
+    const entradas=linhas.filter(x=>x.recebido<x.qtd).map(x=>[x,+$('#r'+x.id).value])
+    if(!entradas.some(([,q])=>q>0))throw Error('Informe ao menos uma quantidade recebida.')
+    for(const [x,q] of entradas)if(q){x.recebido+=q;logs.push('K02 · '+x.nome+' +'+q+' '+x.un)}
+    if(linhas.every(x=>x.qtd===x.recebido))fase='nota'
+   }else if(fase==='nota'){
+    if($('#empresa').value!=='PUB Mogi')throw Error('Destinatário divergente. Confira o CNPJ com o fornecedor.')
+    if(Math.round(+$('#valor').value*100)!==soma(linhas))throw Error('Total diferente do pedido. Solicite a conferência da nota.')
+    if(notas.has(grupo))throw Error('Nota já registrada.')
+    notas.add(grupo)
+    logs.push(grupo+' · NF '+$('#nf').value+' · '+money(soma(linhas)))
+    proximo()
+   }
+   tela()
+  }catch(err){$('#falha').textContent=err.message}
+ }
+ tela()
+}
+
+
 $('#reset').onclick=()=>location.reload();render()
 }
 </script></html>
