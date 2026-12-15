@@ -1,22 +1,169 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
 <title>Compras com Malta · Feitoria</title>
-<style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
-*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#193e32;font:15px/1.5 system-ui}header{background:#153e31;color:white}header div,main{max-width:1080px;margin:auto;padding:18px 24px}header div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b,small{font:bold 12px system-ui;letter-spacing:1.3px}header span{color:#ffdc91}h1{font: bold 34px Georgia;margin:15px 0}h2{font-size:21px;margin:4px 0 16px}nav{margin:16px 0 24px;gap:5px}nav span{flex:1;border-top:4px solid #d6dcd3;padding:10px 2px;color:#637269}nav .on{border-color:#bd7920;color:#704206;font-weight:bold}nav .done{border-color:#347758}article,aside{background:white;border:1px solid #dedfd4;border-radius:18px;padding:24px;min-width:0}section{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}.msg,.warn{padding:16px;border-radius:4px 15px 15px;background:#e7f3ea;margin:14px 0}.warn{background:#fff0d6;color:#77420c}button,input,select{font:inherit;border:1px solid #b8c9be;border-radius:10px;padding:10px;background:white;color:#174535;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #d6ac5a}form>button{background:#17543e;color:white;margin-top:18px;padding:13px 18px}input[type=number]{width:86px}label{display:block;margin:12px 0}input[type=checkbox]{accent-color:#17543e;width:18px;height:18px;vertical-align:middle}.row{padding:13px 0;border-bottom:1px solid #eee}ol{padding-left:20px}li{margin-bottom:12px}aside strong{font: bold 29px Georgia;display:block;margin:10px 0}small{color:#587361}a{color:inherit}p{margin:10px 0}footer{margin:20px 0;color:#56695f} @media(max-width:740px){section{display:block}aside{margin-top:12px}main,header div,article{padding:15px}nav span{flex-basis:30%;font-size:13px}h1{font-size:27px}}
-
-.chat{background:#eee9de;border-radius:14px;padding:14px;margin:12px 0}
-.chat header{border-radius:9px;padding:12px;background:#086556}
-.balloon,.reply{background:white;padding:14px;border-radius:2px 15px 15px;margin:12px 8% 12px 0;overflow-wrap:anywhere}
-.reply{background:#d4f7c8;margin:12px 0 12px 8%;border-radius:15px 2px 15px 15px;white-space:pre-line}
-.chat button,.choices button{margin:4px 3px 4px 0}
-textarea{width:100%;font:inherit;border:1px solid #aac6b9;border-radius:12px;padding:12px}
+<style>
+:root{--bg:#f1f5f9;--ink:#12233b;--muted:#52647a;--line:#dce5ed;--green:#08664e;--light:#eaf7f2;--soft:#f7f9fc;--white:#fff;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body>header{background:white;border-bottom:1px solid var(--line)}
+.bar,main{max-width:1160px;margin:auto;padding:0 32px}
+.bar,.brand,.actions,.title,.row,.section-head,.card-top,.progress-title,.meta,.quantity,.timeline li,.dialog-title{display:flex;align-items:center;gap:12px}
+.bar,.title,.row,.section-head,.card-top,.progress-title,.dialog-title{justify-content:space-between}
+.bar{min-height:74px}
+.brand{font-size:21px;line-height:1;font-weight:800;letter-spacing:-.7px}
+.brand svg{width:35px;height:35px}
+.brand span{margin-left:4px;padding-left:16px;border-left:1px solid var(--line);font-size:14px;color:var(--muted);font-weight:550;letter-spacing:0;line-height:24px}
+.actions,.meta{flex-wrap:wrap;gap:8px}
+small,.muted,footer,.timeline,time{color:var(--muted);font-size:13px}
+.badge,.eyebrow,.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.4;font-weight:700;color:var(--green)}
+.badge,.status{padding:5px 10px;border-radius:999px;background:var(--light)}
+.badge{color:#39547a;background:#edf3fc}
+.eyebrow{letter-spacing:1.15px;text-transform:uppercase}
+.status.wait{color:#895011;background:#fff3d8}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.16;font-weight:750;letter-spacing:-1.6px;margin:5px 0}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.65px;margin-bottom:14px}
+h3{font-size:17px;line-height:1.3;letter-spacing:-.3px}
+.title{margin:32px 0 22px}
+.title p{font-size:14px;color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:white;border:1px solid var(--line);border-radius:15px;margin-bottom:20px;padding:6px;gap:4px}
+nav span{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 3px;color:var(--muted);font-size:14px;font-weight:600;border-radius:10px}
+nav b{display:grid;place-items:center;width:24px;height:24px;background:#eef2f7;border-radius:50%;font-size:12px}
+nav .on{background:var(--light);color:var(--green)}
+nav .on b{background:var(--green);color:white}
+nav .done{color:var(--green)}
+nav .done b{color:var(--green);background:var(--light)}
+section{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(288px,1fr);gap:20px;align-items:start}
+article,aside,dialog{background:#fff;border:1px solid var(--line);border-radius:var(--radius);min-width:0;box-shadow:0 2px 4px #0f284405}
+article{padding:28px}
+aside{padding:23px;position:sticky;top:16px}
+aside strong{display:block;font-size:27px;line-height:1.2;letter-spacing:-.7px;margin:9px 0}
+aside .row{font-size:14px;gap:10px;align-items:baseline}
+aside hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+aside .row:last-of-type{border:0}
+aside .row b{font-weight:650;text-align:right}
+aside p,.timeline{overflow-wrap:anywhere}
+aside p{margin-top:6px;color:var(--muted);font-size:14px}
+aside .total{padding:12px 0 0}
+footer{margin:22px 0 34px;display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+a{color:var(--green);text-underline-offset:3px;font-weight:650}
+p{margin:9px 0}
+button,input,select,textarea{max-width:100%;min-width:0;font:inherit;color:var(--ink);background:white;border:1px solid #c6d4df;border-radius:10px;padding:10px 13px}
+button,select,input:not([type=checkbox]){min-height:44px}
+button{cursor:pointer;font-size:14px;font-weight:650;line-height:1.3}
+button:hover{border-color:var(--green);color:var(--green);background:#f6fbfa}
+button.primary,form>button:not([type]),button[data-do=simularLembrete]{background:var(--green);color:white;border-color:var(--green)}
+button.primary:hover,form>button:not([type]):hover,button[data-do=simularLembrete]:hover{background:#04533f}
+:focus-visible{outline:3px solid #2186cb;outline-offset:3px}
 button:disabled{opacity:.55;cursor:default}
-.paper{padding:18px;background:white;color:#282821;border:1px solid #ccc;box-shadow:2px 3px 6px #0002}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.icon-btn svg{width:17px;height:17px;flex-shrink:0}
+form>button{margin:12px 8px 0 0}
+form [tabindex="-1"]:focus{outline:none}
+button[hidden]{display:none!important}
+form>button:not([type]){display:block;margin:22px 0 0 auto;padding:14px 20px;font-size:15px}
+form>button[data-do=simularLembrete]{margin-left:4px}
+select{display:block;margin-top:6px;width:100%}
+input[type=number]{width:110px;text-align:right;font-weight:650}
+input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:var(--green);flex-shrink:0}
+label{display:block;margin:16px 0;font-weight:550}
+label:has(input){display:flex;align-items:center;justify-content:space-between;gap:14px}
+label:has(input[type=checkbox]){justify-content:flex-start;gap:9px;cursor:pointer;padding:10px;background:var(--soft);border-radius:10px}
+textarea{display:block;width:100%;margin-top:7px}
+.row{padding:13px 0;border-bottom:1px solid #e6edf3;flex-wrap:wrap}
+.row span{color:var(--muted)}
+.row b{font-weight:650}
+.row button{margin:4px 0 4px 6px}
+.msg,.warn{padding:15px 17px;border-radius:12px;margin:17px 0}
+.msg{background:var(--light);color:#134f41;font-size:14px}
+.msg b{font-weight:750;color:var(--green)}
+.msg p,.warn p{margin:3px 0 0}
+.warn,#falha:not(:empty){background:#fff4dc;color:#794609}
+#falha:not(:empty){padding:12px;border-radius:10px;margin:12px 0}
+.alert{display:inline-block;margin-top:4px;padding:2px 6px;color:#824811;background:#fff1d1;border-radius:5px;font-size:12px}
+.product{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid var(--line);margin:0}
+.product b,.product small{display:block}
+.product small{font-weight:450;margin-top:4px}
+.product .quantity{gap:8px;color:var(--muted);font-size:14px}
+.product input{font-size:17px;width:96px}
+.section-head{margin:22px 0 0;gap:8px;flex-wrap:wrap}
+.progress-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 22px}
+.progress-title{font-size:13px;font-weight:550}
+.progress-title strong{white-space:nowrap}
+progress{display:block;width:100%;height:8px;border-radius:8px;overflow:hidden;margin-top:10px;border:0;background:#e7edf3;appearance:none;accent-color:var(--green)}
+progress::-webkit-progress-bar{background:#e7edf3}
+progress::-webkit-progress-value{background:var(--green);border-radius:8px}
+progress::-moz-progress-bar{background:var(--green)}
+.vendor{border-top:1px solid var(--line);padding:18px 0}
+.vendor:last-of-type{border-bottom:1px solid var(--line)}
+.vendor p{font-size:14px;color:var(--muted);margin:6px 0 13px}
+.vendor .actions button{margin:0}
+.vendor h3{font-size:18px}
+.timeline{padding:0;margin:14px 0 0;list-style:none}
+.timeline li{align-items:baseline;gap:10px;margin:13px 0}
+.timeline li:before{content:"";display:block;flex:0 0 7px;width:7px;height:7px;background:#299579;border-radius:50%}
+.timeline time{display:block;font-weight:650;font-size:12px;color:var(--green)}
+.link-btn{min-height:40px;border:0;color:var(--green);background:none;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(490px,calc(100% - 24px));padding:24px;color:var(--ink);max-height:82dvh;overflow:auto}
+dialog::backdrop{background:#0a203e55}
+.dialog-title h2{margin:0}
+.quadro{overflow:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px}
+.quadro table{width:100%;border-collapse:collapse;text-align:left}
+.quadro th,.quadro td{padding:13px;vertical-align:top;min-width:112px;border-bottom:1px solid var(--line)}
+.quadro thead th{background:#eef4f9;color:#3d546e}
+.quadro tbody th{background:#f7f9fc;font-weight:550}
+.quadro td strong{font-size:12px;color:var(--green)}
+.quadro tr:last-child>*{border-bottom:0}
+.quadro tbody tr:nth-child(3){background:var(--light)}
+.chat{background:#e9eff3;border-radius:15px;padding:14px;margin:16px 0}
+.chat header{border-radius:10px;color:#fff;padding:12px 15px;background:var(--green);font-weight:650}
+.chat header small{font-size:11px;letter-spacing:.4px}
+.balloon,.reply{background:white;padding:14px;border-radius:3px 15px 15px;margin:12px 8% 12px 0;overflow-wrap:anywhere}
+.reply{background:#d9f7e2;margin:12px 0 12px 8%;border-radius:15px 3px 15px 15px;white-space:pre-line}
+.chat button,.choices button{margin:4px 3px 4px 0}
+.chat a{display:inline-block;padding:9px 0;min-height:42px}
+.paper{padding:18px;background:white;color:#282821;border:1px solid #ccd7dd;box-shadow:2px 3px 6px #0001}
 .photo{background:repeating-linear-gradient(#fff9dc 0 26px,#c6d3ca 27px);font:italic 18px/27px Georgia;transform:rotate(-1deg)}
-.chat a{font-weight:bold;color:#006a60;text-decoration:underline}
+@media(max-width:940px){
+.bar,main{padding-inline:20px}nav span{font-size:13px;gap:5px}
+section{grid-template-columns:minmax(0,1fr) 254px;gap:14px}aside{padding:17px}article{padding:20px}
+}
+@media(max-width:790px){
+section{display:block}aside{margin-top:16px;position:static}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-bottom:15px}nav span{justify-content:flex-start;padding:8px 6px}
+.title{margin:23px 0 15px}
+}
+@media(max-width:560px){
+.bar,main{padding-inline:13px}.bar{min-height:62px}.bar button{font-size:13px;padding:8px;min-height:42px}
+.brand{font-size:19px;gap:7px}.brand svg{width:29px;height:29px}.brand span{display:none}.badge{padding:5px 7px;font-size:11px}.actions{gap:6px}
+.title{position:relative;display:block;margin-top:18px}.title h1{margin:12px 0 6px;letter-spacing:-1.1px}.title p{font-size:13px}
+.title>button{position:absolute;right:0;top:-10px;background:none;border:0;color:var(--green);padding:6px;min-height:40px;font-size:13px}
+nav span{font-size:12px;gap:4px;padding:7px 3px}nav b{width:19px;height:19px;flex-shrink:0}nav{padding:5px}
+article,aside{padding:16px;border-radius:15px}h2{font-size:21px}.row{gap:8px}
+.row:has(input){display:grid;grid-template-columns:minmax(0,1fr) auto}
+.progress-grid{gap:13px}.progress-title{display:block;font-size:12px}.progress-title strong{display:block;font-size:18px;margin-top:3px}
+.vendor .actions button{font-size:13px;padding:10px;flex:1 1 auto}
+.chat{padding:9px}.balloon,.reply{margin-inline:0;padding:12px}
+.chat button{width:100%;margin-right:0}
+input:not([type=checkbox]),select,textarea{font-size:16px}
+input[type=number]{width:92px}
+.quadro{margin-inline:-5px}.quadro td,.quadro th{font-size:13px;padding:9px 5px;min-width:86px}.quadro th:first-child{position:sticky;left:0}.quadro td strong{font-size:11px}
+form>button:not([type]){width:100%;margin-top:16px}
+form>button[data-do=simularLembrete]{margin-left:0}
+}
+@media(max-width:375px){nav span{flex-direction:column;font-size:11.5px}.bar .badge{font-size:10px}.brand{font-size:17px}.brand svg{width:25px}.title .eyebrow{font-size:10px}}
 </style>
-<header><div><b>FEITORIA　 /　 PUB MOGI</b><span>DEMO · Dados fictícios</span><button id="reset">Recomeçar</button></div></header>
-<main><small>GESTÃO　 /　 COMPRAS</small><h1>Compras com Malta</h1><nav></nav><section><article><form></form></article><aside></aside></section><footer>Simulação local · Sem envio pelo WhatsApp ou gravação na Takeat, no estoque ou no financeiro. <a href="assistente-compras.html">Voltar a Compras</a></footer></main>
+<header><div class="bar">
+ <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#08664e"/><path fill="#fff" d="M10 8h18l-3 5H15v4h9l-3 5h-6v6h-5Z"/></svg>Feitoria<span>PUB Mogi</span></div>
+ <div class="actions"><span class="badge">Simulação</span><button type="button" id="reset">Recomeçar</button></div>
+</div></header>
+<main>
+ <div class="title"><div><small class="eyebrow">Malta · PUB Mogi</small><h1>Compras da semana</h1><p id="context">Rodada 014 · Hortifruti · Dados fictícios</p></div>
+ <button type="button" id="history" class="icon-btn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l3 2"/></svg>Histórico</button></div>
+ <nav aria-label="Etapas da rodada"></nav>
+ <section><article><form></form></article><aside aria-label="Resumo da rodada"></aside></section>
+ <footer>Simulação local com dados fictícios. Nenhum envio pelo WhatsApp ou registro na Takeat, no estoque ou no financeiro. <a href="assistente-compras.html">Voltar a Compras</a></footer>
+ <dialog id="history-dialog" aria-labelledby="history-heading"><div class="dialog-title"><h2 id="history-heading">Histórico da rodada</h2><button type="button" id="close-history" autofocus>Fechar</button></div><p class="muted">Rodada 014 · Horário de Brasília</p><div id="log"></div></dialog>
+</main>
 <script>
 if(location.hash.startsWith('#convite=')){
  (async()=>{
@@ -49,7 +196,7 @@ if(location.hash.startsWith('#convite=')){
 
 const $=q=>document.querySelector(q), form=$('form'),money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),steps=['Cotação','Ofertas','Pedido','Recebimento','Nota fiscal','Resumo']
 let i=0,q=15,t=20,tomato=580,r=0,price=430,supplier='',historyLog=[],partial=false,issue=false
-const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*tomato,log=a=>historyLog.push(a)
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" inputmode="numeric" aria-label="'+({q:'Cebola em kg',t:'Tomate em kg',received:'Cebola recebida em kg',r1:'Cebola recebida',r2:'Tomate recebido',r3:'Água recebida',r4:'Guaraná recebido'}[id]||'Quantidade')+'" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*tomato,log=a=>historyLog.push({hora:horario(),texto:a})
 
 let stage='draft',who=0,channel='',draft=[],approved=false,via='WhatsApp',note=''
 const vendors=['Serra','Horta'],offers=[null,null],minimum=[15000,0]
@@ -62,6 +209,47 @@ const detail=o=>row(q+' kg de cebola × '+money(o[0]),money(q*o[0]))+row(t+' kg 
 const terms='Sexta até 10h · frete incluso · pagamento em 14 dias'
 const request=n=>'Olá, '+vendors[n]+'! Aqui é o Malta da Feitoria. Pode passar os preços por kg até quinta às 18h?<p>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg</p>Entrega no PUB Mogi. '+terms+'.<p>Use o link individual ou responda aqui com texto, foto ou PDF. É uma consulta de preços.</p>'
 const field=(id,label,value)=>'<label>'+label+' (R$/kg) <input id="'+id+'" required inputmode="decimal" type="number" min="0.01" max="500" step="0.01" value="'+(value?(value/100).toFixed(2):'')+'"></label>'
+const horario=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())
+const lembrete=['',''],recebida=['',''],ultimoPreco=[440,570]
+let convite='',logsVisiveis=[]
+function trilha(lista,atual){
+ $('nav').innerHTML=lista.map((s,j)=>'<span class="'+(j===atual?'on':j<atual?'done':'')+'"'+(j===atual?' aria-current="step"':'')+'><b>'+(j<atual?'✓':j+1)+'</b>'+s+'</span>').join('')
+}
+function linhaTempo(lista){
+ return lista.length?'<ol class="timeline">'+[...lista].reverse().map(x=>'<li><div><time>'+x.hora+'</time>'+escapeText(x.texto)+'</div></li>').join('')+'</ol>':'<p class="muted">Aguardando a revisão da lista.</p>'
+}
+function abrirHistorico(){
+ if($('#history').hidden)return
+ $('#log').innerHTML=linhaTempo(logsVisiveis)
+ $('#history-dialog').showModal()
+}
+$('#history').onclick=abrirHistorico
+$('#close-history').onclick=()=>$('#history-dialog').close()
+function painel(titulo,sub,corpo='',extras=[]){
+ logsVisiveis=historyLog.concat(extras)
+ $('aside').innerHTML='<small class="eyebrow">Rodada 014 · PUB Mogi</small><strong>'+titulo+'</strong><p>'+sub+'</p>'+corpo+'<hr><h3>Histórico da rodada</h3>'+linhaTempo(logsVisiveis.slice(-3))+(logsVisiveis.length?'<button type="button" class="link-btn" id="full-history">Ver histórico completo</button>':'')
+ if($('#full-history'))$('#full-history').onclick=abrirHistorico
+}
+function produto(nome,estoque,id,valor){
+ return '<label class="product"><span><b>'+nome+'</b><small>'+estoque+' kg em estoque</small></span><span class="quantity">'+num(id,valor,1,100)+' kg</span></label>'
+}
+function andamento(label,n){
+ return '<div><div class="progress-title">'+label+'<strong>'+n+' / 2</strong></div><progress aria-label="'+label+'" max="2" value="'+n+'"></progress></div>'
+}
+function cartaoFornecedor(v,n){
+ const o=offers[n]
+ const status=o?'<span class="status">Respondeu</span>':'<span class="status wait">Aguardando</span>'
+ const detalhe=o?money(sum(o))+' · '+o[2]+' às '+recebida[n]:'2 itens · Convite às '+convite+(lembrete[n]?' · Lembrete às '+lembrete[n]:'')
+ return '<div class="vendor"><div class="card-top"><h3>'+v+'</h3>'+status+'</div><p>'+detalhe+'</p><div class="actions"><button type="button" class="'+(o?'':'primary')+'" data-do="open'+n+'">'+(o?'Revisar '+v:'Responder como '+v)+'</button>'+(o?'':btn('lembrar'+n,'Lembrar '+v))+'</div></div>'
+}
+function referencia(n,j){
+ const d=Math.round(100*(n-ultimoPreco[j])/ultimoPreco[j])
+ return d>=20?'<br><span class="alert">+'+d+'% vs. anterior</span>':''
+}
+function focarEtapa(){
+ const alvo=form.querySelector('h2')||form.querySelector('.chat header')
+ if(alvo){alvo.tabIndex=-1;alvo.focus({preventScroll:true})}
+}
 function parseReply(x){
  return ['cebola','tomate'].map(item=>{
  const lines=x.toLowerCase().split(/[;\n]|,(?!\d)|\s+(?=cebola|tomate)/).map(l=>l.trim()).filter(l=>l.startsWith(item))
@@ -70,13 +258,14 @@ function parseReply(x){
  return m?Math.round(Number(m[1].replace(',','.'))*100):0
  })
 }
-function move(next){stage=next;render();scrollTo(0,0)}
+function move(next){stage=next;render();focarEtapa();scrollTo(0,0)}
 form.onclick=e=>{
  const key=e.target.dataset.do
  if(!key)return
  if(key==='mista')return rodada(Number($('#pick').value))
  if(/^lembrar[01]$/.test(key)){who=Number(key.at(-1));return move('reminder')}
- if(key==='simularLembrete'){log('Lembrete simulado para '+vendors[who]+'.');return move('inbox')}
+ if(key==='simularLembrete'){lembrete[who]=horario();log('Lembrete simulado para '+vendors[who]+'.');return move('inbox')}
+ if(key==='draft'){i=0;return move('draft')}
  if(key==='inbox')return move('inbox')
  if(key==='open0'||key==='open1'){who=Number(key.at(-1));note='';draft=[];channel='';return move('chat')}
  if(['WhatsApp','Foto','PDF','Link'].includes(key)){channel=key;note='';draft=[];return move('compose')}
@@ -86,22 +275,24 @@ form.onclick=e=>{
  if(key==='back'){i=1;return move('compare')}
  if(key==='portal'||key==='whats'){via=key==='portal'?'Portal':'WhatsApp';return render()}
 }
-const partsMin=n=>'<p>Pedido mínimo: '+money(minimum[n])+'</p>'
+const partsMin=n=>'<p>'+(minimum[n]?'Pedido mínimo de '+money(minimum[n]):'Sem pedido mínimo')+'</p>'
 function render(){
-$('nav').innerHTML=steps.map((s,j)=>'<span class="'+(j===i?'on':j<i?'done':'')+'">'+(j<i?'✓':j+1)+'　'+s+'</span>').join('')
+trilha(steps,i)
+$('#context').textContent='Rodada 014 · Hortifruti · Dados fictícios'
 let html='',action='',privateView=false
 const name=vendors[who],count=offers.filter(Boolean).length
 if(i===0){
-html='<h2>Reposição para sexta-feira</h2>'+msg('Revise as quantidades. Depois de comparar, você pode incluir bebidas compradas por portal e aprovar item a item. Vou preparar uma mensagem individual para cada fornecedor.')+row('Cebola · 5 kg em estoque',num('q',q,1,100)+' kg')+row('Tomate · 8 kg em estoque',num('t',t,1,100)+' kg')+'<p>Serra e Horta · '+terms+'</p>'
+html='<h2>Reposição para sexta-feira</h2>'+msg('Confira o que falta para sexta. Vou pedir os preços à Serra e à Horta em conversas separadas.')+'<div class="section-head"><h3>Lista de compras</h3><small>Quantidade a pedir</small></div>'+produto('Cebola',5,'q',q)+produto('Tomate',8,'t',t)+'<p class="muted">Depois de comparar, você também pode incluir bebidas compradas por portal.</p>'
 action='Ver mensagens do Malta'}
 if(i===1){
 if(stage==='preview'){
 html='<h2>Antes de enviar</h2>'+vendors.map((v,n)=>chat('Malta → '+v,out(request(n)+'<u>Responder à cotação 014 · '+v+'</u>'))).join('')+msg('Os links são separados. Depois do envio, abra cada conversa para atuar como fornecedor.')
+html+=btn('draft','Revisar lista')
 action='Simular envio pelo WhatsApp'}
 if(stage==='reminder'){
  html='<h2>Lembrete para '+name+'</h2>'+chat('Malta → '+name,out('Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços até quinta às 18h?<br><br>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg<br><br>Pode responder por aqui ou pelo link da cotação 014.'))+btn('inbox','Voltar')+btn('simularLembrete','Simular lembrete')}
 if(stage==='inbox'){
-html='<h2>'+count+' de 2 respostas confirmadas</h2><p>Quinta até 18h · '+(count?2:0)+' de 2 itens com preço</p><progress aria-label="Fornecedores que responderam" style="width:100%;accent-color:#14614d" max="2" value="'+count+'"></progress>'+msg('Escolha uma conversa para responder como fornecedor. Você pode testar um canal diferente em cada uma.')+vendors.map((v,n)=>row(v+' · '+(offers[n]?'Confirmada por '+offers[n][2]:'Entregue · aguardando preço'),btn('open'+n,offers[n]?'Revisar '+v:'Responder como '+v)+(offers[n]?'':btn('lembrar'+n,'Lembrar '+v)))).join('')
+html='<div class="card-top"><h2 style="margin-bottom:0">Acompanhar cotação</h2><span class="status '+(count===2?'':'wait')+'">'+(count===2?'Concluída':'Em aberto')+'</span></div><p class="muted">Respostas até quinta às 18h</p><div class="progress-grid">'+andamento('Fornecedores',count)+andamento('Itens com preço',[0,1].filter(j=>offers.some(o=>o&&o[j]>0)).length)+'</div>'+msg(count===2?'Recebi as duas propostas. Confira os preços e os pedidos mínimos antes de escolher.':'Acesse uma conversa como fornecedor e informe os valores pelo link, pelo WhatsApp, por foto ou por PDF.')+'<h3>Fornecedores</h3>'+vendors.map(cartaoFornecedor).join('')
 if(count)action='Comparar propostas confirmadas'}
 if(stage==='chat'){
 privateView=true
@@ -130,9 +321,9 @@ action='Confirmar proposta'}
 if(stage==='compare'){
 const valid=[0,1].filter(n=>offers[n]&&sum(offers[n])>=minimum[n]).sort((a,b)=>sum(offers[a])-sum(offers[b]))
 const linha=(label,fn)=>'<tr><th>'+label+'</th>'+offers.map((o,n)=>'<td>'+(o?fn(o,n):'Aguardando')+'</td>').join('')+'</tr>'
-const preco=j=>o=>money(o[j])+(count===2&&o[j]<Math.max(...offers.map(x=>x[j]))?'<br><strong>Menor preço</strong>':'')
-html='<h2>Comparar propostas</h2><p>Preço por kg · '+terms+'</p><div class="quadro"><table><thead><tr><th>Itens</th><th>Serra</th><th>Horta</th></tr></thead><tbody>'+linha('Cebola · '+q+' kg',preco(0))+linha('Tomate · '+t+' kg',preco(1))+linha('Total entregue',o=>'<b>'+money(sum(o))+'</b>')+linha('Mínimo',(o,n)=>minimum[n]?money(minimum[n])+(sum(o)<minimum[n]?'<br>Abaixo do mínimo':''):'Sem mínimo')+linha('Resposta',o=>o[2])+'</tbody></table></div>'+btn('inbox','Voltar às conversas')
-if(valid.length){html+=msg('Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick">'+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
+const preco=j=>o=>money(o[j])+referencia(o[j],j)+(count===2&&o[j]<Math.max(...offers.map(x=>x[j]))?'<br><strong>Menor preço</strong>':'')
+html='<h2>Comparar propostas</h2><p>Preço por kg · '+terms+'</p><div class="quadro"><table><thead><tr><th>Itens</th><th>Serra</th><th>Horta</th></tr></thead><tbody>'+linha('Cebola · '+q+' kg<br><small>Antes '+money(ultimoPreco[0])+'</small>',preco(0))+linha('Tomate · '+t+' kg<br><small>Antes '+money(ultimoPreco[1])+'</small>',preco(1))+linha('Total entregue',o=>'<b>'+money(sum(o))+'</b>')+linha('Mínimo',(o,n)=>minimum[n]?money(minimum[n])+(sum(o)<minimum[n]?'<br>Abaixo do mínimo':''):'Sem mínimo')+linha('Resposta',o=>o[2])+'</tbody></table></div><p class="muted">Histórico ilustrativo por kg. Destacamos altas a partir de 20% sobre o preço anterior.</p>'+btn('inbox','Voltar às conversas')
+if(valid.length){html+=msg(valid.length===2&&sum(offers[valid[1]])===sum(offers[valid[0]])?'As duas propostas têm o mesmo total. Escolha o fornecedor antes de aprovar.':'Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick">'+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
 else html+=warn('Nenhuma proposta atende ao pedido mínimo. Revise a cotação.')}
 }
 if(i===2){
@@ -152,14 +343,22 @@ if(r<q||issue){html+=warn('Lançamento bloqueado. '+(q-r)+' kg pendentes. '+(iss
 else{html+=msg('Pedido, recebimentos e nota conferem. A entrada considera apenas os itens aceitos, uma única vez.')+check('Confirmo o lançamento interno simulado');action='Lançar nota na demo'}}
 if(i===5){html='<h2>✓ Nota lançada na demonstração</h2>'+msg('Concluí o pedido 014. A nota 804 ficou vinculada à compra e às conferências.')+row('Estoque · cebola','5 → '+(5+q)+' kg')+row('Estoque · tomate','8 → '+(8+t)+' kg')+row('A pagar em 14 dias · em aberto',money(total()))+row('Takeat','Sem envio')+'<p>Nenhum pagamento foi realizado.</p>';action='Nova simulação'}
 form.innerHTML=html+(action?'<button>'+action+' →</button>':'')
-$('aside').innerHTML='<small>RODADA 014　·　PUB</small><strong>'+(i<2?'Hortifruti':money(total()))+'</strong><p>'+(i<2?'2 fornecedores':supplier+' · '+(q+t)+' kg')+'</p><hr><h3>Histórico da rodada</h3><ol>'+historyLog.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+(i?'':'Aguardando sua revisão.')
-if(privateView)$('aside').innerHTML='<small>VISÃO DO FORNECEDOR</small><h2>'+name+'</h2><p>Somente a sua cotação aparece aqui. Na demo, o link abre nesta mesma aba e não funciona em outro aparelho.</p>'
+$('#history').hidden=privateView
+if(privateView){
+ logsVisiveis=[]
+ $('#log').textContent=''
+ $('aside').innerHTML='<small class="eyebrow">Visão do fornecedor</small><h2>'+name+'</h2><p>Somente a sua cotação aparece aqui. Na demo, o link abre nesta mesma aba e não funciona em outro aparelho.</p>'
+}else if(i<2){
+ painel('Hortifruti',i===0?'2 itens · 2 fornecedores':stage==='preview'?'2 convites para enviar':count+' de 2 respostas confirmadas',row('Prazo de resposta','Quinta, 18h')+row('Entrega','Sexta até 10h')+row('Frete','Incluso')+row('Pagamento','14 dias'))
+}else{
+ painel(money(total()),supplier+' · '+(q+t)+' kg',row('Pedido','014')+row('Pagamento','14 dias')+(i>=4?row('Nota fiscal','804'):''))
+}
 if($('#invite'))$('#invite').onclick=e=>{e.preventDefault();channel='Link';move('compose')}
 }
 form.onsubmit=e=>{e.preventDefault()
 if(i===0){q=+$('#q').value;t=+$('#t').value;i=1;return move('preview')}
 else if(i===1){
-if(stage==='preview'){log('Malta enviou 2 convites individuais.');return move('inbox')}
+if(stage==='preview'){convite=horario();log('Malta enviou 2 convites individuais.');return move('inbox')}
 if(stage==='inbox')return move('compare')
 if(stage==='compose'&&channel!=='Link'){
 note=channel==='WhatsApp'?$('#text').value:channel+' de exemplo'
@@ -169,8 +368,9 @@ if(stage==='compose'||stage==='review'){
 if(channel==='Link')note='Formulário individual'
 draft=['#onion','#tom'].map(id=>Math.round(Number($(id).value)*100))
 return move('confirm')}
-if(stage==='confirm'){offers[who]=[...draft,channel];log(vendors[who]+' confirmou por '+channel+' · '+money(sum(draft)));return move('inbox')}
+if(stage==='confirm'){recebida[who]=horario();offers[who]=[...draft,channel];log(vendors[who]+' confirmou por '+channel+' · '+money(sum(draft)));return move('inbox')}
 if(stage!=='compare')return
+if(!$('#pick'))return
 const n=Number($('#pick').value)
 supplier=vendors[n];[price,tomato]=offers[n];via=$('#via').value;i++}
 else if(i===2){if(!approved){approved=true;log('Douglas aprovou pelo '+via+' · '+money(total()));return move('approved')}
@@ -178,7 +378,7 @@ log('Pedido enviado e confirmado.');issue=true;i++}
 else if(i===3){let n=+$('#received').value;r+=n;log('K02 · '+n+' kg de cebola'+(partial?'':' e '+t+' kg de tomate')+'.');partial=true;i++}
 else if(i===4){if(r<q){log('Complemento solicitado · '+(q-r)+' kg.');i=3}else if(issue){issue=false;log('NF-e revisada pelo fornecedor.')}else{log('Entrada e lançamento únicos · NF-e 804.');i++}}
 else return location.reload()
-render();scrollTo(0,0)}
+render();focarEtapa();scrollTo(0,0)}
 const antesClique=form.onclick,antesEnvio=form.onsubmit
 // Rodada mista local. As propostas permanecem isoladas da tela de convite.
 function interpretar(comando,itens){
@@ -202,12 +402,13 @@ function interpretar(comando,itens){
 function rodada(n){
  const itens=['Cebola','Tomate','Água','Guaraná'].map((nome,j)=>({
   nome,id:j+1,grupo:j<2?'hortifruti':'bebidas',un:j<2?'kg':'pack',
-  qtd:[q,t,3,4][j],preco:j<2?offers[n][j]:0,anterior:[440,570,2150,3650][j],
+  qtd:[q,t,3,4][j],preco:j<2?offers[n][j]:0,anterior:[...ultimoPreco,2150,3650][j],
   origem:j<2?vendors[n]:'Portal Bebidas',recebido:0,status:'',pedido:''
  }))
  const valor=x=>x.preco*x.qtd
  const soma=lista=>lista.reduce((s,x)=>s+valor(x),0)
  let fase='carrinho',previa=null,grupo='',logs=[],notas=new Set()
+ const registrar=texto=>logs.push({hora:horario(),texto})
  const grupos=['hortifruti','bebidas']
  const lista=g=>itens.filter(x=>x.grupo===g&&x.status==='Aprovado')
  const caixa=(id,label)=>'<label>'+label+'<input id="'+id+'" required type="number" min="0.01" step="0.01" max="99999"></label>'
@@ -220,7 +421,8 @@ function rodada(n){
   const linhas=lista(grupo)
   let h='',acao=''
   const passos=['carrinho','aprovar','pedido','receber','nota','fim']
-  $('nav').innerHTML=['Carrinho','Aprovação','Pedidos','K02','Notas','Resumo'].map((p,j)=>'<span class="'+(j===passos.indexOf(fase)?'on':'')+'">'+p+'</span>').join('')
+  trilha(['Carrinho','Aprovação','Pedidos','K02','Notas','Resumo'],passos.indexOf(fase))
+  $('#context').textContent='Rodada 014 · Hortifruti e bebidas · Dados fictícios'
   if(fase==='carrinho'){
    h='<h2>Incluir compra por portal</h2>'+msg('A cotação de '+vendors[n]+' entrou na rodada. No portal de bebidas, confira o destinatário e informe o preço final por pack, já com frete e descontos.')+itens.slice(0,2).map(resumo).join('')+
    caixa('agua','Água · 3 packs de 12 · R$ por pack')+caixa('guarana','Guaraná · 4 packs de 12 · R$ por pack')+check('Conferi PUB Mogi e condições do carrinho')+btn('voltar','Voltar às propostas')
@@ -264,7 +466,8 @@ function rodada(n){
    h+='<p>Nenhum pagamento foi efetuado.</p>'
   }
   form.innerHTML=h+'<p role="alert" id="falha"></p>'+(acao?'<button>'+acao+'</button>':'')
-  $('aside').innerHTML='<small>SIMULAÇÃO · PUB MOGI</small><strong>'+money(soma(aprovados))+'</strong><p>Aprovado · '+pendentes.length+' sem decisão</p>'+logs.map(x=>'<p>'+escapeText(x)+'</p>').join('')
+  painel(money(soma(aprovados)),'Aprovado · '+pendentes.length+' sem decisão',row('Hortifruti',vendors[n])+row('Bebidas','Portal'),logs)
+  focarEtapa()
   scrollTo(0,0)
  }
  function proximo(){
@@ -277,8 +480,8 @@ function rodada(n){
   if(k==='voltar'){form.onclick=antesClique;form.onsubmit=antesEnvio;return move('compare')}
   if(k.startsWith('atalho')){$('#resposta').value=e.target.textContent;return}
   if(k==='corrigir')previa=null
-  if(k==='reabrir'){itens.forEach(x=>x.status='');logs.push('Decisões anteriores substituídas.');fase='aprovar'}
-  if(k==='adiar'){logs.push('Nota pendente · '+grupo);proximo()}
+  if(k==='reabrir'){itens.forEach(x=>x.status='');registrar('Decisões anteriores substituídas.');fase='aprovar'}
+  if(k==='adiar'){registrar('Nota pendente · '+grupo);proximo()}
   if(k.startsWith('retomar')){grupo=k.slice(7);fase='nota'}
   tela()
  }
@@ -296,7 +499,7 @@ function rodada(n){
      for(const [id,ok] of previa){
       const x=itens[id-1]
       x.status=ok?'Aprovado':'Recusado'
-      logs.push(x.nome+' · '+x.status+' · '+money(valor(x)))
+      registrar(x.nome+' · '+x.status+' · '+money(valor(x)))
      }
      previa=null
      if(itens.every(x=>x.status))fase=itens.some(x=>x.status==='Aprovado')?'pedido':'fim'
@@ -305,20 +508,20 @@ function rodada(n){
     for(const g of grupos)if(lista(g).length){
      if(!$('#'+g))throw Error('Revise o mínimo do fornecedor.')
      for(const x of lista(g))x.pedido=$('#'+g).value
-     logs.push(g+' · pedido '+$('#'+g).value)
+     registrar(g+' · pedido '+$('#'+g).value)
     }
     proximo()
    }else if(fase==='receber'){
     const entradas=linhas.filter(x=>x.recebido<x.qtd).map(x=>[x,+$('#r'+x.id).value])
     if(!entradas.some(([,q])=>q>0))throw Error('Informe ao menos uma quantidade recebida.')
-    for(const [x,q] of entradas)if(q){x.recebido+=q;logs.push('K02 · '+x.nome+' +'+q+' '+x.un)}
+    for(const [x,q] of entradas)if(q){x.recebido+=q;registrar('K02 · '+x.nome+' +'+q+' '+x.un)}
     if(linhas.every(x=>x.qtd===x.recebido))fase='nota'
    }else if(fase==='nota'){
     if($('#empresa').value!=='PUB Mogi')throw Error('Destinatário divergente. Confira o CNPJ com o fornecedor.')
     if(Math.round(+$('#valor').value*100)!==soma(linhas))throw Error('Total diferente do pedido. Solicite a conferência da nota.')
     if(notas.has(grupo))throw Error('Nota já registrada.')
     notas.add(grupo)
-    logs.push(grupo+' · NF '+$('#nf').value+' · '+money(soma(linhas)))
+    registrar(grupo+' · NF '+$('#nf').value+' · '+money(soma(linhas)))
     proximo()
    }
    tela()
