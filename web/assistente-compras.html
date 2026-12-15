@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><link rel="stylesheet" href="compras-rodada.css"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
 :root{--ink:#142b35;--verde:#08664e;--suave:#526471;--borda:#dce5e7;--base:#f3f6f8;--mint:#e0f4ed}
 body{background:var(--base);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 main,.shell{max-width:1040px;padding:0 26px;margin:auto}
@@ -221,12 +221,12 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 <button data-aba="fornecedores"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10h18l-2-6H5zM5 10v10h14V10M10 20v-6h4v6"/></svg>Fornecedores</button>
 <button data-aba="cotacoes"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>Histórico</button>
 <button data-aba="comparar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V9h4v11zM10 20V4h4v16zM16 20V12h4v8z"/></svg>Comparar</button>
-<details id="outros"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.2M12 12h.2M19 12h.2" style="stroke-width:4"/></svg>Mais</summary><div><a id="ver-pedidos" href="compras.html">Pedidos e recebimentos</a><button data-aba="gemini">Análise com Gemini</button><button data-aba="conhecimento">Base de conhecimento</button><a href="demo-compras-malta.html">Demo com Malta</a></div></details>
+<details id="outros"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.2M12 12h.2M19 12h.2" style="stroke-width:4"/></svg>Mais</summary><div><a id="ver-pedidos" href="compras.html">Pedidos e recebimentos</a><button data-aba="gemini">Análise com Gemini</button><button data-aba="conhecimento">Base de conhecimento</button><button id="simular-rodada">Simular cotação</button><a href="demo-compras-malta.html?exemplo=014">Exemplo 014</a></div></details>
 </nav>
 <p id="status" role="status" aria-live="polite"></p><section id="conteudo"></section></main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
 const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ";
-const sb=createClient(SB,ANON),unit=new URLSearchParams(location.search).get('restaurant_id'),el=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=createClient(SB,ANON);let unit=new URLSearchParams(location.search).get('restaurant_id');const el=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let dados=null,aba=location.hash==='#aprendizado'?'conhecimento':'resumo',ocupado=false;const money=n=>n===null?'Aguardando preços':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100),nome=id=>dados.fornecedores.find(f=>f.ref===id)?.dados.nome??'Fornecedor não encontrado';
 const link=(pagina,params={})=>pagina+'?'+new URLSearchParams({restaurant_id:unit,...params});
 async function chamarPortal(funcao,corpo){
@@ -471,7 +471,7 @@ function painelRodadas(){
  const compare=grupos.length?grupos.map(g=>comparativo(g)).join(''):'<p>Aguardando preços, frete e desconto. Propostas vencidas ficam fora do comparativo.</p>'
  const entrega='<div class="actions"><a class="botao" href="'+link('compras.html')+'">Pedidos e recebimentos</a>'+(dados.dono?'<a class="botao" href="'+link('notas.html')+'">Notas e financeiro</a>':'')+'</div>'
  const cab='<div class="topo"><div><p>FEITORIA · MALTA</p><h1>Compras da <span>semana</span></h1></div>'+seletor+'</div>'
- const toolbar='<div class="toolbar">'+nova+'<button id="avisos">'+sino+' Avisos ('+dados.alertas.length+')</button><button id="rotina">'+icone('M4 5h16v16H4zM4 10h16M8 3v4m8-4v4')+' Terça, 9h</button></div>'
+ const toolbar='<div class="toolbar">'+nova+'<button data-simular-rodada>Simular cotação</button><button id="avisos">'+sino+' Avisos ('+dados.alertas.length+')</button><button id="rotina">'+icone('M4 5h16v16H4zM4 10h16M8 3v4m8-4v4')+' Terça, 9h</button></div>'
  const resumo=qs.length?totais.pronta+' de '+qs.length+' '+(qs.length===1?'cotação pronta':'cotações prontas')+(pendentes?' · '+pendentes+(pendentes===1?' pendência':' pendências'):'')+datas:'Nenhum convite nesta rodada'
  return '<div class="semana">'+cab+toolbar+
  etapa(1,'O que comprar',itens.size?itens.size+(itens.size===1?' item na rodada':' itens na rodada'):lista.length?lista.length+' sugestões de reposição':'Preparar a lista',pedido,!!itens.size)+
@@ -585,7 +585,7 @@ function desenhar(){
   window.scrollTo(0,0)
   el('rodada')?.focus({preventScroll:true})
  })
- c.querySelectorAll('[data-nova-cotacao]').forEach(b=>b.onclick=()=>formCotacao());c.querySelectorAll('[data-cotar]').forEach(b=>b.onclick=()=>formCotacao(null,b.dataset.cotar));c.querySelectorAll('[data-fornecedor]').forEach(b=>b.onclick=()=>formFornecedor(dados.fornecedores.find(f=>f.ref===b.dataset.fornecedor)));c.querySelectorAll('[data-cotacao]').forEach(b=>b.onclick=()=>formCotacao(dados.cotacoes.find(q=>q.ref===b.dataset.cotacao),null,null,b.hasAttribute('data-responder')?'respondida':null));c.querySelectorAll('[data-duplicar]').forEach(b=>b.onclick=()=>formCotacao(null,null,dados.cotacoes.find(q=>q.ref===b.dataset.duplicar)));c.querySelectorAll('[data-mensagem]').forEach(b=>b.onclick=()=>mensagem(dados.cotacoes.find(q=>q.ref===b.dataset.mensagem)));
+ c.querySelectorAll('[data-simular-rodada]').forEach(b=>b.onclick=()=>abrirRodada(true));c.querySelectorAll('[data-nova-cotacao]').forEach(b=>b.onclick=()=>abrirRodada(false));c.querySelectorAll('[data-cotar]').forEach(b=>b.onclick=()=>formCotacao(null,b.dataset.cotar));c.querySelectorAll('[data-fornecedor]').forEach(b=>b.onclick=()=>formFornecedor(dados.fornecedores.find(f=>f.ref===b.dataset.fornecedor)));c.querySelectorAll('[data-cotacao]').forEach(b=>b.onclick=()=>formCotacao(dados.cotacoes.find(q=>q.ref===b.dataset.cotacao),null,null,b.hasAttribute('data-responder')?'respondida':null));c.querySelectorAll('[data-duplicar]').forEach(b=>b.onclick=()=>formCotacao(null,null,dados.cotacoes.find(q=>q.ref===b.dataset.duplicar)));c.querySelectorAll('[data-mensagem]').forEach(b=>b.onclick=()=>mensagem(dados.cotacoes.find(q=>q.ref===b.dataset.mensagem)));
  configurarResumo(c);configurarLista(c);if(el('novo-fornecedor'))el('novo-fornecedor').onclick=()=>formFornecedor();if(el('buscar-nf'))el('buscar-nf').onclick=()=>executar(async()=>{aviso('Consultando nomes nas notas recentes…');const r=await call('sugerir_fornecedores'),d=dialogo('Nomes das NFs recentes','<p>Referência do período '+esc(r.inicio)+' a '+esc(r.fim)+'. Confira duplicidades e cadastre o contato comercial.</p>'+r.nomes.map((n,i)=>'<p><button data-nome="'+i+'">'+esc(n)+'</button></p>').join(''));d.querySelectorAll('[data-nome]').forEach(b=>b.onclick=()=>{d.close();formFornecedor(null,r.nomes[Number(b.dataset.nome)]);});aviso('Nomes consultados; nenhum fornecedor foi cadastrado automaticamente.');});
 }
 function dialogo(t,h){const d=document.createElement('dialog');d.innerHTML='<h2>'+esc(t)+'</h2>'+h+'<p class="erro" role="status"></p><button data-fechar>Fechar</button>';document.body.append(d);d.onclose=()=>d.remove();d.querySelector('[data-fechar]').onclick=()=>d.close();d.showModal();return d;}
@@ -634,7 +634,7 @@ function configurarLista(c){
 }
 
 
-function formFornecedor(f=null,nomeNovo='',sugestao=null){
+function formFornecedor(f=null,nomeNovo='',sugestao=null,aoCadastrar=null){
  const v=f?.dados??{},d=dialogo(f?'Editar fornecedor':'Cadastrar fornecedor','<form><label>Canal de compra<select id="canal-compra"><option>A confirmar</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option></select></label><label>Nome comercial<input name="nome" required maxlength="180"></label><label>Categoria<input name="categoria" maxlength="120" placeholder="Hortifruti, carnes, bebidas…"></label><label>Representante / contato comercial<input name="contato" maxlength="120"></label><label>WhatsApp com DDI e DDD<input name="whatsapp" placeholder="55 + DDD + número" maxlength="30"></label><label>E-mail comercial<input name="email" type="email" maxlength="180"></label><label>Site<input name="site" type="url" placeholder="https://" maxlength="300"></label><label>Prazo usual de entrega (dias)<input name="prazo_dias" type="number" min="0" max="90"></label><label>Observações comerciais<textarea name="observacao" maxlength="500"></textarea></label><label><input name="ativo" type="checkbox"> Fornecedor ativo</label><label>Motivo do cadastro ou revisão<textarea name="motivo" required minlength="5" maxlength="500"></textarea></label><button type="submit" class="primary">Salvar fornecedor</button></form>'),form=d.querySelector('form'),ref=f?.ref??crypto.randomUUID(),req=crypto.randomUUID();
  for(const k of ['nome','categoria','contato','whatsapp','email','site','prazo_dias','observacao'])form.elements[k].value=v[k]??(k==='nome'?nomeNovo:k==='prazo_dias'?'':'');form.elements.ativo.checked=v.ativo??true;
  const seletor=d.querySelector('#canal-compra');
@@ -646,10 +646,10 @@ function formFornecedor(f=null,nomeNovo='',sugestao=null){
   form.prepend(aviso);
   for(const k of ['contato','categoria','whatsapp'])if(!v[k]&&sugestao[k])form.elements[k].value=sugestao[k];
  }
- form.onsubmit=e=>{e.preventDefault();executar(async()=>{try{const b=Object.fromEntries(new FormData(form));b.ativo=form.elements.ativo.checked;
+ form.onsubmit=e=>{e.preventDefault();executar(async()=>{try{const b=Object.fromEntries(new FormData(form));b.ativo=form.elements.ativo.checked;if(aoCadastrar&&!b.ativo)throw Error('Ative o fornecedor para incluí-lo na cotação.');
  if(tagCanal.test(b.observacao.trim()))throw Error('Defina o canal no seletor, fora das observações.');
  b.observacao=(seletor.value==='A confirmar'?'':'[Compra: '+seletor.value+'] ')+b.observacao.trim();
- if(b.observacao.length>500)throw Error('Encurte as observações em '+(b.observacao.length-500)+' caracteres para incluir o canal.');await call('salvar',{entidade:'fornecedor',ref,anterior:f?.id??null,requisicao:req,dados:b,motivo:b.motivo});d.close();aba='fornecedores';await carregar();}catch(e){d.querySelector('.erro').textContent=e.message;}});};
+ if(b.observacao.length>500)throw Error('Encurte as observações em '+(b.observacao.length-500)+' caracteres para incluir o canal.');await call('salvar',{entidade:'fornecedor',ref,anterior:f?.id??null,requisicao:req,dados:b,motivo:b.motivo});d.close();if(aoCadastrar){aoCadastrar({ref,nome:b.nome.trim(),categoria:b.categoria,canal:canalCompra(b)});await carregar();return}aba='fornecedores';await carregar();}catch(e){d.querySelector('.erro').textContent=e.message;}});};
 }
 async function atualizarRodada(b){
  rodadaAtual=b.ciclo.trim()
@@ -692,10 +692,57 @@ function mensagem(q){const f=dados.fornecedores.find(f=>f.ref===q.dados.forneced
  }
  if(q.dados.estado==='solicitada')q={...q,mensagem:'Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços destes itens?\n\n'+q.dados.itens.map(i=>'- '+i.descricao+' — '+Number(i.quantidade)+' '+i.unidade).join('\n')+'\n\nPode informar também o frete e a previsão de entrega?'}
  const preparar=dados.ativa&&q.dados.estado==='rascunho'&&f?.ativo&&dados.porRef.has(q.ref)
- const registrar=preparar?'<p>Depois de enviar, confirme o registro na cotação.</p><button type="button" class="primary" data-enviado>Já enviei · revisar registro</button>':''
+ const registrar=preparar?'<p>'+(q.malta?.estado==='pausado'?'Envio automático pelo Malta pausado. ':'')+'Depois de enviar, confirme o registro na cotação.</p><button type="button" class="primary" data-enviado>Já enviei · revisar registro</button>':''
  const d=dialogo('Texto da cotação — confira antes de enviar','<textarea rows="11" readonly></textarea><div class="acoes"><button data-copiar>Copiar texto</button>'+(f?.ativo&&f?.whatsapp?'<a class="botao" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(f.whatsapp)+'?text='+encodeURIComponent(q.mensagem)+'">Abrir WhatsApp com rascunho ↗</a>':'')+(f?.ativo&&f?.email?'<a class="botao" href="mailto:'+encodeURIComponent(f.email)+'?subject='+encodeURIComponent('Cotação — Feitoria da Cerveja')+'&amp;body='+encodeURIComponent(q.mensagem)+'">Preparar e-mail ↗</a>':'')+'</div>'+registrar);d.querySelector('textarea').value=q.mensagem;d.querySelector('[data-copiar]').onclick=async()=>{try{await navigator.clipboard.writeText(q.mensagem);d.querySelector('[data-copiar]').textContent='Texto copiado';}catch{d.querySelector('textarea').select();d.querySelector('.erro').textContent='Selecione e copie o texto acima.';}};
  if(preparar)d.querySelector('[data-enviado]').onclick=()=>{d.close();formCotacao(q,null,null,'solicitada')}
 }
 document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{if(!dados)return;el('outros').open=false;window.scrollTo(0,0);aba=b.dataset.aba;if(aba==='conhecimento')executar(carregarBase);else desenhar();});el('atualizar').onclick=()=>executar(carregar);
-document.addEventListener('click',e=>{if(!el('outros').contains(e.target))el('outros').open=false});if(unit)executar(carregar);else aviso('Abra o assistente pela gestão.',true);
+document.addEventListener('click',e=>{if(!el('outros').contains(e.target))el('outros').open=false});
+let loadingRodada=false
+async function abrirRodada(simular){
+ if(loadingRodada||!dados)return
+ if(!dados.ativa&&!simular){aviso('Unidade inativa. Apenas consulta.',true);return}
+ loadingRodada=true
+ el('outros').open=false
+ aviso('Buscando estoque e fornecedores da unidade…')
+ try{
+  const [{novaCotacao},catalogo]=await Promise.all([import('./compras-rodada.js'),call('catalogo_cotacao')])
+  aviso('')
+  novaCotacao({catalogo,unidade:dados.unidade,hoje:dados.hoje,simular,autenticada:true,existentes:dados.cotacoes,
+   salvar:payload=>call('salvar',payload),
+   cadastrar:!simular&&dados.dono?(nome,pronto)=>formFornecedor(null,nome,null,pronto):undefined,
+   concluir:ciclo=>atualizarRodada({ciclo,estado:'rascunho'})})
+ }catch(e){aviso(e.message,true)}
+ finally{loadingRodada=false}
+}
+async function iniciarCompras(){
+ const modo=location.hash
+ el('simular-rodada').onclick=()=>abrirRodada(true)
+ if(!unit){
+  try{
+   const {unidades}=await call('unidades_cotacao')
+   if(!unidades?.length)throw Error('Sua conta não tem acesso às compras de uma unidade ativa.')
+   if(unidades.length>1){
+    el('intro').textContent='Escolha a unidade'
+    el('conteudo').innerHTML='<h1>Compras de qual unidade?</h1><div class="toolbar">'+unidades.map((u,i)=>'<button class="primary" data-unidade="'+i+'">'+esc(u.name)+'</button>').join('')+'</div>'
+    el('conteudo').querySelectorAll('[data-unidade]').forEach(b=>b.onclick=()=>{
+     unit=unidades[Number(b.dataset.unidade)].id
+     el('conteudo').innerHTML=''
+     iniciarCompras()
+    })
+    return
+   }
+   unit=unidades[0].id
+  }catch(e){
+   el('intro').textContent='Gestão de compras'
+   el('conteudo').innerHTML='<div class="step" style="padding:22px"><h1>Cadastros da Feitoria</h1><p>'+esc(e.message)+'</p><p>Com a sessão aberta, volte aqui para escolher os itens e fornecedores da sua unidade.</p><div class="toolbar"><a class="botao primary" href="gestao.html?area=compras" target="_blank" rel="noopener">Entrar na gestão ↗</a><button id="tentar-acesso">Já entrei</button><a class="botao" href="demo-compras-malta.html?exemplo=livre">Testar com exemplos</a></div></div>'
+   el('tentar-acesso').onclick=iniciarCompras
+   return
+  }
+ }
+ await executar(carregar)
+ if(dados&&(modo==='#simular'||modo==='#nova-cotacao'))await abrirRodada(modo==='#simular')
+}
+if(typeof window!=='undefined'&&window.document)iniciarCompras()
+else if(unit)executar(carregar);else aviso('Abra o assistente pela gestão.',true);
 </script></body></html>
