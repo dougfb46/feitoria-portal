@@ -6,16 +6,111 @@
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
 const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ";
 const sb=createClient(SB,ANON),unit=new URLSearchParams(location.search).get('restaurant_id'),el=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let dados=null,aba='resumo',ocupado=false;const money=n=>n===null?'Aguardando preços':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100),nome=id=>dados.fornecedores.find(f=>f.ref===id)?.dados.nome??'Fornecedor não encontrado';
+let dados=null,aba=location.hash==='#aprendizado'?'conhecimento':'resumo',ocupado=false;const money=n=>n===null?'Aguardando preços':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100),nome=id=>dados.fornecedores.find(f=>f.ref===id)?.dados.nome??'Fornecedor não encontrado';
 const link=(pagina,params={})=>pagina+'?'+new URLSearchParams({restaurant_id:unit,...params});
-async function call(acao,b={}){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/assistente-compras',{method:'POST',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({acao,restaurant_id:unit,...b})});const d=await r.json();if(!r.ok)throw Error(d.erro??'Não foi possível concluir.');return d;}
+async function chamarPortal(funcao,corpo){
+ const {data,error}=await sb.auth.getSession();
+ if(error||!data.session)throw Error('Entre novamente no portal de gestão.');
+ const r=await fetch(SB+'/functions/v1/'+funcao,{
+  method:'POST',redirect:'error',cache:'no-store',
+  headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+data.session.access_token},
+  body:JSON.stringify({...corpo,restaurant_id:unit})
+ });
+ const d=await r.json();
+ if(!r.ok||d.erro)throw Error(d.erro??'Não foi possível concluir.');
+ return d;
+}
+function call(acao,b={}){return chamarPortal('assistente-compras',{acao,...b})}
 function aviso(t,e=false){el('status').textContent=t;el('status').className=e?'erro':'';}
 async function executar(fn){if(ocupado)return;ocupado=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){aviso(e.message,true);}finally{ocupado=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);document.querySelectorAll('[data-gemini]').forEach(b=>b.disabled=!dados?.ativa||!dados?.gemini?.configurado);}}
 async function carregar(){dados=await call('painel');el('intro').textContent=dados.unidade+' · '+dados.ciclo+' · '+(dados.dono?'Dono':'Gerente');el('ver-pedidos').href=link('compras.html');if(aba==='conhecimento')await carregarBase();else desenhar();aviso('Atualizado. Mensagens ficam prontas para revisão e envio por você.');}
 function atalhos(){return '<a class="botao" href="'+link('estoque.html')+'">Conferir estoque ↗</a> '+(dados.dono?'<a class="botao" href="'+link('notas.html')+'">Conferir NF e financeiro ↗</a> ':'')+'<button data-nova-cotacao>Preparar cotação</button>';}
 
 let artigosBase=[];
-async function carregarBase(){const r=await call('conhecimento_listar');artigosBase=r.artigos;desenharBase();}
+async function carregarBase(){
+ const r=await call('conhecimento_listar');
+ artigosBase=r.artigos;
+ desenharBase();
+}
+async function aprendizado(op,b={}){
+ if(!dados?.dono||!unit)throw Error('A revisão do Malta é exclusiva dos donos.');
+ if(op!=='listar'&&!dados.ativa)throw Error('A unidade está inativa. Atualize o painel.');
+ return chamarPortal('malta-aprendizado',{...b,op});
+}
+async function mostrarAprendizado(){
+ if(!dados?.dono)return;
+ const painel=document.createElement('section');
+ painel.className='panel';
+ painel.id='aprendizado-malta';
+ painel.innerHTML='<h2>Aprendizado do Malta</h2><p class="sub">Somente os donos podem revisar. A aprovação libera a resposta para os donos no privado. Arquivar mantém o histórico sem publicar.</p><p role="status">Consultando pendências…</p><div data-revisoes></div>';
+ el('lista-conhecimento').before(painel);
+ const estado=painel.querySelector('[role="status"]'),lista=painel.querySelector('[data-revisoes]');
+ try{
+  const {itens}=await aprendizado('listar');
+  if(!painel.isConnected||!dados?.dono)return;
+  if(!Array.isArray(itens))throw Error('Não foi possível conferir a lista.');
+  estado.textContent=itens.length===0?'Nenhuma sugestão pendente.':itens.length===1?'1 sugestão para revisar.':itens.length+' sugestões para revisar.';
+  const data=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+  itens.forEach(item=>{
+   const linha=document.createElement('article'),vezes=Number(item.ocorrencias);
+   const quando=Number.isFinite(Date.parse(item.criado_em))?data.format(new Date(item.criado_em)):'Data não informada';
+   linha.style.cssText='border-top:1px solid var(--borda);padding:12px 0;overflow-wrap:anywhere';
+   linha.innerHTML='<span class="badge">'+esc(item.tipo)+'</span> <small>'+esc(quando)+(vezes>1?' · '+vezes+' ocorrências':'')+'</small>'+
+    '<p><strong>'+esc(item.resumo)+'</strong></p><p class="sub">'+esc(item.motivo)+' · '+esc(item.fonte)+'</p>'+
+    (dados.ativa?'<div class="acoes"><button class="primary" data-revisar>Revisar resposta</button><button data-arquivar>Arquivar</button></div>':'');
+   if(dados.ativa){
+    linha.querySelector('[data-revisar]').onclick=()=>revisarAprendizado(item,'aprovar');
+    linha.querySelector('[data-arquivar]').onclick=()=>revisarAprendizado(item,'arquivar');
+   }
+   lista.append(linha);
+  });
+ }catch(e){
+  lista.replaceChildren();
+  estado.className='erro';
+  estado.textContent='Não foi possível carregar as sugestões do Malta. Use Atualizar para tentar novamente.';
+ }
+}
+function revisarAprendizado(item,op){
+ if(!dados?.dono||!dados.ativa||ocupado)return;
+ const aprovar=op==='aprovar';
+ const d=dialogo(aprovar?'Revisar resposta do Malta':'Arquivar sugestão do Malta',
+  '<div style="overflow-wrap:anywhere"><p>'+esc(item.resumo)+'</p><p class="sub">Origem da sugestão · '+esc(item.fonte||'Não informada')+'</p></div>'+
+  '<form>'+(aprovar?
+   '<p class="aviso">A resposta aprovada ficará disponível apenas aos donos no privado. Corrija o texto e confira a fonte antes de publicar.</p>'+
+   '<label>Título<input name="titulo" required minlength="3" maxlength="140"></label>'+
+   '<label>Resposta revisada<textarea name="conteudo" rows="6" required minlength="5" maxlength="5000" placeholder="Escreva a orientação correta para o Malta."></textarea></label>'+
+   '<label>Fonte conferida por você<input name="fonte" required minlength="3" maxlength="300" placeholder="Manual, versão ou decisão com data"></label>'+
+   '<label><input type="checkbox" name="sem_dados_pessoais" required> Conferi a fonte e o texto. Não há dados pessoais, bancários, senhas nem outros segredos.</label>':
+   '<p>Esta sugestão sairá da fila e ficará no histórico sem ser publicada.</p>')+
+   '<label>Motivo da decisão<textarea name="motivo" required minlength="5" maxlength="500" rows="2"></textarea></label>'+
+   '<button type="submit" class="primary">'+(aprovar?'Aprovar só para os donos':'Confirmar arquivamento')+'</button></form>');
+ const form=d.querySelector('form'),erro=d.querySelector('.erro');
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(ocupado||!form.reportValidity())return;
+  const b={id:item.id,motivo:form.elements.motivo.value.trim()};
+  if(aprovar){
+   for(const campo of ['titulo','conteudo','fonte'])b[campo]=form.elements[campo].value.trim();
+   b.sem_dados_pessoais=form.elements.sem_dados_pessoais.checked;
+  }
+  if(b.motivo.length<5||(aprovar&&(!b.sem_dados_pessoais||b.titulo.length<3||b.conteudo.length<5||b.fonte.length<3))){
+   erro.textContent='Confira os campos obrigatórios e retire espaços em branco.';
+   return;
+  }
+  executar(async()=>{
+   erro.textContent='';d.oncancel=e=>e.preventDefault();
+   try{
+    const resultado=await aprendizado(op,b);
+    if(resultado.ok!==true)throw Error('Decisão sem confirmação. Atualize o painel antes de repetir.');
+   }catch(e){erro.textContent=e.message;return}
+   finally{d.oncancel=null}
+   d.close();
+   const avisoOk=aprovar?'Resposta aprovada para os donos.':'Sugestão arquivada.';
+   try{await carregarBase();aviso(avisoOk)}
+   catch{el('aprendizado-malta')?.remove();aviso(avisoOk+' Use Atualizar para recarregar a lista.',true)}
+  });
+ };
+}
 function desenharBase(){
  document.querySelectorAll('[data-aba]').forEach(b=>b.className=b.dataset.aba===aba?'primary':'');
  const c=el('conteudo');c.innerHTML='<section class="panel"><h2>Base de conhecimento da Feitoria</h2><p>Regras, decisões e procedimentos compartilhados. Propostas não são regras oficiais. A IA usa somente versões confirmadas e liberadas pelo dono.</p><p>Vendas, estoque e financeiro continuam nas fontes atuais: não copie saldos ou relatórios para transformá-los em regras permanentes.</p><div class="acoes">'+(dados.dono&&dados.ativa?'<button id="novo-conhecimento">Registrar conhecimento</button>':'')+'<button id="exportar-conhecimento">Baixar base para consulta</button></div><label>Buscar título ou conteúdo<input id="buscar-conhecimento" type="search" placeholder="Ex.: compras, fechamento, metas"></label><p class="sub">Não registre dados individuais, senhas, PINs, Pix ou dados bancários. O acesso de Codex e Claude depende de conexão autorizada; o arquivo baixado é uma cópia datada.</p></section><section id="lista-conhecimento"></section>';
@@ -23,6 +118,7 @@ function desenharBase(){
  c.querySelectorAll('[data-editar-base]').forEach(b=>b.onclick=()=>formConhecimento(artigosBase.find(x=>x.ref===b.dataset.editarBase)));
  c.querySelectorAll('[data-historico-base]').forEach(b=>b.onclick=()=>executar(async()=>{const r=await call('conhecimento_historico',{ref:b.dataset.historicoBase});dialogo('Histórico de versões',r.versoes.map(x=>'<article><h3>'+esc(x.dados.titulo)+' · '+esc(x.dados.estado)+'</h3><p>'+esc(x.criado_em)+' · '+esc(x.motivo)+'</p><div style="white-space:pre-wrap">'+esc(x.dados.conteudo)+'</div><p>Fonte: '+esc(x.dados.fonte)+' · Versão '+esc(x.id)+'</p></article>').join('')+(r.mais?'<p>Exibindo as 100 versões mais recentes.</p>':''));}));}
  el('buscar-conhecimento').oninput=listar;listar();if(el('novo-conhecimento'))el('novo-conhecimento').onclick=()=>formConhecimento();
+ if(dados.dono&&unit==='ba705d74-ae0a-40ef-9150-f183bfdc6aee')mostrarAprendizado();
  el('exportar-conhecimento').onclick=()=>{const blob=new Blob([JSON.stringify({exportado_em:new Date().toISOString(),unidade:unit,criterio:'Cópia datada. Consulte o Supabase antes de tomar decisões; propostas não são regras confirmadas.',artigos:artigosBase},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='feitoria-conhecimento-'+dados.hoje+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 }
 function formConhecimento(x=null){
