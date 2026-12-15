@@ -457,7 +457,7 @@ function painelRodadas(){
  const barra=(label,n,total)=>'<label>'+label+'<b>'+n+'/'+total+'</b><progress max="'+Math.max(1,total)+'" value="'+n+'"></progress></label>'
  const lista=dados.reposicao
  const produtos=cestas.size?[...cestas.values()].map(q=>'<div class="cesta"><div>'+q.dados.itens.map(i=>'<p>'+esc(tituloCesta([i]))+'</p>').join('')+'</div>'+repetirCesta(q)+'</div>').join(''):lista.map(i=>'<div class="forn"><b>'+esc(i.nome)+'</b><span>'+esc(String(Number(i.quantidade)).replace('.',','))+' '+esc(i.unidade)+'</span></div>').join('')
- const pedido=(produtos||'<p>Confira o estoque ou comece uma cotação com os itens pedidos pela equipe.</p>')+'<div class="minor"><a class="botao" href="'+link('estoque.html')+'">Conferir estoque</a></div>'
+ const pedido=(produtos||'<p>Escolha os insumos pelo saldo da Takeat. Confira a contagem de saldos negativos antes de definir as quantidades.</p>')+'<div class="minor">'+(dados.ativa?'<button class="primary" data-nova-cotacao>Escolher no estoque</button>':'')+'<a class="botao" href="'+link('estoque.html')+'">Conferir estoque</a></div>'
  const filtros=[['todas','Todas',qs.length],['revisar','Revisar',totais.revisar],['enviar','Para enviar',totais.enviar],['aguardar','Aguardando',totais.aguardar],['pronta','Prontas',totais.pronta]].filter(([, ,n])=>n)
  const selecao=filtros.length>2?'<div class="selecao" role="group" aria-label="Filtrar cotações">'+filtros.map(([id,t,n])=>'<button data-filtro="'+id+'" aria-pressed="'+(id==='todas')+'">'+t+' · '+n+'</button>').join('')+'</div>':''
  const filtroMovel=filtros.length>2?'<select id="situacao-cesta" aria-label="Filtrar cotações">'+filtros.map(([id,t,n])=>'<option value="'+id+'">'+t+' ('+n+')</option>').join('')+'</select>':''
@@ -706,7 +706,7 @@ async function abrirRodada(simular){
  el('outros').open=false
  aviso('Buscando estoque e fornecedores da unidade…')
  try{
-  const [{novaCotacao},catalogo]=await Promise.all([import('./compras-rodada.js'),call('catalogo_cotacao')])
+  const [{novaCotacao},catalogo]=await Promise.all([import('./compras-rodada.js?v=20261215b'),call('catalogo_cotacao')])
   aviso('')
   novaCotacao({catalogo,unidade:dados.unidade,hoje:dados.hoje,simular,autenticada:true,existentes:dados.cotacoes,
    salvar:payload=>call('salvar',payload),
