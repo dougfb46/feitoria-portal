@@ -94,11 +94,14 @@ const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/portal";
 const TOKEN_UNIDADE = new URLSearchParams(location.search).get("u") || "";
 const assinaturaRapida=new URLSearchParams(location.search).get('assinar')==='1';
 const destino=location.hash.slice(1);
-const viaGov=d=>/^(contrato|aditivo)(_|$)/i.test(d.tipo)||/\b(contrato|aditivo)\b/i.test(d.titulo);
+const viaGov=d=>d.modo==='gov'||(!d.modo&&/\b(contratos?|aditivos?)\b/i.test((d.tipo+' '+d.titulo).replace(/_/g,' ')));
 function pendenciasMobile(){
-  const docs=sessao.documentos.filter(d=>d.pendente||viaGov(d));
-  const alvo=docs.find(d=>d.id===destino);
-  if(alvo)return abrir(alvo.id);
+  const docs=sessao.documentos.filter(d=>d.pendente);
+  if(destino){
+    const alvo=sessao.documentos.find(d=>d.id===destino);
+    if(alvo)return abrir(alvo.id);
+    return avisoPrivado('Documento indisponível para este acesso. Confirme o link com a gestão.');
+  }
   app.innerHTML='<div class="carta"><h1>Meus documentos</h1><p class="sub">Confira o documento antes de decidir. Em caso de divergência, fale com a gestão.</p><div id="pendencias"></div><button id="fim" class="discreto">Sair</button></div>';
   const lista=document.getElementById('pendencias');
   if(!docs.length)lista.textContent='Nenhuma assinatura pendente.';
@@ -108,6 +111,11 @@ function pendenciasMobile(){
     b.textContent=doc.titulo+(viaGov(doc)?' · GOV.BR':' · Conferir');
     b.onclick=()=>abrir(doc.id);lista.append(b);
   }
+  document.getElementById('fim').onclick=encerrarPortal;
+}
+function avisoPrivado(texto){
+  app.innerHTML='<div class="carta"><h1>Meus documentos</h1><p class="aviso"></p><button id="fim">Sair</button></div>';
+  app.querySelector('.aviso').textContent=texto;
   document.getElementById('fim').onclick=encerrarPortal;
 }
 
@@ -342,20 +350,24 @@ function telaInicio(msg){
 
 /* ---------- abrir e assinar ---------- */
 async function abrir(id){
+  const atual=sessao;
+  if(!atual)return;
   app.innerHTML = `<div class="carta"><p class="vazio">Abrindo…</p></div>`;
   try {
     const d = await chamar({ action:"abrir", id });
-    const gov=viaGov(sessao.documentos.find(x=>x.id===id)||d);
+    if(sessao!==atual)return;
+    const gov=d.exige_assinatura && viaGov(d.modo?d:(atual.documentos.find(x=>x.id===id)||d));
+    const ciencia=d.modo==='ciencia';
     app.innerHTML = `
       <div class="carta">
         <h1>${esc(d.titulo)}</h1>
         ${d.ja_assinei
-          ? `<p class="sub">Assinado em ${dataHoraBR(d.assinado_em)}
+          ? `<p class="sub">${ciencia?'Recebimento confirmado':'Assinado'} em ${dataHoraBR(d.assinado_em)}
                <br><span class="comprovante">${esc(d.comprovante)}</span></p>`
-          : d.exige_assinatura ? `<p class="sub">Leia até o fim antes de assinar.</p>` : ""}
+          : d.exige_assinatura ? `<p class="sub">Leia até o fim antes de confirmar. Se encontrar uma divergência, fale com a gestão.</p>` : ""}
         <iframe src="${esc(d.url)}" title="Documento"></iframe>
         <p class="sub" style="margin:8px 0 0;font-size:12px">
-          Não abriu? <a href="${esc(d.url)}" target="_blank" rel="noopener">toque aqui</a>.
+          Não abriu? <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">toque aqui</a>.
           O link vale por 5 minutos.</p>
         ${gov && !d.ja_assinei ? `
           <h2>Assinar pelo GOV.BR</h2>
@@ -365,41 +377,48 @@ async function abrir(id){
           <p>Entregue o PDF assinado à gestão em canal privado combinado. Esta tela não registra a conclusão externa.</p>
         ` : (d.exige_assinatura && !d.ja_assinei) ? `
           <div class="aceite">${esc(d.texto_aceite)}</div>
-          <label>Digite seu PIN para assinar</label>
+          <label for="pin-assinar">Digite seu PIN para ${ciencia?'confirmar o recebimento':'assinar'}</label>
           <input class="pin" id="pin-assinar" type="password" inputmode="numeric"
                  autocomplete="off" maxlength="6" placeholder="••••">
           <div id="erro-assinar"></div>
-          <button id="assinar" style="margin-top:12px">Assinar documento</button>` : ""}
-        <button class="discreto" id="voltar" style="margin-top:10px">Voltar</button>
+          <button id="assinar" style="margin-top:12px">${ciencia?'Confirmar recebimento':'Assinar documento'}</button>` : ""}
+        <button class="discreto" id="voltar" style="margin-top:10px">${assinaturaRapida?'Sair':'Voltar'}</button>
       </div>`;
     document.getElementById("voltar").onclick = assinaturaRapida ? encerrarPortal : voltar;
     const bt = document.getElementById("assinar");
     if(bt) bt.onclick = () => assinar(id, bt);
-  } catch(e){ telaInicio(e.message); }
+  } catch(e){ if(sessao===atual)assinaturaRapida?avisoPrivado(e.message):telaInicio(e.message); }
 }
 
 async function assinar(id, bt){
-  const digitado = document.getElementById("pin-assinar").value.trim();
+  const atual=sessao;
+  if(!atual||bt.disabled)return;
+  const campo=document.getElementById("pin-assinar");
+  const digitado = campo.value.trim();
+  campo.value="";
   const erro = document.getElementById("erro-assinar");
   // O PIN é o ato da assinatura: precisa ser digitado de novo, não herdado da sessão.
   if(digitado !== pin){
     erro.innerHTML = `<div class="aviso">PIN incorreto.</div>`;
     return;
   }
-  bt.disabled = true; bt.textContent = "Assinando…";
+  const rotulo=bt.textContent;
+  bt.disabled = true; bt.textContent = "Confirmando…";
   try {
-    const r = await chamar({ action:"assinar", id });
+    const r = await chamar({ action:"assinar", id, pin:digitado });
+    if(sessao!==atual||!bt.isConnected)return;
+    if(!r.ok||!r.comprovante||!r.assinado_em)throw Error("Não recebi o comprovante. Reabra o documento antes de tentar novamente.");
     app.innerHTML = `
       <div class="carta" style="text-align:center">
         <div style="font-size:52px;color:var(--ok);line-height:1">✓</div>
-        <h1 style="margin:10px 0 4px">Documento assinado</h1>
+        <h1 style="margin:10px 0 4px">${r.modo==='ciencia'?'Recebimento confirmado':'Documento assinado'}</h1>
         <p class="sub">${esc(r.titulo)}<br>${dataHoraBR(r.assinado_em)}</p>
         <span class="comprovante">${esc(r.comprovante)}</span>
         <button style="margin-top:20px" id="ok">Pronto</button>
       </div>`;
-    document.getElementById("ok").onclick = voltar;
+    document.getElementById("ok").onclick = assinaturaRapida ? encerrarPortal : voltar;
   } catch(e){
-    bt.disabled = false; bt.textContent = "Assinar documento";
+    bt.disabled = false; bt.textContent = rotulo;
     erro.innerHTML = `<div class="aviso">${esc(e.message)}</div>`;
   }
 }
