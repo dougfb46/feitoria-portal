@@ -89,3 +89,27 @@ body:has(dialog.nc[open]){overflow:hidden}
  .nc .nc-rail:has([data-nc=voltar]) [data-contar]{display:none}
  .nc .nc-rail:has([data-nc=voltar]){justify-content:space-between}
 }
+.nc .nc-filtros{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.nc .nc-filtros button,.nc .nc-choice button{font-size:13px;min-height:40px;padding:8px 10px}
+.nc .nc-filtros [aria-pressed=true]{color:#fff;background:var(--verde);border-color:var(--verde)}
+.nc .nc-vendedor{display:block;margin:10px 0;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--borda)}
+.nc .nc-vendedor.nc-marcado{border-color:#4a9983;background:#fbfffd}
+.nc .nc-vendedor .nc-check{min-height:36px;margin:0}
+.nc .nc-vendedor .nc-pendente{color:#854300;font-weight:650}
+.nc .nc-vendedor .nc-registro{margin-top:10px;color:var(--verde)}
+.nc .nc-vendedor .nc-pill{max-width:37%}
+.nc .nc-evidencias{font-size:13px;padding:8px 11px;background:var(--claro);color:#075841;border-radius:9px;margin-top:9px}
+.nc .nc-evidencias small{color:#275f52}
+.nc .nc-vendedor details{margin:0}
+.nc .nc-vendedor summary{padding:10px 0 4px}
+.nc .nc-vendedor .nc-evidencias summary{font-size:13px;padding:8px 0 2px}
+.nc .nc-fonte{border-top:1px solid #cce7dc;margin-top:6px;padding-top:6px}
+.nc .nc-choice{margin-top:6px}
+.nc .nc-choice .nc-actions{margin-top:0}
+.nc .nc-choice label+label{border-top:1px solid var(--borda)}
+@media(max-width:480px){
+ .nc .nc-filtros button{font-size:12px;padding:7px 9px;flex:1 1 auto}
+ .nc .nc-vendedor{padding:10px}
+ .nc .nc-choice{padding:8px}
+ .nc .nc-vendedor .nc-check{min-height:42px}
+}
