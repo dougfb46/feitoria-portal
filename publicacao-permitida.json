@@ -59,6 +59,8 @@
   "web/compras-leitor.js",
   "web/compras-rodada.css",
   "web/compras-rodada.js",
+  "web/compras-semana.css",
+  "web/compras-semana.js",
   "web/compras-setor.js",
   "web/compras-simulacao.js",
   "web/compras.html",

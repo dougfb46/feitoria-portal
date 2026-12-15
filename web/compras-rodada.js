@@ -28,6 +28,8 @@ export function validarRodada(rodada,hoje){
 }
 export function prepararRascunhos(rodada,existentes,hoje,gerar=()=>crypto.randomUUID()){
  validarRodada(rodada,hoje)
+ const pendente=rodada.fornecedores.find(f=>f.cadastro===false)
+ if(pendente)throw Error('Revise o cadastro de '+pendente.nome+' antes de salvar os rascunhos.')
  return rodada.fornecedores.map(f=>{
   const dados={fornecedor_id:f.ref,ciclo:rodada.nome.trim(),estado:'rascunho',prazo_resposta:rodada.prazo,validade:null,frete:null,desconto:null,condicoes:'',itens:f.itens.map(({descricao,unidade,quantidade})=>({descricao,unidade,quantidade,preco:null}))}
   if(existentes.some(q=>norm(q.dados.ciclo)===norm(dados.ciclo)&&q.dados.fornecedor_id===f.ref&&chave(q.dados.itens)===chave(dados.itens)))throw Error('Já existe uma cotação dessa lista para '+f.nome+' nessa rodada. Mude o nome da rodada ou revise a existente.')
@@ -50,17 +52,71 @@ export function indicaSaldo(p,tipo){
  }
  return !tipo||tipo===p.tipo
 }
-export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=false,existentes=[],salvar,cadastrar,concluir,fechar}){
+// Uma ou mais fontes podem indicar o mesmo produto. Conta-se uma vez,
+// usando o maior peso para o desempate e preservando cada justificativa.
+export function sugestoesRodada(catalogo,indices,exemplo=false){
+ const {produtos,fornecedores}=catalogo
+ const ids=new Map(indices.map(i=>[String(produtos[i].catalog_id),i]))
+ return fornecedores.map((f,i)=>{
+  const motivos=new Map()
+  function indicar(k,fonte,detalhe,peso){
+   if(k==null||!fonte)return
+   const evidencias=motivos.get(k)||[]
+   const mesma=evidencias.find(e=>e.fonte===fonte&&e.detalhe===detalhe)
+   if(mesma)mesma.peso=Math.max(mesma.peso,peso)
+   else evidencias.push({fonte,detalhe,peso})
+   motivos.set(k,evidencias)
+  }
+  for(const v of f.vinculos||[]){
+   if(v.catalog_id==null)continue
+   indicar(ids.get(String(v.catalog_id)),v.fonte,v.detalhe,Number(v.peso)||0)
+  }
+  if(!catalogo.unificado){
+   const categorias=norm(f.categoria).split(/\s*(?:,|\/| e )\s*/)
+   for(const k of indices){
+    const p=produtos[k]
+    if(p.fornecedor&&norm(p.fornecedor)===norm(f.nome))indicar(k,'Regra de estoque','Fornecedor indicado na reposição',1)
+    else if(exemplo&&p.categoria&&categorias.includes(norm(p.categoria)))indicar(k,'Categoria de exemplo',p.categoria,0)
+   }
+  }
+  let pontos=0
+  for(const ev of motivos.values()){
+   ev.sort((a,b)=>b.peso-a.peso)
+   pontos+=ev[0].peso
+  }
+  return {i,f,motivos,pontos}
+ }).sort((a,b)=>b.motivos.size-a.motivos.size||b.pontos-a.pontos||
+   Number(a.f.cadastro===false)-Number(b.f.cadastro===false)||a.f.nome.localeCompare(b.f.nome,'pt-BR'))
+}
+export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=false,existentes=[],salvar,cadastrar,concluir,fechar,inicial=[]}){
  const d=document.createElement('dialog')
  d.className='nc';d.setAttribute('aria-label',simular?'Nova cotação simulada':'Nova cotação')
  document.body.appendChild(d)
  const $=s=>d.querySelector(s)
+ catalogo={...catalogo,manifesto:structuredClone(catalogo.manifesto||[]),fornecedores:structuredClone(catalogo.fornecedores)}
  const produtos=catalogo.produtos,fornecedores=catalogo.fornecedores
- const itens=new Map(),selecionados=new Map()
+ const itens=new Map(),selecionados=new Map(),incorporados=new Set()
+ let filtroFornecedor='todos',sugestoes=[]
  const saldos=[['zerado','Zerados'],['negativo','Negativos']].map(([f,t])=>[f,t,produtos.filter(p=>indicaSaldo(p,f)).length]).filter(([, ,n])=>n>0)
  const opcoesEstoque=[['input','Insumos'],...saldos.map(([f,t,n])=>[f,t+' ('+n+')']),...(produtos.some(p=>indicaSaldo(p,'sugerido'))?[['sugerido','Reposição sugerida']]:[]),['intermediary','Intermediários'],['','Todos os itens']]
  const categorias=[...new Set(produtos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
  let tipo=produtos.some(p=>p.tipo==='input')?'input':'',categoria='',busca='',apenas=false,limite=30,etapa=0,busy=false,lote=null,pronto=false
+ const avisosIniciais=[]
+ if(inicial.length){
+  const mapa=new Map()
+  produtos.forEach((p,k)=>{
+   const id=String(p.catalog_id)
+   if(p.catalog_id!=null)mapa.set(id,mapa.has(id)?null:k)
+  })
+  for(const s of inicial){
+   const i=mapa.get(String(s.catalog_id))
+   if(i==null||itens.has(i))continue
+   const valor=String(s.quantidade??'').trim().replace(',','.')
+   itens.set(i,{quantidade:quantidade(valor)?valor:'',unidade:s.unidade?.trim()||produtos[i].unidade_compra||produtos[i].unidade||''})
+  }
+  if(itens.size){tipo='';apenas=true}
+  if(itens.size!==inicial.length)avisosIniciais.push('Há itens repetidos ou ausentes no catálogo da unidade. Confira a lista da semana.')
+ }
  let prazo=new Date(Date.parse(hoje)+86400000).toISOString().slice(0,10)
  let nome='Cotação '+hoje.split('-').reverse().slice(0,2).join('/')+' · '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
  const leituras=produtos.filter(p=>p.fonte_saldo==='takeat'&&p.fetched_at).map(p=>p.fetched_at).sort()
@@ -92,12 +148,30 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   const sugestao=Number(p.sugerido)>0?'<small class="nc-new">Sugestão de compra · '+num(p.sugerido)+' '+esc(p.unidade_compra)+'</small>':''
   return '<div class="nc-row '+(sel(i)?'nc-selected':'')+'"><div class="nc-pick"><b>'+esc(p.nome)+'</b><small>'+esc(saldo+origem+alerta)+(p.categoria?' · '+esc(p.categoria):'')+(Number(p.pendente)>0?' · pendente '+num(p.pendente)+' '+esc(p.unidade):'')+'</small>'+sugestao+'</div>'+quant(p,i)+'</div>'
  }
- function fornecedor(f,i){
+ function fornecedor({f,i,motivos}){
   const escolhidos=selecionados.get(i)
-  const indicados=[...itens.keys()].filter(k=>norm(produtos[k].fornecedor)===norm(f.nome))
-  const recomendacao=indicados.length?'<small class="nc-new">Na regra de '+esc(indicados.map(k=>produtos[k].nome).join(', '))+'</small>':''
-  const lista=escolhidos?'<details><summary>Itens desta cotação · '+escolhidos.size+' de '+itens.size+' ▾</summary><div class="nc-choice">'+[...itens.keys()].map(k=>'<label class="nc-check"><input type="checkbox" data-convite="'+i+'-'+k+'" '+(escolhidos.has(k)?'checked':'')+'>'+esc(produtos[k].nome)+' · '+num(sel(k).quantidade)+' '+esc(sel(k).unidade)+'</label>').join('')+'</div></details>':''
-  return '<div class="nc-row"><div style="width:100%"><label class="nc-check"><input type="checkbox" data-forn="'+i+'" '+(escolhidos?'checked':'')+'><span class="nc-pick"><b>'+esc(f.nome)+'</b>'+(f.categoria?'<small>'+esc(f.categoria)+'</small>':'')+recomendacao+'</span><span class="nc-pill">'+esc(nomeCanal(f))+'</span></label>'+lista+'</div></div>'
+  const pendente=f.cadastro===false,habilitado=!pendente||simular
+  const resumo=[...motivos].map(([k,ev])=>esc(produtos[k].nome)+' · '+esc(ev[0].fonte))
+  const motivosHtml=motivos.size?'<div class="nc-evidencias"><b>'+motivos.size+' de '+itens.size+' com indicação</b><small>'+resumo.slice(0,2).join(' • ')+(resumo.length>2?' · +'+(resumo.length-2):'')+'</small>'+
+   '<details><summary>Por que sugerimos?</summary>'+[...motivos].map(([k,ev])=>'<div class="nc-fonte"><b>'+esc(produtos[k].nome)+'</b>'+ev.map(v=>'<small>'+esc(v.fonte)+(v.detalhe?' · '+esc(v.detalhe):'')+'</small>').join('')+'</div>').join('')+'</details></div>':''
+  const origem=f.origens?.length?'<small>Fontes · '+esc([...new Set(f.origens)].join(' · '))+'</small>':''
+  const status=pendente?'Revisar cadastro':nomeCanal(f)==='A confirmar'?'Confirmar canal':f.cadastro===true?'Cadastrado':''
+  const controle=habilitado?'<input type="checkbox" data-forn="'+i+'" '+(escolhidos?'checked':'')+' aria-label="Selecionar '+esc(f.nome)+'">':''
+  const cadastro=pendente&&!simular?(cadastrar?botoes('ficha-'+i,'Revisar e cadastrar','nc-registro'):'<small>O dono precisa conferir o cadastro antes da cotação.</small>'):''
+  const lista=escolhidos?'<details data-itens-forn="'+i+'"><summary>Itens desta cotação · '+escolhidos.size+' de '+itens.size+' ▾</summary><div class="nc-choice">'+
+   '<div class="nc-actions">'+botoes('todos-'+i,'Todos os itens')+(motivos.size?botoes('indicados-'+i,'Só os indicados'):'')+'</div>'+
+   [...itens.keys()].map(k=>'<label class="nc-check"><input type="checkbox" data-convite="'+i+'-'+k+'" '+(escolhidos.has(k)?'checked':'')+'><span>'+esc(produtos[k].nome)+' · '+num(sel(k).quantidade)+' '+esc(sel(k).unidade)+'<small>'+esc(motivos.get(k)?.[0]?.fonte||'Escolha manual')+'</small></span></label>').join('')+'</div></details>':''
+  return '<section class="nc-vendedor'+(escolhidos?' nc-marcado':'')+'"><label class="nc-check">'+controle+'<span class="nc-pick"><b>'+esc(f.nome)+'</b>'+(f.categoria?'<small>'+esc(f.categoria)+'</small>':'')+'</span><span class="nc-pill">'+esc(nomeCanal(f))+'</span></label>'+
+    (status?'<small class="'+(pendente?'nc-pendente':'')+'">'+status+(pendente&&simular?' · disponível apenas para simulação':'')+'</small>':'')+origem+motivosHtml+cadastro+lista+'</section>'
+ }
+ function prepararSugestoes(){
+  sugestoes=sugestoesRodada(catalogo,[...itens.keys()],!autenticada).filter(x=>!incorporados.has(x.i))
+ }
+ function filtrosFornecedor(){
+  return '<div class="nc-filtros" role="group" aria-label="Mostrar fornecedores">'+
+   [['todos','Todos',sugestoes.length],['sugeridos','Sugeridos',sugestoes.filter(x=>x.motivos.size).length],
+    ['pendentes','Revisar cadastro',sugestoes.filter(x=>x.f.cadastro===false).length]]
+    .filter(([k,,n])=>k!=='pendentes'||n).map(([k,t,n])=>botoes('ver-'+k,t+' · '+n,'','aria-pressed="'+(filtroFornecedor===k)+'"')).join('')+'</div><div data-cobertura aria-live="polite"></div>'
  }
  function lista(){
   let ids=[]
@@ -108,13 +182,16 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
    })
    if(tipo==='sugerido')ids.sort((a,b)=>Number(produtos[b].sugerido)-Number(produtos[a].sugerido))
   }else{
-   fornecedores.forEach((f,i)=>{if((!apenas||selecionados.has(i))&&norm([f.nome,f.categoria,nomeCanal(f)].join(' ')).includes(procurar))ids.push(i)})
-   const indicados=new Set([...itens.keys()].map(k=>norm(produtos[k].fornecedor)))
-   ids.sort((a,b)=>Number(indicados.has(norm(fornecedores[b].nome)))-Number(indicados.has(norm(fornecedores[a].nome)))||fornecedores[a].nome.localeCompare(fornecedores[b].nome,'pt-BR'))
+   ids=sugestoes.filter(({i,f,motivos})=>{
+    if(apenas&&!selecionados.has(i))return false
+    if(filtroFornecedor==='sugeridos'&&!motivos.size||filtroFornecedor==='pendentes'&&f.cadastro!==false)return false
+    return !procurar||norm([f.nome,f.categoria,nomeCanal(f),...(f.apelidos||[]),...(f.origens||[]),...[...motivos.keys()].map(k=>produtos[k].nome)].join(' ')).includes(procurar)
+   })
   }
   $('[data-achados]').textContent=ids.length+(ids.length===1?' resultado':' resultados')
-  $('[data-lista]').innerHTML=ids.slice(0,limite).map(i=>etapa?fornecedor(fornecedores[i],i):item(produtos[i],i)).join('')+(ids.length>limite?botoes('mais','Ver mais '+Math.min(ids.length-limite,30)):'')+(ids.length?'':'<p class="nc-hint">Nada encontrado. Altere a busca ou os filtros.</p>')
+  $('[data-lista]').innerHTML=ids.slice(0,limite).map(i=>etapa?fornecedor(i):item(produtos[i],i)).join('')+(ids.length>limite?botoes('mais','Ver mais '+Math.min(ids.length-limite,30)):'')+(ids.length?'':'<p class="nc-hint">Nada encontrado. Altere a busca ou os filtros.</p>'+(etapa?botoes('limpar','Mostrar todos os fornecedores','nc-plain'):''))
   if(etapa&&$('[data-manifesto]')){
+   $('[data-notas]').hidden=apenas||filtroFornecedor!=='todos'
    if(procurar&&catalogo.manifesto.some(f=>norm(f.nome).includes(procurar)))$('[data-notas]').open=true
    $('[data-manifesto]').innerHTML=catalogo.manifesto.map((f,j)=>norm(f.nome).includes(procurar)?'<div class="nc-row"><div class="nc-pick">'+esc(f.nome)+'</div>'+botoes('cad-'+j,simular?'Incluir no teste':'Revisar cadastro')+'</div>':'').join('')||'<p class="nc-hint">Sem novos nomes para essa busca.</p>'
   }
@@ -123,6 +200,14 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
  function atualizar(){
   if(!$('[data-resumo]'))return
   $('[data-contar]').textContent=contar()
+  if(etapa===1){
+   const sem=[...itens.keys()].filter(k=>![...selecionados.values()].some(v=>v.has(k)))
+   const vazios=[...selecionados].filter(([,set])=>!set.size)
+   const cobertos=itens.size-sem.length
+   $('[data-cobertura]').innerHTML='<p class="'+(sem.length||vazios.length?'nc-alert':'nc-ok')+'"><strong>'+cobertos+' de '+itens.size+' com fornecedor selecionado</strong>'+
+    (sem.length?'<br>Falta escolher para '+esc(sem.slice(0,3).map(k=>produtos[k].nome).join(', '))+(sem.length>3?' e mais '+(sem.length-3):'')+'.':'')+
+    (vazios.length?'<br>Escolha itens ou desmarque '+esc(vazios.map(([i])=>fornecedores[i].nome).join(', '))+'.':'')+'</p>'
+  }
   $('[data-resumo]').innerHTML='<h3>Minha lista</h3>'+(itens.size?[...itens.entries()].map(([i,v])=>'<div class="nc-result"><span>'+esc(produtos[i].nome)+'</span><b>'+(!quantidade(v.quantidade)?'Qtd. pendente':num(v.quantidade)+' '+esc(v.unidade))+'</b></div>').join(''):'<p class="nc-hint">Escolha os produtos e informe o quanto precisa comprar.</p>')+(selecionados.size?'<h3 style="margin-top:14px">Fornecedores</h3>'+[...selecionados.entries()].map(([i,set])=>'<div class="nc-result"><span>'+esc(fornecedores[i].nome)+'</span><b>'+set.size+'/'+itens.size+'</b></div>').join(''):'')
  }
  function validarItens(){
@@ -133,7 +218,7 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   validarItens()
   const r={unidade,nome:nome.trim(),prazo,fornecedores:[...selecionados].map(([i,set])=>{
    const f=fornecedores[i]
-   return {nome:f.nome,ref:f.ref,canal:nomeCanal(f),itens:[...set].map(k=>({descricao:produtos[k].nome,quantidade:sel(k).quantidade,unidade:sel(k).unidade.trim()}))}
+   return {nome:f.nome,ref:f.ref,cadastro:f.cadastro,canal:nomeCanal(f),itens:[...set].map(k=>({descricao:produtos[k].nome,quantidade:sel(k).quantidade,unidade:sel(k).unidade.trim()}))}
   })}
   validarRodada(revisar?{...r,nome:'Revisão',prazo:hoje}:r,hoje)
   for(const k of itens.keys())if(![...selecionados.values()].some(set=>set.has(k)))throw Error('Selecione ao menos um fornecedor para '+produtos[k].nome+'.')
@@ -146,12 +231,14 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
    (new Set(r.fornecedores.map(f=>chave(f.itens))).size>1?'<p class="nc-alert">As listas são diferentes. Só propostas com os mesmos itens e quantidades serão comparadas diretamente.</p>':'')+'</div>'
  }
  function render(){
+  if(etapa===1)prepararSugestoes()
   const filtros=etapa?'':'<select data-tipo aria-label="Tipo de produto">'+opcoesEstoque.map(([v,t])=>opt(v,t,tipo)).join('')+'</select><select data-cat aria-label="Categoria">'+opt('','Categorias',categoria)+categorias.map(x=>opt(x,x,categoria)).join('')+'</select>'
-  const manifesto=etapa&&catalogo.manifesto_permitido?'<details data-notas style="border-block:1px solid var(--borda);margin:8px 0"><summary>Fornecedores das notas · '+catalogo.manifesto.length+' sugestões ▾</summary><p class="nc-hint">'+(catalogo.manifesto_disponivel?'Confira se a razão social já existe com outro nome antes de cadastrar.':'A consulta do manifesto está indisponível.')+'</p><div data-manifesto></div></details>':''
+  const manifesto=etapa&&!catalogo.unificado&&catalogo.manifesto_permitido&&(simular||cadastrar)?'<details data-notas style="border-block:1px solid var(--borda);margin:8px 0"><summary>Fornecedores das notas · '+catalogo.manifesto.length+' sugestões ▾</summary><p class="nc-hint">'+(catalogo.manifesto_disponivel?'Confira se a razão social já existe com outro nome antes de cadastrar.':'A consulta do manifesto está indisponível.')+'</p><div data-manifesto></div></details>':''
   const destaque=!etapa&&saldos.length?'<div class="nc-actions" style="margin-top:9px;gap:6px">'+saldos.map(([f,t,n])=>botoes('saldo-'+f,t+' · '+n,'','aria-pressed="'+(tipo===f)+'" style="font-size:13px;min-height:36px;padding:6px 10px;'+(tipo===f?'color:white;background:#08664e':'')+'"')).join('')+'</div>':''
   const avisoParcial=Object.values(catalogo.parcial||{}).some(Boolean)?'<p class="nc-alert">Lista parcial. O catálogo atingiu o limite de consulta.</p>':''
-  const buscaHtml='<div class="nc-card"><h2>'+(etapa?'Quem vai cotar?':'O que comprar?')+'</h2><p class="nc-hint">'+(etapa?'Escolha um ou mais fornecedores. Ajuste os itens de cada lista.':esc(estoque)+(!autenticada?' · <a href="assistente-compras.html#simular">Usar cadastros da Feitoria</a>':''))+'</p>'+avisoParcial+destaque+
-    '<div class="nc-find"><input type="search" data-search value="'+esc(busca)+'" aria-label="Buscar '+(etapa?'fornecedor':'produto')+'" placeholder="'+(etapa?'Nome ou categoria':'Buscar no estoque')+'">'+filtros+'</div><div class="nc-actions" style="justify-content:space-between"><small data-achados></small><label class="nc-check" style="flex:none"><input type="checkbox" data-only '+(apenas?'checked':'')+'>Só selecionados</label></div>'+(etapa&&!simular&&cadastrar?botoes('novo','+ Cadastrar fornecedor','nc-plain'):'')+manifesto+'<div data-lista></div></div>'
+  const semana=!etapa&&inicial.length?'<p class="nc-hint">Lista da semana · Ajuste as quantidades. Desmarque “Só selecionados” para incluir outros produtos.</p>'+avisosIniciais.map(t=>'<p class="nc-alert">'+esc(t)+'</p>').join(''):''
+  const buscaHtml='<div class="nc-card"><h2>'+(etapa?'Quem vai cotar?':'O que comprar?')+'</h2><p class="nc-hint">'+(etapa?'Ao marcar um fornecedor, entram os itens indicados para ele. Sem indicação, entra a lista toda. Ajuste em “Itens desta cotação”.':esc(estoque)+(!autenticada?' · <a href="assistente-compras.html#simular">Usar cadastros da Feitoria</a>':''))+'</p>'+semana+avisoParcial+destaque+
+    (etapa===1?filtrosFornecedor():'')+'<div class="nc-find"><input type="search" data-search value="'+esc(busca)+'" aria-label="Buscar '+(etapa?'fornecedor':'produto')+'" placeholder="'+(etapa?'Fornecedor, apelido ou produto':'Buscar no estoque')+'">'+filtros+'</div><div class="nc-actions" style="justify-content:space-between"><small data-achados></small><label class="nc-check" style="flex:none"><input type="checkbox" data-only '+(apenas?'checked':'')+'>Só selecionados</label></div>'+(etapa&&!simular&&cadastrar?botoes('novo','+ Cadastrar fornecedor','nc-plain'):'')+manifesto+'<div data-lista></div></div>'
   d.innerHTML=titulo()+'<div class="nc-pad"><div class="nc-tabs">'+['Produtos','Fornecedores','Revisão'].map((x,k)=>botoes('tab-'+k,'<i>'+(k<etapa?'✓':k+1)+'</i>'+x,'',k===etapa?'aria-current="step"':'')).join('')+'</div><div class="nc-grid"><div>'+(etapa===2?revisao():buscaHtml)+'</div><div class="nc-card nc-side" data-resumo></div></div><p tabindex="-1" role="alert" class="nc-alert" data-aviso></p></div><div class="nc-rail">'+(etapa?botoes('voltar','← Voltar'):'')+'<span data-contar></span>'+botoes('avancar',etapa===0?'Fornecedores →':etapa===1?'Revisar →':simular?'Simular cotação →':'Salvar rascunhos','primary')+'</div>'
   if(etapa<2)lista()
   else atualizar()
@@ -161,15 +248,22 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   if(k===etapa)return
   if(k>etapa&&k===1)validarItens()
   if(k>etapa&&k===2)montar(true)
-  etapa=k;busca='';apenas=false;limite=30;render()
+  etapa=k;busca='';apenas=false;filtroFornecedor='todos';limite=30;render()
  }
 
- function incluir(f,j){
+ function incluir(f,j,pendente=null){
+  if(!f?.ref||!f.nome||f.cadastro===false)return avisar('Confirme o cadastro antes de usar este fornecedor.')
   if(j!=null)catalogo.manifesto.splice(j,1)
-  let i=fornecedores.findIndex(x=>x.ref===f.ref||norm(x.nome)===norm(f.nome))
-  if(i<0)i=fornecedores.push(f)-1
-  selecionados.set(i,new Set(itens.keys()))
-  busca='';apenas=true;render()
+  let i=fornecedores.findIndex((x,k)=>!incorporados.has(k)&&x.cadastro!==false&&(x.ref===f.ref||!catalogo.unificado&&norm(x.nome)===norm(f.nome)))
+  if(i<0)i=pendente??fornecedores.length
+  const antes=fornecedores[i],origem=pendente!=null?fornecedores[pendente]:null
+  const fontes=[antes,origem,f].filter(Boolean)
+  const combinar=campo=>[...new Set(fontes.flatMap(x=>x[campo]||[]))]
+  fornecedores[i]={...antes,...f,cadastro:true,apelidos:[...new Set([...combinar('apelidos'),...fontes.map(x=>x.nome)])],
+    origens:combinar('origens'),vinculos:combinar('vinculos')}
+  if(pendente!=null&&pendente!==i)incorporados.add(pendente)
+  busca=fornecedores[i].nome;apenas=false;filtroFornecedor='todos';limite=30;render()
+  $('[data-forn="'+i+'"]')?.focus()
  }
  d.oninput=e=>{
   const x=e.target,a=x.dataset
@@ -190,16 +284,25 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
    limite=30;lista()
   }
   if(a.forn!=null){
-   if(x.checked)selecionados.set(+a.forn,new Set(itens.keys()))
+   const ficha=sugestoes.find(x=>x.i===+a.forn)
+   if(!ficha||(!simular&&ficha.f.cadastro===false))return
+   if(x.checked)selecionados.set(+a.forn,new Set(ficha.motivos.size?ficha.motivos.keys():itens.keys()))
    else selecionados.delete(+a.forn)
-   lista();$('[data-forn="'+a.forn+'"]')?.focus({preventScroll:true})
+   lista()
+   if(x.checked)abrirItens(+a.forn)
+   $('[data-forn="'+a.forn+'"]')?.focus({preventScroll:true})
   }
   if(a.convite!=null){
    const [i,k]=a.convite.split('-').map(Number),set=selecionados.get(i)
+   if(!set||!itens.has(k))return
    if(x.checked)set.add(k);else set.delete(k)
    x.closest('details').querySelector('summary').textContent='Itens desta cotação · '+set.size+' de '+itens.size+' ▾'
    atualizar()
   }
+ }
+ function abrirItens(i){
+  const painel=$('[data-itens-forn="'+i+'"]')
+  if(painel)painel.open=true
  }
  async function gravar(){
   busy=true
@@ -222,13 +325,28 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
    if(key==='repetir')return await gravar()
    if(key==='mais'){limite+=30;lista();return}
    const [acao,pos]=key.split('-'),i=Number(pos)
+   if(acao==='ver'||key==='limpar'){
+    filtroFornecedor=key==='limpar'?'todos':pos
+    if(filtroFornecedor==='todos')busca=''
+    apenas=false;limite=30;render();return
+   }
+   if(acao==='todos'||acao==='indicados'){
+    const ficha=sugestoes.find(x=>x.i===i)
+    if(!ficha||!selecionados.has(i))return
+    selecionados.set(i,new Set(acao==='todos'?itens.keys():ficha.motivos.keys()))
+    lista();abrirItens(i);return
+   }
+   if(acao==='ficha'){
+    const f=fornecedores[i]
+    if(!simular&&cadastrar&&f?.cadastro===false&&!incorporados.has(i))cadastrar(f.nome,x=>incluir(x,null,i),f)
+    return
+   }
    if(acao==='saldo'){
     tipo=tipo===pos?'input':pos;categoria='';busca='';apenas=false;limite=30;render();return
    }
    if(acao==='add'){
     const p=produtos[i]
     itens.set(i,{quantidade:Number(p.sugerido)>0?String(p.sugerido):'',unidade:p.unidade_compra||p.unidade||''})
-    for(const set of selecionados.values())set.add(i)
     lista();const x=$('[data-q="'+i+'"]');x.focus();x.select()
    }
    if(acao==='rem'){
