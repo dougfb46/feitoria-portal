@@ -1,7 +1,7 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
 <title>Compras com Malta · Feitoria</title>
-<style>
+<style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
 *{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#193e32;font:15px/1.5 system-ui}header{background:#153e31;color:white}header div,main{max-width:1080px;margin:auto;padding:18px 24px}header div,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header b,small{font:bold 12px system-ui;letter-spacing:1.3px}header span{color:#ffdc91}h1{font: bold 34px Georgia;margin:15px 0}h2{font-size:21px;margin:4px 0 16px}nav{margin:16px 0 24px;gap:5px}nav span{flex:1;border-top:4px solid #d6dcd3;padding:10px 2px;color:#637269}nav .on{border-color:#bd7920;color:#704206;font-weight:bold}nav .done{border-color:#347758}article,aside{background:white;border:1px solid #dedfd4;border-radius:18px;padding:24px;min-width:0}section{display:grid;grid-template-columns:2fr 1fr;gap:18px;align-items:start}.msg,.warn{padding:16px;border-radius:4px 15px 15px;background:#e7f3ea;margin:14px 0}.warn{background:#fff0d6;color:#77420c}button,input,select{font:inherit;border:1px solid #b8c9be;border-radius:10px;padding:10px;background:white;color:#174535;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #d6ac5a}form>button{background:#17543e;color:white;margin-top:18px;padding:13px 18px}input[type=number]{width:86px}label{display:block;margin:12px 0}input[type=checkbox]{accent-color:#17543e;width:18px;height:18px;vertical-align:middle}.row{padding:13px 0;border-bottom:1px solid #eee}ol{padding-left:20px}li{margin-bottom:12px}aside strong{font: bold 29px Georgia;display:block;margin:10px 0}small{color:#587361}a{color:inherit}p{margin:10px 0}footer{margin:20px 0;color:#56695f} @media(max-width:740px){section{display:block}aside{margin-top:12px}main,header div,article{padding:15px}nav span{flex-basis:30%;font-size:13px}h1{font-size:27px}}
 
 .chat{background:#eee9de;border-radius:14px;padding:14px;margin:12px 0}
@@ -75,6 +75,8 @@ form.onclick=e=>{
  const key=e.target.dataset.do
  if(!key)return
  if(key==='mista')return rodada(Number($('#pick').value))
+ if(/^lembrar[01]$/.test(key)){who=Number(key.at(-1));return move('reminder')}
+ if(key==='simularLembrete'){log('Lembrete simulado para '+vendors[who]+'.');return move('inbox')}
  if(key==='inbox')return move('inbox')
  if(key==='open0'||key==='open1'){who=Number(key.at(-1));note='';draft=[];channel='';return move('chat')}
  if(['WhatsApp','Foto','PDF','Link'].includes(key)){channel=key;note='';draft=[];return move('compose')}
@@ -96,8 +98,10 @@ if(i===1){
 if(stage==='preview'){
 html='<h2>Antes de enviar</h2>'+vendors.map((v,n)=>chat('Malta → '+v,out(request(n)+'<u>Responder à cotação 014 · '+v+'</u>'))).join('')+msg('Os links são separados. Depois do envio, abra cada conversa para atuar como fornecedor.')
 action='Simular envio pelo WhatsApp'}
+if(stage==='reminder'){
+ html='<h2>Lembrete para '+name+'</h2>'+chat('Malta → '+name,out('Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços até quinta às 18h?<br><br>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg<br><br>Pode responder por aqui ou pelo link da cotação 014.'))+btn('inbox','Voltar')+btn('simularLembrete','Simular lembrete')}
 if(stage==='inbox'){
-html='<h2>'+count+' de 2 respostas confirmadas</h2>'+msg('Escolha uma conversa para responder como fornecedor. Você pode testar um canal diferente em cada uma.')+vendors.map((v,n)=>row(v+' · '+(offers[n]?'Confirmada por '+offers[n][2]:'Entregue · aguardando preço'),btn('open'+n,offers[n]?'Revisar '+v:'Responder como '+v))).join('')
+html='<h2>'+count+' de 2 respostas confirmadas</h2><p>Quinta até 18h · '+(count?2:0)+' de 2 itens com preço</p><progress aria-label="Fornecedores que responderam" style="width:100%;accent-color:#14614d" max="2" value="'+count+'"></progress>'+msg('Escolha uma conversa para responder como fornecedor. Você pode testar um canal diferente em cada uma.')+vendors.map((v,n)=>row(v+' · '+(offers[n]?'Confirmada por '+offers[n][2]:'Entregue · aguardando preço'),btn('open'+n,offers[n]?'Revisar '+v:'Responder como '+v)+(offers[n]?'':btn('lembrar'+n,'Lembrar '+v)))).join('')
 if(count)action='Comparar propostas confirmadas'}
 if(stage==='chat'){
 privateView=true
@@ -125,7 +129,9 @@ html=chat(name+' ↔ Malta',bubble('<b>Malta · Confirma sua proposta?</b>'+deta
 action='Confirmar proposta'}
 if(stage==='compare'){
 const valid=[0,1].filter(n=>offers[n]&&sum(offers[n])>=minimum[n]).sort((a,b)=>sum(offers[a])-sum(offers[b]))
-html='<h2>Comparar propostas</h2>'+vendors.map((v,n)=>offers[n]?'<h3>'+v+' · '+offers[n][2]+'</h3>'+detail(offers[n])+(sum(offers[n])<minimum[n]?warn('Abaixo do mínimo de '+money(minimum[n])):''):row(v,'Sem resposta')).join('')+btn('inbox','Voltar às conversas')
+const linha=(label,fn)=>'<tr><th>'+label+'</th>'+offers.map((o,n)=>'<td>'+(o?fn(o,n):'Aguardando')+'</td>').join('')+'</tr>'
+const preco=j=>o=>money(o[j])+(count===2&&o[j]<Math.max(...offers.map(x=>x[j]))?'<br><strong>Menor preço</strong>':'')
+html='<h2>Comparar propostas</h2><p>Preço por kg · '+terms+'</p><div class="quadro"><table><thead><tr><th>Itens</th><th>Serra</th><th>Horta</th></tr></thead><tbody>'+linha('Cebola · '+q+' kg',preco(0))+linha('Tomate · '+t+' kg',preco(1))+linha('Total entregue',o=>'<b>'+money(sum(o))+'</b>')+linha('Mínimo',(o,n)=>minimum[n]?money(minimum[n])+(sum(o)<minimum[n]?'<br>Abaixo do mínimo':''):'Sem mínimo')+linha('Resposta',o=>o[2])+'</tbody></table></div>'+btn('inbox','Voltar às conversas')
 if(valid.length){html+=msg('Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick">'+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
 else html+=warn('Nenhuma proposta atende ao pedido mínimo. Revise a cotação.')}
 }
