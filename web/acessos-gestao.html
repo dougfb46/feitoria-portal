@@ -30,6 +30,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}input{fo
  <p class="sub">Mínimo de 10 caracteres. Quem recebeu senha provisória deve trocar aqui no primeiro acesso.</p>
  <div class="acoes" style="justify-content:flex-start"><button class="prim" id="bSenha">Trocar minha senha</button></div></form></div>
 <div id="dono" hidden>
+<section style="background:white;border:1px solid #d6ded6;border-radius:16px;padding:20px;margin:16px 0">
+ <small>OPERAÇÃO · MALTA</small>
+ <h2>Lembretes privados</h2>
+ <p id="estadoMalta" role="status">Consultando a escala…</p>
+ <div id="resumoMalta" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px"></div>
+ <p>Somente durante o turno, fora da pausa. Um aviso por tipo ao dia. A prévia não envia mensagens.</p>
+ <label>Tempo desde o início do checklist
+ <select id="tempoMalta"><option value="15">15 minutos</option><option value="30" selected>30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></label>
+ <label><input style="width:auto" id="pausaMalta" type="checkbox"> Pausar todos os lembretes</label>
+ <p><button id="salvarMalta" type="button" disabled>Salvar ajustes</button> <button id="reverMalta" type="button">Atualizar prévia</button></p>
+ <small>Retomar mantém a lista de destinatários autorizados. Não libera novos contatos.</small>
+</section>
  <div class="card"><h2>Novo gerente</h2><p class="sub">A conta é criada na hora, com uma senha provisória que aparece uma única vez. Passe a senha pessoalmente para a pessoa.</p>
  <form id="fNovo"><div class="grid2"><div><label for="nNome">Nome completo</label><input id="nNome" maxlength="120" required></div>
  <div><label for="nEmail">E-mail</label><input id="nEmail" type="email" maxlength="200" required autocomplete="off"></div></div>
@@ -51,6 +63,25 @@ const quando=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paul
 const PAPEL={dono:'Dono',gerente:'Gerente',equipe:'Equipe'};
 async function call(fn,body){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({restaurant_id:unit,...body})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||d.error||'Não foi possível concluir agora.');return d;}
 let D=null,alvo=null,maltaInstalado=false;
+let anteriorMalta=null;
+async function previsualizar(salvar=false){
+ const status=el('estadoMalta'),grid=el('resumoMalta');
+ el('salvarMalta').disabled=el('reverMalta').disabled=true;grid.replaceChildren();
+ try{
+  const r=await call('malta-proativo',salvar?{op:'ajustar',anterior:anteriorMalta,minutos:Number(el('tempoMalta').value),pausado:el('pausaMalta').checked}:{op:'painel'});
+  anteriorMalta=r.config.id;el('tempoMalta').value=r.config.minutos;el('pausaMalta').checked=r.config.pausado;
+  status.textContent=(salvar?'Ajustes salvos. ':'')+(r.config.pausado?'Pausado':r.piloto?'Piloto restrito':'Simulação · sem disparos')+' · '+new Date().toLocaleTimeString('pt-BR');
+  for(const [k,label] of Object.entries({vinculos:'Vínculos',turnos:'Em turno',checklist:'Checklists',assinatura:'Assinaturas',tarefa:'Tarefas vencidas',ocorrencias:'Ocorrências abertas',compras:'Compras solicitadas'})){
+   const item=document.createElement('div'),n=document.createElement('strong');
+   item.style.cssText='padding:14px;background:#f3f6f2;border-radius:12px';n.style.cssText='display:block;font-size:24px;color:#19523d';
+   n.textContent=r[k]??'—';item.append(n,label);grid.append(item);
+  }
+  el('salvarMalta').disabled=false;
+ }catch(e){status.textContent=e.message}
+ finally{el('reverMalta').disabled=false}
+}
+el('salvarMalta').onclick=()=>previsualizar(true);
+el('reverMalta').onclick=()=>previsualizar();
 const msg=(t,ok)=>{el('msg').innerHTML=`<p class="${ok?'ok':'erro'}">${esc(t)}</p>`;};
 async function carregar(){
  try{D=await call('gestao-acessos',{acao:'listar'});}catch(e){el('unidade').textContent='';msg(e.message);return;}
@@ -58,6 +89,7 @@ async function carregar(){
  el('eu').textContent=(D.eu.nome?D.eu.nome+' · ':'')+D.eu.email+' · '+(PAPEL[D.eu.papel]||D.eu.papel);
  el('dono').hidden=!D.pode_gerenciar;
  if(!D.pode_gerenciar)return;
+ void previsualizar();
  if(!maltaInstalado){maltaInstalado=true; await instalarPermissoesMalta({call,host:el('dono')});}
  el('lista').innerHTML=`<table style="min-width:640px"><thead><tr><th>Pessoa</th><th>Papel</th><th>Último acesso</th><th></th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td><b>${esc(p.nome||'—')}</b><br><small>${esc(p.email)}</small></td><td>${p.papeis.map(x=>`<span class="tag">${esc(PAPEL[x.papel]||x.papel)}${x.todas_unidades?' · todas as unidades':''}</span>`).join(' ')}</td><td>${quando(p.ultimo_acesso)}</td><td>${p.sou_eu?'<small>você</small>':p.papeis.some(x=>!x.todas_unidades)?`<button data-r="${esc(p.id)}">Retirar acesso</button>`:''}</td></tr>`).join('')}</tbody></table>`;
  el('lista').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{alvo=D.pessoas.find(p=>p.id===b.dataset.r);el('rQuem').textContent=(alvo.nome||'')+' · '+alvo.email;el('rMot').value='';el('dlg').showModal();});

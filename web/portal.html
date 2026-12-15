@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Portal do Colaborador — Feitoria</title>
 <script>
@@ -91,6 +92,24 @@
 // Identidade: PIN + data de nascimento + aparelho vinculado.
 const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/portal";
 const TOKEN_UNIDADE = new URLSearchParams(location.search).get("u") || "";
+const assinaturaRapida=new URLSearchParams(location.search).get('assinar')==='1';
+const destino=location.hash.slice(1);
+const viaGov=d=>/^(contrato|aditivo)(_|$)/i.test(d.tipo)||/\b(contrato|aditivo)\b/i.test(d.titulo);
+function pendenciasMobile(){
+  const docs=sessao.documentos.filter(d=>d.pendente||viaGov(d));
+  const alvo=docs.find(d=>d.id===destino);
+  if(alvo)return abrir(alvo.id);
+  app.innerHTML='<div class="carta"><h1>Meus documentos</h1><p class="sub">Confira o documento antes de decidir. Em caso de divergência, fale com a gestão.</p><div id="pendencias"></div><button id="fim" class="discreto">Sair</button></div>';
+  const lista=document.getElementById('pendencias');
+  if(!docs.length)lista.textContent='Nenhuma assinatura pendente.';
+  for(const doc of docs){
+    const b=document.createElement('button');
+    b.style.cssText='margin-bottom:12px;text-align:left;overflow-wrap:anywhere';
+    b.textContent=doc.titulo+(viaGov(doc)?' · GOV.BR':' · Conferir');
+    b.onclick=()=>abrir(doc.id);lista.append(b);
+  }
+  document.getElementById('fim').onclick=encerrarPortal;
+}
 
 const app = document.getElementById("app");
 /* A07 da revisão: dado do servidor entra como texto, nunca como marcação. */
@@ -188,7 +207,7 @@ async function entrar(){
   nascimento = document.getElementById("nasc").value;
   if(!/^[0-9]{4,6}$/.test(pin) || !nascimento) return telaEntrar("Informe um PIN de 4 a 6 números e sua data de nascimento.");
   bt.disabled = true; bt.textContent = "Entrando…";
-  try { sessao = await chamar({ action:"entrar" }); telaInicio(); }
+  try { sessao = await chamar({ action:"entrar" }); if(assinaturaRapida){manterSessao();return pendenciasMobile()} telaInicio(); }
   catch(e){ pin = ""; telaEntrar(e.message); }
 }
 
@@ -326,6 +345,7 @@ async function abrir(id){
   app.innerHTML = `<div class="carta"><p class="vazio">Abrindo…</p></div>`;
   try {
     const d = await chamar({ action:"abrir", id });
+    const gov=viaGov(sessao.documentos.find(x=>x.id===id)||d);
     app.innerHTML = `
       <div class="carta">
         <h1>${esc(d.titulo)}</h1>
@@ -337,7 +357,13 @@ async function abrir(id){
         <p class="sub" style="margin:8px 0 0;font-size:12px">
           Não abriu? <a href="${esc(d.url)}" target="_blank" rel="noopener">toque aqui</a>.
           O link vale por 5 minutos.</p>
-        ${(d.exige_assinatura && !d.ja_assinei) ? `
+        ${gov && !d.ja_assinei ? `
+          <h2>Assinar pelo GOV.BR</h2>
+          <p>Baixe o PDF original pelo link acima. Entre no assinador oficial, selecione o arquivo e baixe o PDF assinado. Não use “Imprimir”.</p>
+          <p><a href="https://www.gov.br/pt-br/servicos/assinatura-eletronica" target="_blank" rel="noopener noreferrer">Abrir o assinador oficial ↗</a></p>
+          <p><a href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">Validar o arquivo no ITI ↗</a></p>
+          <p>Entregue o PDF assinado à gestão em canal privado combinado. Esta tela não registra a conclusão externa.</p>
+        ` : (d.exige_assinatura && !d.ja_assinei) ? `
           <div class="aceite">${esc(d.texto_aceite)}</div>
           <label>Digite seu PIN para assinar</label>
           <input class="pin" id="pin-assinar" type="password" inputmode="numeric"
@@ -346,7 +372,7 @@ async function abrir(id){
           <button id="assinar" style="margin-top:12px">Assinar documento</button>` : ""}
         <button class="discreto" id="voltar" style="margin-top:10px">Voltar</button>
       </div>`;
-    document.getElementById("voltar").onclick = voltar;
+    document.getElementById("voltar").onclick = assinaturaRapida ? encerrarPortal : voltar;
     const bt = document.getElementById("assinar");
     if(bt) bt.onclick = () => assinar(id, bt);
   } catch(e){ telaInicio(e.message); }
@@ -471,7 +497,26 @@ async function voltar(){
   catch(e){ sessao=null; pin=""; telaEntrar(e.message); }
 }
 
-telaEntrar();
+function demonstracao(){
+ app.innerHTML=`<div class="carta" style="border-top:5px solid var(--ambar)">
+ <strong style="color:var(--verde);letter-spacing:.1em">MALTA · SIMULAÇÃO</strong>
+ <h1>Recebimento de uniforme</h1>
+ <p class="sub">Documento fictício · Sem efeito de assinatura</p>
+ <section style="padding:16px;border:1px solid var(--borda);border-radius:14px;margin:20px 0">
+ <b>Equipe de demonstração</b><p>Uma camisa social e um avental. Nenhum material foi entregue neste teste.</p>
+ <p>Esta simulação não pede PIN, não registra aceite e não envia dados.</p></section>
+ <label><input type="checkbox" style="width:auto" id="li"> Li o exemplo e quero testar o recibo.</label>
+ <button disabled id="simular">Simular recebimento</button>
+ <button class="discreto" id="divergencia">Encontrei uma divergência</button></div>`;
+ const bt=document.getElementById('simular');
+ document.getElementById('li').onchange=e=>bt.disabled=!e.target.checked;
+ function fim(ok){
+ app.innerHTML='<div class="carta"><strong>MALTA · SIMULAÇÃO</strong><h1>'+(ok?'Recibo de teste DEMO-01':'Assinatura interrompida')+'</h1><p>'+(ok?'Nenhuma assinatura foi gravada.':'Em um caso real, informe a divergência à gestão antes de assinar.')+'</p><button id="repetir">Repetir teste</button></div>';
+ document.getElementById('repetir').onclick=demonstracao;
+ }
+ bt.onclick=()=>fim(true);document.getElementById('divergencia').onclick=()=>fim(false);
+}
+if(new URLSearchParams(location.search).get('demo')==='assinatura')demonstracao();else telaEntrar();
 </script>
 <footer class="employee-footer">Feitoria · Portal do colaborador<br><a href="privacidade.html">Privacidade e proteção dos seus dados</a></footer><script src="malta-equipe.js"></script><script src="assets/employee-theme.js"></script></body>
 </html>
