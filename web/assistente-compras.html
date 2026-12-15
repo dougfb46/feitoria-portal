@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><link rel="stylesheet" href="compras-rodada.css?v=1512c"><link rel="stylesheet" href="compras-semana.css?v=1512c"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><link rel="stylesheet" href="compras-rodada.css?v=1512f"><link rel="stylesheet" href="compras-semana.css?v=1512f"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
 :root{--ink:#142b35;--verde:#08664e;--suave:#526471;--borda:#dce5e7;--base:#f3f6f8;--mint:#e0f4ed}
 body{background:var(--base);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 main,.shell{max-width:1040px;padding:0 26px;margin:auto}
@@ -357,7 +357,8 @@ const mais=icone('M5 12h14M12 5v14')
 const dataBR=d=>d?d.split('-').reverse().join('/'):''
 const rotuloCiclo=k=>/^Semana \d{4}-\d\d-\d\d$/.test(k)?'Semana de '+dataBR(k.slice(7)):k
 const emPortal=f=>canalCompra(f)==='Portal'||/\b(brf|minerva|pama|spal|coca[ -]*cola)\b/i.test(f?.nome)
-function itemId(i){return JSON.stringify([chaveItem(i.descricao),chaveItem(i.unidade),Number(i.quantidade)])}
+function produtoDetalhado(i){return i.descricao+(i.especificacao?' ('+i.especificacao+')':'')}
+function itemId(i){return JSON.stringify([chaveItem(i.descricao),chaveItem(i.unidade),chaveItem(i.especificacao||''),Number(i.quantidade)])}
 function organizarCotacoes(painel){
  // Deduplicar antes de filtrar por situação. Uma revisão fechada também substitui a anterior.
  const vistos=new Set(),recentes=[],porRef=new Map()
@@ -411,7 +412,7 @@ function etapaCotacao(q){
  return revisao?{tipo:'revisar',status:revisao,cor:'pendente',ordem:1}:{tipo:'pronta',status:'Pronta',cor:'ok',ordem:4}
 }
 function tituloCesta(itens){
- const resumo=itens.slice(0,2).map(i=>i.descricao+' · '+String(Number(i.quantidade)).replace('.',',')+' '+i.unidade).join(' / ')
+ const resumo=itens.slice(0,2).map(i=>produtoDetalhado(i)+' · '+String(Number(i.quantidade)).replace('.',',')+' '+i.unidade).join(' / ')
  return resumo+(itens.length>2?' + '+(itens.length-2)+' '+(itens.length===3?'item':'itens'):'')
 }
 function repetirCesta(q){
@@ -425,7 +426,7 @@ function linhaCotacao(q,mostrarNome){
  const msg=emPortal(f)?'Abrir portal':espera?sino+' Lembrar':'Preparar envio'
  const acao=!retorno?'<button data-mensagem="'+esc(q.ref)+'">'+msg+'</button>':''
  const buttons='<button class="quiet" data-cotacao="'+esc(q.ref)+'" '+(espera?'data-responder':'')+'>'+(espera?'Registrar resposta':'Revisar')+'</button>'+acao+repetirCesta(q)
- return '<div class="proposta" data-status="'+tipo+'" data-busca="'+esc(chaveItem([nome(d.fornecedor_id),...d.itens.map(i=>i.descricao)].join(' ')))+'"><div class="resposta"><p>'+identificacao+'<span class="selo '+cor+'">'+status+'</span></p><p>'+esc(tituloCesta(d.itens))+' · '+esc(detalhe)+(retorno?' · '+money(q.total_centavos):'')+'</p></div>'+(dados.ativa?'<div class="actions">'+buttons+'</div>':'')+'</div>'
+ return '<div class="proposta" data-status="'+tipo+'" data-busca="'+esc(chaveItem([nome(d.fornecedor_id),...d.itens.map(produtoDetalhado)].join(' ')))+'"><div class="resposta"><p>'+identificacao+'<span class="selo '+cor+'">'+status+'</span></p><p>'+esc(tituloCesta(d.itens))+' · '+esc(detalhe)+(retorno?' · '+money(q.total_centavos):'')+'</p></div>'+(dados.ativa?'<div class="actions">'+buttons+'</div>':'')+'</div>'
 }
 function painelRodadas(){
  const {qs,grupos,seletor}=selecionarRodada()
@@ -510,7 +511,7 @@ function configurarResumo(c){
   c.querySelectorAll('section.panel').forEach((card,i)=>{
    const d=dados.cotacoes[i]?.dados
    if(!d)return
-   card.hidden=!chaveItem([nome(d.fornecedor_id),d.ciclo,d.estado,...d.itens.map(x=>x.descricao)].join(' ')).includes(termo)
+   card.hidden=!chaveItem([nome(d.fornecedor_id),d.ciclo,d.estado,...d.itens.map(produtoDetalhado)].join(' ')).includes(termo)
    if(!card.hidden)n++
   })
   el('historico-n').textContent=n+' de '+dados.cotacoes.length+' cotações'
@@ -521,7 +522,7 @@ function referenciaAnterior(ref,item,preco){
  if(!origem?.criado_em||!preco)return ''
  const anterior=dados.recentes.filter(c=>c.dados.fornecedor_id===origem.dados.fornecedor_id&&c.dados.ciclo!==origem.dados.ciclo&&c.dados.estado==='respondida'&&Date.parse(c.criado_em)<Date.parse(origem.criado_em))
  for(const c of anterior){
-  const iguais=c.dados.itens.filter(x=>chaveItem(x.descricao)===chaveItem(item.descricao)&&chaveItem(x.unidade)===chaveItem(item.unidade)&&Number(x.quantidade)===Number(item.quantidade))
+  const iguais=c.dados.itens.filter(x=>itemId(x)===itemId(item))
   if(!iguais.length)continue
   if(iguais.length!==1||!(Number(iguais[0].preco)>0))return ''
   const antes=Math.round(Number(iguais[0].preco)*100),agora=Math.round(preco*100)
@@ -538,11 +539,11 @@ function quadro(g){
  const linha=(titulo,vals)=>'<tr'+(titulo==='Total entregue'?' class="total"':'')+'><th scope="row">'+esc(titulo)+'</th>'+vals.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
  const linhas=propostas[0].itens.map(i=>{
   const vals=propostas.map(p=>{
-   const itens=p.itens.filter(x=>chaveItem(x.descricao)===chaveItem(i.descricao)&&chaveItem(x.unidade)===chaveItem(i.unidade)&&Number(x.quantidade)===Number(i.quantidade))
+   const itens=p.itens.filter(x=>itemId(x)===itemId(i))
    return itens.length===1&&Number(itens[0].preco)>0?Number(itens[0].preco):null
   })
   const min=Math.min(...vals.filter(Boolean))
-  return linha(i.descricao+' · '+Number(i.quantidade)+' '+i.unidade,vals.map((v,n)=>valor(v)+referenciaAnterior(g.propostas[n].ref,i,v)+(vals.filter(Boolean).length>1&&v===min&&vals.some(x=>x>min)?'<br><strong>Menor preço</strong>':'')))
+  return linha(produtoDetalhado(i)+' · '+Number(i.quantidade)+' '+i.unidade,vals.map((v,n)=>valor(v)+referenciaAnterior(g.propostas[n].ref,i,v)+(vals.filter(Boolean).length>1&&v===min&&vals.some(x=>x>min)?'<br><strong>Menor preço</strong>':'')))
  }).join('')
  return '<div class="quadro" tabindex="0" role="region" aria-label="Preços por fornecedor"><table><thead><tr><th scope="col">Preço unitário</th>'+propostas.map(p=>'<th scope="col">'+esc(nome(p.fornecedor_id))+'</th>').join('')+'</tr></thead><tbody>'+linhas+linha('Frete',propostas.map(p=>valor(p.frete)))+linha('Desconto',propostas.map(p=>valor(p.desconto)))+linha('Total entregue',g.propostas.map(p=>'<strong>'+money(p.total_centavos)+'</strong>'+rotuloCusto(g,p)))+linha('Condições',propostas.map(p=>esc(p.condicoes||'Conferir')))+linha('Validade',propostas.map(p=>esc(p.validade?.split('-').reverse().join('/')||'Confirmar')))+linha('Próximo passo',g.propostas.map(p=>'<button data-cotacao="'+esc(p.ref)+'">Ver condições</button>'+(dados.ativa?'<br><a href="'+link('compras.html',{cotacao:p.ref})+'">Preparar compra</a>':'')))+'</tbody></table></div>'
 }
@@ -636,8 +637,8 @@ function configurarLista(c){
 
 
 function formFornecedor(f=null,nomeNovo='',sugestao=null,aoCadastrar=null,origem=null){
- const v=f?.dados??{},d=dialogo(f?'Editar fornecedor':'Cadastrar fornecedor','<form><label>Canal de compra<select id="canal-compra"><option>A confirmar</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option></select></label><label>Nome comercial<input name="nome" required maxlength="180"></label><label>Categoria<input name="categoria" maxlength="120" placeholder="Hortifruti, carnes, bebidas…"></label><label>Representante / contato comercial<input name="contato" maxlength="120"></label><label>WhatsApp com DDI e DDD<input name="whatsapp" placeholder="55 + DDD + número" maxlength="30"></label><label>E-mail comercial<input name="email" type="email" maxlength="180"></label><label>Site<input name="site" type="url" placeholder="https://" maxlength="300"></label><label>Prazo usual de entrega (dias)<input name="prazo_dias" type="number" min="0" max="90"></label><label>Observações comerciais<textarea name="observacao" maxlength="500"></textarea></label><label><input name="ativo" type="checkbox"> Fornecedor ativo</label><label>Motivo do cadastro ou revisão<textarea name="motivo" required minlength="5" maxlength="500"></textarea></label><button type="submit" class="primary">Salvar fornecedor</button></form>'),form=d.querySelector('form'),ref=f?.ref??crypto.randomUUID(),req=crypto.randomUUID();
- for(const k of ['nome','categoria','contato','whatsapp','email','site','prazo_dias','observacao'])form.elements[k].value=v[k]??(k==='nome'?nomeNovo:k==='prazo_dias'?'':'');form.elements.ativo.checked=v.ativo??true;
+ const v=f?.dados??{},d=dialogo(f?'Editar fornecedor':'Cadastrar fornecedor','<form><label>Canal de compra<select id="canal-compra"><option>A confirmar</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option></select></label><label>Nome comercial<input name="nome" required maxlength="180"></label><label>Categoria<input name="categoria" maxlength="120" placeholder="Hortifruti, carnes, bebidas…"></label><label>Representante / contato comercial<input name="contato" maxlength="120"></label><label>WhatsApp com DDI e DDD<input name="whatsapp" placeholder="55 + DDD + número" maxlength="30"></label><label>Telefone da empresa com DDD<input name="telefone_comercial" type="tel" maxlength="30" placeholder="Telefone geral, separado do WhatsApp"></label><label>E-mail comercial<input name="email" type="email" maxlength="180"></label><label>Site<input name="site" type="url" placeholder="https://" maxlength="300"></label><label>Prazo usual de entrega (dias)<input name="prazo_dias" type="number" min="0" max="90"></label><label>Observações comerciais<textarea name="observacao" maxlength="500"></textarea></label><label><input name="ativo" type="checkbox"> Fornecedor ativo</label><label>Motivo do cadastro ou revisão<textarea name="motivo" required minlength="5" maxlength="500"></textarea></label><button type="submit" class="primary">Salvar fornecedor</button></form>'),form=d.querySelector('form'),ref=f?.ref??crypto.randomUUID(),req=crypto.randomUUID();
+ for(const k of ['nome','categoria','contato','whatsapp','telefone_comercial','email','site','prazo_dias','observacao'])form.elements[k].value=v[k]??(k==='nome'?nomeNovo:k==='prazo_dias'?'':'');form.elements.ativo.checked=v.ativo??true;
  if(origem){
   const p=document.createElement('p');p.textContent='Esta revisão vai associar '+origem.nome+' à ficha abaixo. Não altera notas ou pedidos anteriores.';form.prepend(p)
  }
@@ -679,8 +680,8 @@ function formCotacao(q=null,fornecedorId=null,duplicar=null,situacao=null){
  const v=q?.dados??(duplicar?{...duplicar.dados,fornecedor_id:'',estado:'rascunho',condicoes:'',prazo_resposta:duplicar.dados.prazo_resposta<dados.hoje?dados.hoje:duplicar.dados.prazo_resposta,frete:'',desconto:'',validade:null,itens:duplicar.dados.itens.map(i=>({...i,preco:null}))}:{}),ativos=dados.fornecedores.filter(f=>f.dados.ativo||f.ref===v.fornecedor_id);if(!ativos.length){aviso('Cadastre um fornecedor ativo antes de preparar cotação.',true);return;}
  const d=dialogo(q?'Atualizar cotação':'Preparar cotação','<form><label>Fornecedor<select name="fornecedor_id" required><option value="">Selecione</option>'+ativos.map(f=>'<option value="'+f.ref+'">'+esc(f.dados.nome)+(f.dados.ativo?'':' · inativo')+'</option>').join('')+'</select></label><label>Ciclo de comparação<input name="ciclo" required maxlength="80"></label><h3>Itens da cotação</h3><div data-cesta></div><button data-adicionar type="button">+ Adicionar produto</button><p class="sub">Use a mesma cesta e embalagem para todos os fornecedores. Deixe o preço vazio ao solicitar; complete quando receber a resposta.</p><label>Situação<select name="estado"><option value="rascunho">Preparada para revisar</option><option value="solicitada">Já enviei, aguardando resposta</option><option value="respondida">Resposta recebida</option><option value="encerrada">Encerrada</option></select></label><label>Responder até<input name="prazo_resposta" type="date" required></label><label>Validade da proposta<input name="validade" type="date"></label><label>Frete total (R$; informe 0 se não houver)<input name="frete" type="number" min="0" step="0.01"></label><label>Desconto total (R$; informe 0 se não houver)<input name="desconto" type="number" min="0" step="0.01"></label><label>Condições: marca, prazo, pagamento e pedido mínimo<textarea name="condicoes" maxlength="500" rows="3"></textarea></label><label>Motivo / o que foi conferido<textarea name="motivo" required minlength="5" maxlength="500"></textarea></label><button type="submit" class="primary">Salvar cotação</button></form>'),form=d.querySelector('form'),ref=q?.ref??crypto.randomUUID(),req=crypto.randomUUID();
  const init={fornecedor_id:v.fornecedor_id??fornecedorId??'',ciclo:v.ciclo??(aba==='resumo'&&rodadaAtual||dados.ciclo),estado:situacao??v.estado??'rascunho',prazo_resposta:v.prazo_resposta??dados.hoje,validade:v.validade??'',frete:v.frete??'',desconto:v.desconto??'',condicoes:v.condicoes??''};for(const [k,x]of Object.entries(init))form.elements[k].value=x;
- function adicionarItem(i={}){const row=document.createElement('div');row.className='cesta-item';row.innerHTML='<label>Produto<input data-campo="descricao" required minlength="2" maxlength="180"></label><label>Quantidade<input data-campo="quantidade" type="number" required min="0.000001" max="1000000" step="0.000001"></label><label>Unidade / embalagem<input data-campo="unidade" required maxlength="20" placeholder="kg, cx, un…"></label><label>Preço por unidade (R$)<input data-campo="preco" type="number" min="0.01" max="1000000" step="0.01"></label><button type="button" aria-label="Remover produto">Remover</button>';for(const x of row.querySelectorAll('[data-campo]'))x.value=i[x.dataset.campo]??'';row.querySelector('button').onclick=()=>row.remove();form.querySelector('[data-cesta]').append(row);}
- const itens=v.itens??dados.reposicao.filter(x=>!fornecedorId||String(x.fornecedor??'').toLocaleLowerCase('pt-BR')===nome(fornecedorId).toLocaleLowerCase('pt-BR')).map(x=>({descricao:x.nome,quantidade:x.quantidade,unidade:x.unidade,preco:null}));for(const i of itens.length?itens:[{}])adicionarItem(i);form.querySelector('[data-adicionar]').onclick=()=>adicionarItem();
+ function adicionarItem(i={}){const row=document.createElement('div');row.className='cesta-item';row.innerHTML='<label>Produto<input data-campo="descricao" required minlength="2" maxlength="180"></label><input type="hidden" data-campo="catalog_id"><label style="grid-column:1/-1">Especificação para esta cotação<input data-campo="especificacao" maxlength="240" placeholder="Variedade, corte, peso por embalagem ou marca exigida"></label><label>Quantidade<input data-campo="quantidade" type="number" required min="0.000001" max="1000000" step="0.000001"></label><label>Unidade / embalagem<input data-campo="unidade" required maxlength="20" placeholder="kg, cx, un…"></label><label>Preço por unidade (R$)<input data-campo="preco" type="number" min="0.01" max="1000000" step="0.01"></label><button type="button" aria-label="Remover produto">Remover</button>';for(const x of row.querySelectorAll('[data-campo]'))x.value=i[x.dataset.campo]??'';if(i.catalog_id)row.querySelector('[data-campo="descricao"]').readOnly=true;row.querySelector('button').onclick=()=>row.remove();form.querySelector('[data-cesta]').append(row);}
+ const itens=v.itens??dados.reposicao.filter(x=>!fornecedorId||String(x.fornecedor??'').toLocaleLowerCase('pt-BR')===nome(fornecedorId).toLocaleLowerCase('pt-BR')).map(x=>({catalog_id:x.catalog_id,descricao:x.nome,quantidade:x.quantidade,unidade:x.unidade,preco:null}));for(const i of itens.length?itens:[{}])adicionarItem(i);form.querySelector('[data-adicionar]').onclick=()=>adicionarItem();
  import('./compras-leitor.js').then(({instalarLeitor})=>{if(form.isConnected)instalarLeitor(form)}).catch(()=>{if(form.isConnected)d.querySelector('.erro').textContent='Leitor indisponível. O preenchimento manual continua disponível.'});
  form.onsubmit=e=>{
   e.preventDefault()
@@ -699,7 +700,7 @@ function mensagem(q){const f=dados.fornecedores.find(f=>f.ref===q.dados.forneced
   dialogo('Compra por portal','<p>'+esc(f.nome)+' · confira a unidade de faturamento, quantidades, frete e desconto. Registre os preços na cotação e aguarde aprovação antes de finalizar.</p>'+(f.ativo?linkPortal(f):'Fornecedor inativo')+'<pre style="white-space:pre-wrap">'+esc(q.mensagem)+'</pre>');
   return;
  }
- if(q.dados.estado==='solicitada')q={...q,mensagem:'Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços destes itens?\n\n'+q.dados.itens.map(i=>'- '+i.descricao+' — '+Number(i.quantidade)+' '+i.unidade).join('\n')+'\n\nPode informar também o frete e a previsão de entrega?'}
+ if(q.dados.estado==='solicitada')q={...q,mensagem:'Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços destes itens?\n\n'+q.dados.itens.map(i=>'- '+produtoDetalhado(i)+' — '+Number(i.quantidade)+' '+i.unidade).join('\n')+'\n\nPode informar também o frete e a previsão de entrega?'}
  const preparar=dados.ativa&&q.dados.estado==='rascunho'&&f?.ativo&&dados.porRef.has(q.ref)
  const registrar=preparar?'<p>'+(q.malta?.estado==='pausado'?'Envio automático pelo Malta pausado. ':'')+'Depois de enviar, confirme o registro na cotação.</p><button type="button" class="primary" data-enviado>Já enviei · revisar registro</button>':''
  const d=dialogo('Texto da cotação — confira antes de enviar','<textarea rows="11" readonly></textarea><div class="acoes"><button data-copiar>Copiar texto</button>'+(f?.ativo&&f?.whatsapp?'<a class="botao" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(f.whatsapp)+'?text='+encodeURIComponent(q.mensagem)+'">Abrir WhatsApp com rascunho ↗</a>':'')+(f?.ativo&&f?.email?'<a class="botao" href="mailto:'+encodeURIComponent(f.email)+'?subject='+encodeURIComponent('Cotação — Feitoria da Cerveja')+'&amp;body='+encodeURIComponent(q.mensagem)+'">Preparar e-mail ↗</a>':'')+'</div>'+registrar);d.querySelector('textarea').value=q.mensagem;d.querySelector('[data-copiar]').onclick=async()=>{try{await navigator.clipboard.writeText(q.mensagem);d.querySelector('[data-copiar]').textContent='Texto copiado';}catch{d.querySelector('textarea').select();d.querySelector('.erro').textContent='Selecione e copie o texto acima.';}};
@@ -731,10 +732,15 @@ async function montarCatalogo(){
  const alvo=semana||diretorio
  if(!alvo)return
  try{
-  const [m,c]=await Promise.all([import('./compras-semana.js?v=1512c'),obterBase()])
+  const [m,c]=await Promise.all([import('./compras-semana.js?v=1512f'),obterBase()])
   if(!alvo.isConnected)return
   if(semana){
-   m.montarSemana(semana,c,{selecionados:listaSemana,ativa:dados.ativa,abrir:abrirRodada,estoque:link('estoque.html')})
+   const salvarFicha=dados.dono&&dados.ativa?async(p,campos)=>{
+    const resposta=await call('salvar_ficha',{...campos,catalog_id:p.catalog_id,anterior:p.ficha_id||null,requisicao:crypto.randomUUID()})
+    requisicaoBase=null
+    return resposta
+   }:null
+   m.montarSemana(semana,c,{selecionados:listaSemana,ativa:dados.ativa,abrir:abrirRodada,estoque:link('estoque.html'),salvarFicha})
    const n=c.produtos.filter(p=>p.tipo==='input').length
    if(!semana.closest('details').querySelector('summary .ok'))semana.closest('details').querySelector('summary small').textContent=n+(n===1?' insumo':' insumos')+' · por categoria ou fornecedor'
   }else{
@@ -757,7 +763,7 @@ async function abrirRodada(simular,inicial=[...listaSemana.values()]){
  el('outros').open=false
  aviso('Buscando estoque e fornecedores da unidade…')
  try{
-  const [{novaCotacao},catalogo]=await Promise.all([import('./compras-rodada.js?v=1512c'),obterBase()])
+  const [{novaCotacao},catalogo]=await Promise.all([import('./compras-rodada.js?v=1512f'),obterBase()])
   aviso('')
   novaCotacao({catalogo,inicial,unidade:dados.unidade,hoje:dados.hoje,simular,autenticada:true,existentes:dados.cotacoes,
    salvar:payload=>call('salvar',payload),
