@@ -122,12 +122,18 @@ export function simularRodada(root, rodada, voltar) {
     const link = f.canal === 'WhatsApp', portal = f.canal === 'Portal'
     const cabecalho = link ? 'Oi! Aqui é o Malta da Feitoria. Pode me passar os preços para ' + unidade + ' até ' + prazo + '?' :
       portal ? 'Consulte o carrinho de ' + f.nome + ' e registre os preços. O portal do fornecedor não será acessado.' :
-      'O canal deste fornecedor está a confirmar. Registre os valores manualmente.'
+      'Registre os valores manualmente.' + (f.canal === 'A confirmar' ? ' Você também pode testar o convite por WhatsApp sem alterar o cadastro.' : '')
     tela(f.nome, '<section class="nc-card"><h3>' + (link ? 'WhatsApp · Rascunho do Malta' : portal ? 'Compra por portal' : 'Consulta manual') +
       '</h3><p>' + esc(cabecalho) + '</p><ul>' + f.itens.map(i => '<li>' + esc(i.rotulo) + '</li>').join('') + '</ul>' +
       (link ? '<p>Inclua também o frete e o desconto. É só uma cotação. Obrigado!</p>' : '') + '</section>' +
-      acoes(botao('voltar', 'Voltar'), botao('abrir', link ? 'Simular envio pelo WhatsApp' : 'Registrar preços', true)), {
+      acoes(botao('voltar', 'Voltar'), f.canal === 'A confirmar' ? botao('testar', 'Testar convite do Malta') : '',
+        botao('abrir', link ? 'Simular envio pelo WhatsApp' : 'Registrar preços', true)), {
         voltar: inicio,
+        testar() {
+          if (f.canal !== 'A confirmar') return
+          f.canal = 'WhatsApp'
+          convite(f)
+        },
         abrir() {
           if (!link) return responder(f)
           f.enviado = true

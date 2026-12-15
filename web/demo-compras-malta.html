@@ -322,8 +322,8 @@ if(typeof window!=='undefined'&&window.document&&!location.hash.startsWith('#con
   <h1 style="font-size:clamp(32px,5vw,44px);margin:6px 0">Nova <span>cotação</span></h1></div>
   <div class="nc-card"><h2>Com os cadastros da Feitoria</h2>
   <p style="margin:9px 0 18px">Escolha produtos pelo saldo da Takeat e veja os fornecedores da unidade e os emitentes das notas.</p>
-  <div class="nc-actions"><a class="nc-link primary" href="assistente-compras.html#nova-cotacao">+ Nova cotação</a>
-  <a class="nc-link" href="assistente-compras.html#simular">Simular com meus cadastros</a></div>
+  <div class="nc-actions"><a class="nc-link primary" href="assistente-compras.html?v=20261215b#nova-cotacao">+ Nova cotação</a>
+  <a class="nc-link" href="assistente-compras.html?v=20261215b#simular">Simular com meus cadastros</a></div>
   <small style="display:block;margin-top:13px">Requer acesso à gestão. A nova cotação só grava rascunhos quando você confirmar. Envios pelo Malta pausados.</small></div>
   <div class="nc-card"><h2>Testar sem entrar</h2><p style="margin:9px 0 15px">Monte sua lista e simule as respostas, a aprovação, o recebimento e a conta a pagar com dados fictícios.</p>
   <button id="teste-livre" type="button">Usar produtos de exemplo →</button><p role="alert" id="erro-teste"></p></div>
@@ -332,13 +332,13 @@ if(typeof window!=='undefined'&&window.document&&!location.hash.startsWith('#con
  iniciar.onclick=async()=>{
   iniciar.disabled=true
   try{
-   const {novaCotacao}=await import('./compras-rodada.js')
+   const {novaCotacao}=await import('./compras-rodada.js?v=20261215b')
    const hoje=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
    const produtos=[
-    ['Tomate','Hortifruti','kg',3,8],['Cebola','Hortifruti','kg',5,4],['Limão','Hortifruti','kg',2],['Batata','Hortifruti','kg',9],
+    ['Tomate','Hortifruti','kg',3,8],['Cebola','Hortifruti','kg',5,4],['Limão','Hortifruti','kg',0],['Batata','Hortifruti','kg',9],
     ['Água com gás','Bebidas','un',14,24],['Suco de laranja','Bebidas','L',6],['Malte pilsen','Cervejaria','kg',30],
     ['Alcatra','Carnes','kg',8],['Costela suína','Carnes','kg',2,6],['Filé de frango','Carnes','kg',5],
-    ['Óleo de soja','Mercearia','L',7],['Farinha de trigo','Mercearia','kg',4],['Guardanapo','Descartáveis','pct',3],
+    ['Óleo de soja','Mercearia','L',-1],['Farinha de trigo','Mercearia','kg',4],['Guardanapo','Descartáveis','pct',3],
     ['Molho da casa','Preparo','L',2],['Massa de pastel','Preparo','kg',3]
    ].map(([nome,categoria,unidade,saldo,sugerido],i)=>({catalog_id:i,nome,categoria,unidade,unidade_compra:unidade,saldo,sugerido,tipo:categoria==='Preparo'?'intermediary':'input'}))
    const fornecedores=[['Horta da Serra','Hortifruti'],['Sítio do Lago','Hortifruti'],['Distribuidora Horizonte','Bebidas'],['Armazém da Vila','Mercearia e descartáveis','Portal'],['Frigorífico do Campo','Carnes'],['Atacado Central','Mercearia, carnes e bebidas','Portal']].map(([nome,categoria,canal='WhatsApp'],i)=>({nome,categoria,canal,ref:'teste-'+i}))

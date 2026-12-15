@@ -1,4 +1,4 @@
-import {simularRodada} from './compras-simulacao.js'
+import {simularRodada} from './compras-simulacao.js?v=20261215b'
 const esc = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const norm = s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ')
 const num = s=>Number(s).toLocaleString('pt-BR',{maximumFractionDigits:6})
@@ -42,6 +42,14 @@ export async function salvarPendentes(tarefas,salvar){
   t.ok=true
  }
 }
+export function indicaSaldo(p,tipo){
+ if(tipo==='sugerido')return Number(p.sugerido)>0
+ if(tipo==='negativo'||tipo==='zerado'){
+  if(p.tipo!=='input'||p.saldo==null||String(p.saldo).trim()==='')return false
+  return tipo==='negativo'?Number(p.saldo)<0:Number(p.saldo)===0
+ }
+ return !tipo||tipo===p.tipo
+}
 export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=false,existentes=[],salvar,cadastrar,concluir,fechar}){
  const d=document.createElement('dialog')
  d.className='nc';d.setAttribute('aria-label',simular?'Nova cotação simulada':'Nova cotação')
@@ -49,6 +57,8 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
  const $=s=>d.querySelector(s)
  const produtos=catalogo.produtos,fornecedores=catalogo.fornecedores
  const itens=new Map(),selecionados=new Map()
+ const saldos=[['zerado','Zerados'],['negativo','Negativos']].map(([f,t])=>[f,t,produtos.filter(p=>indicaSaldo(p,f)).length]).filter(([, ,n])=>n>0)
+ const opcoesEstoque=[['input','Insumos'],...saldos.map(([f,t,n])=>[f,t+' ('+n+')']),...(produtos.some(p=>indicaSaldo(p,'sugerido'))?[['sugerido','Reposição sugerida']]:[]),['intermediary','Intermediários'],['','Todos os itens']]
  const categorias=[...new Set(produtos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
  let tipo=produtos.some(p=>p.tipo==='input')?'input':'',categoria='',busca='',apenas=false,limite=30,etapa=0,busy=false,lote=null,pronto=false
  let prazo=new Date(Date.parse(hoje)+86400000).toISOString().slice(0,10)
@@ -76,10 +86,11 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   return '<div class="nc-amt"><input type="number" class="nc-qty" data-q="'+i+'" aria-label="Quantidade de '+esc(p.nome)+'" min="0.000001" max="1000000" step="any" inputmode="decimal" value="'+esc(v.quantidade)+'" placeholder="Qtd."><input class="nc-unit" data-u="'+i+'" aria-label="Unidade de compra de '+esc(p.nome)+'" value="'+esc(v.unidade)+'" maxlength="20" placeholder="Un.">'+botoes('rem-'+i,'×','nc-plain','aria-label="Retirar '+esc(p.nome)+'"')+'</div>'
  }
  function item(p,i){
+  const alerta=indicaSaldo(p,'negativo')?' · conferir contagem':indicaSaldo(p,'zerado')?' · zerado':''
   const origem=p.fonte_saldo==='local'?' · contagem '+stamp(p.contado_em):''
   const saldo=p.saldo==null?'Sem saldo informado':'Estoque '+num(p.saldo)+' '+(p.unidade||'')
   const sugestao=Number(p.sugerido)>0?'<small class="nc-new">Sugestão de compra · '+num(p.sugerido)+' '+esc(p.unidade_compra)+'</small>':''
-  return '<div class="nc-row '+(sel(i)?'nc-selected':'')+'"><div class="nc-pick"><b>'+esc(p.nome)+'</b><small>'+esc(saldo+origem)+(p.categoria?' · '+esc(p.categoria):'')+(Number(p.pendente)>0?' · pendente '+num(p.pendente)+' '+esc(p.unidade):'')+'</small>'+sugestao+'</div>'+quant(p,i)+'</div>'
+  return '<div class="nc-row '+(sel(i)?'nc-selected':'')+'"><div class="nc-pick"><b>'+esc(p.nome)+'</b><small>'+esc(saldo+origem+alerta)+(p.categoria?' · '+esc(p.categoria):'')+(Number(p.pendente)>0?' · pendente '+num(p.pendente)+' '+esc(p.unidade):'')+'</small>'+sugestao+'</div>'+quant(p,i)+'</div>'
  }
  function fornecedor(f,i){
   const escolhidos=selecionados.get(i)
@@ -93,7 +104,7 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   const procurar=norm(busca)
   if(etapa===0){
    produtos.forEach((p,i)=>{
-    if((!tipo||tipo===p.tipo||tipo==='sugerido'&&Number(p.sugerido)>0)&&(!categoria||categoria===p.categoria)&&(!apenas||sel(i))&&norm([p.nome,p.categoria,p.fornecedor].join(' ')).includes(procurar))ids.push(i)
+    if(indicaSaldo(p,tipo)&&(!categoria||categoria===p.categoria)&&(!apenas||sel(i))&&norm([p.nome,p.categoria,p.fornecedor].join(' ')).includes(procurar))ids.push(i)
    })
    if(tipo==='sugerido')ids.sort((a,b)=>Number(produtos[b].sugerido)-Number(produtos[a].sugerido))
   }else{
@@ -104,6 +115,7 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   $('[data-achados]').textContent=ids.length+(ids.length===1?' resultado':' resultados')
   $('[data-lista]').innerHTML=ids.slice(0,limite).map(i=>etapa?fornecedor(fornecedores[i],i):item(produtos[i],i)).join('')+(ids.length>limite?botoes('mais','Ver mais '+Math.min(ids.length-limite,30)):'')+(ids.length?'':'<p class="nc-hint">Nada encontrado. Altere a busca ou os filtros.</p>')
   if(etapa&&$('[data-manifesto]')){
+   if(procurar&&catalogo.manifesto.some(f=>norm(f.nome).includes(procurar)))$('[data-notas]').open=true
    $('[data-manifesto]').innerHTML=catalogo.manifesto.map((f,j)=>norm(f.nome).includes(procurar)?'<div class="nc-row"><div class="nc-pick">'+esc(f.nome)+'</div>'+botoes('cad-'+j,simular?'Incluir no teste':'Revisar cadastro')+'</div>':'').join('')||'<p class="nc-hint">Sem novos nomes para essa busca.</p>'
   }
   atualizar()
@@ -117,28 +129,29 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
   if(!itens.size)throw Error('Adicione pelo menos um produto.')
   for(const [k,v] of itens)if(!quantidade(v.quantidade)||!v.unidade.trim())throw Error('Informe a quantidade positiva e a unidade de '+produtos[k].nome+'.')
  }
- function montar(){
+ function montar(revisar=false){
   validarItens()
   const r={unidade,nome:nome.trim(),prazo,fornecedores:[...selecionados].map(([i,set])=>{
    const f=fornecedores[i]
    return {nome:f.nome,ref:f.ref,canal:nomeCanal(f),itens:[...set].map(k=>({descricao:produtos[k].nome,quantidade:sel(k).quantidade,unidade:sel(k).unidade.trim()}))}
   })}
-  validarRodada(r,hoje)
+  validarRodada(revisar?{...r,nome:'Revisão',prazo:hoje}:r,hoje)
   for(const k of itens.keys())if(![...selecionados.values()].some(set=>set.has(k)))throw Error('Selecione ao menos um fornecedor para '+produtos[k].nome+'.')
   return r
  }
  function revisao(){
-  const r=montar()
+  const r=montar(true)
   return '<div class="nc-card"><h2>Confira a rodada</h2><div class="nc-field"><label>Nome da cotação<input data-nome maxlength="80" value="'+esc(nome)+'"></label><label>Responder até<input type="date" min="'+hoje+'" data-prazo value="'+esc(prazo)+'"></label></div><div class="nc-ok">'+(simular?'A simulação fica nesta tela. Nada será enviado ou gravado.':'Será salvo um rascunho por fornecedor. O envio pelo Malta está pausado.')+'</div>'+
    r.fornecedores.map(f=>'<div class="nc-row"><div class="nc-pick"><b>'+esc(f.nome)+'</b> <span class="nc-pill">'+esc(f.canal)+'</span>'+f.itens.map(x=>'<small>'+esc(x.descricao)+' · '+num(x.quantidade)+' '+esc(x.unidade)+'</small>').join('')+'</div></div>').join('')+
    (new Set(r.fornecedores.map(f=>chave(f.itens))).size>1?'<p class="nc-alert">As listas são diferentes. Só propostas com os mesmos itens e quantidades serão comparadas diretamente.</p>':'')+'</div>'
  }
  function render(){
-  const filtros=etapa?'':'<select data-tipo aria-label="Tipo de produto">'+[['input','Insumos'],['sugerido','Reposição sugerida'],['intermediary','Intermediários'],['','Todos os itens']].map(([v,t])=>opt(v,t,tipo)).join('')+'</select><select data-cat aria-label="Categoria">'+opt('','Categorias',categoria)+categorias.map(x=>opt(x,x,categoria)).join('')+'</select>'
-  const manifesto=etapa&&catalogo.manifesto_permitido?'<details class="nc-card" data-notas><summary>Fornecedores das notas · '+catalogo.manifesto.length+' sugestões ▾</summary><p class="nc-hint">'+(catalogo.manifesto_disponivel?'Confira se a razão social já existe com outro nome antes de cadastrar.':'A consulta do manifesto está indisponível.')+'</p><div data-manifesto></div></details>':''
+  const filtros=etapa?'':'<select data-tipo aria-label="Tipo de produto">'+opcoesEstoque.map(([v,t])=>opt(v,t,tipo)).join('')+'</select><select data-cat aria-label="Categoria">'+opt('','Categorias',categoria)+categorias.map(x=>opt(x,x,categoria)).join('')+'</select>'
+  const manifesto=etapa&&catalogo.manifesto_permitido?'<details data-notas style="border-block:1px solid var(--borda);margin:8px 0"><summary>Fornecedores das notas · '+catalogo.manifesto.length+' sugestões ▾</summary><p class="nc-hint">'+(catalogo.manifesto_disponivel?'Confira se a razão social já existe com outro nome antes de cadastrar.':'A consulta do manifesto está indisponível.')+'</p><div data-manifesto></div></details>':''
+  const destaque=!etapa&&saldos.length?'<div class="nc-actions" style="margin-top:9px;gap:6px">'+saldos.map(([f,t,n])=>botoes('saldo-'+f,t+' · '+n,'','aria-pressed="'+(tipo===f)+'" style="font-size:13px;min-height:36px;padding:6px 10px;'+(tipo===f?'color:white;background:#08664e':'')+'"')).join('')+'</div>':''
   const avisoParcial=Object.values(catalogo.parcial||{}).some(Boolean)?'<p class="nc-alert">Lista parcial. O catálogo atingiu o limite de consulta.</p>':''
-  const buscaHtml='<div class="nc-card"><h2>'+(etapa?'Quem vai cotar?':'O que comprar?')+'</h2><p class="nc-hint">'+(etapa?'Escolha um ou mais fornecedores. Ajuste os itens de cada lista.':esc(estoque)+(!autenticada?' · <a href="assistente-compras.html#simular">Usar cadastros da Feitoria</a>':''))+'</p>'+avisoParcial+
-    '<div class="nc-find"><input type="search" data-search value="'+esc(busca)+'" aria-label="Buscar '+(etapa?'fornecedor':'produto')+'" placeholder="'+(etapa?'Nome ou categoria':'Buscar no estoque')+'">'+filtros+'</div><div class="nc-actions" style="justify-content:space-between"><small data-achados></small><label class="nc-check" style="flex:none"><input type="checkbox" data-only '+(apenas?'checked':'')+'>Só selecionados</label></div><div data-lista></div>'+(etapa&&!simular&&cadastrar?botoes('novo','+ Cadastrar fornecedor','nc-plain'):'')+'</div>'+manifesto
+  const buscaHtml='<div class="nc-card"><h2>'+(etapa?'Quem vai cotar?':'O que comprar?')+'</h2><p class="nc-hint">'+(etapa?'Escolha um ou mais fornecedores. Ajuste os itens de cada lista.':esc(estoque)+(!autenticada?' · <a href="assistente-compras.html#simular">Usar cadastros da Feitoria</a>':''))+'</p>'+avisoParcial+destaque+
+    '<div class="nc-find"><input type="search" data-search value="'+esc(busca)+'" aria-label="Buscar '+(etapa?'fornecedor':'produto')+'" placeholder="'+(etapa?'Nome ou categoria':'Buscar no estoque')+'">'+filtros+'</div><div class="nc-actions" style="justify-content:space-between"><small data-achados></small><label class="nc-check" style="flex:none"><input type="checkbox" data-only '+(apenas?'checked':'')+'>Só selecionados</label></div>'+(etapa&&!simular&&cadastrar?botoes('novo','+ Cadastrar fornecedor','nc-plain'):'')+manifesto+'<div data-lista></div></div>'
   d.innerHTML=titulo()+'<div class="nc-pad"><div class="nc-tabs">'+['Produtos','Fornecedores','Revisão'].map((x,k)=>botoes('tab-'+k,'<i>'+(k<etapa?'✓':k+1)+'</i>'+x,'',k===etapa?'aria-current="step"':'')).join('')+'</div><div class="nc-grid"><div>'+(etapa===2?revisao():buscaHtml)+'</div><div class="nc-card nc-side" data-resumo></div></div><p tabindex="-1" role="alert" class="nc-alert" data-aviso></p></div><div class="nc-rail">'+(etapa?botoes('voltar','← Voltar'):'')+'<span data-contar></span>'+botoes('avancar',etapa===0?'Fornecedores →':etapa===1?'Revisar →':simular?'Simular cotação →':'Salvar rascunhos','primary')+'</div>'
   if(etapa<2)lista()
   else atualizar()
@@ -147,7 +160,7 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
  function ir(k){
   if(k===etapa)return
   if(k>etapa&&k===1)validarItens()
-  if(k>etapa&&k===2){if(!nome.trim())nome='Cotação '+hoje;if(!prazo)prazo=hoje;montar()}
+  if(k>etapa&&k===2)montar(true)
   etapa=k;busca='';apenas=false;limite=30;render()
  }
 
@@ -170,7 +183,7 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
  d.onchange=e=>{
   const x=e.target,a=x.dataset
   if(a.tipo!=null||a.cat!=null||a.only!=null){
-   if(a.tipo!=null){tipo=x.value;categoria='';$('[data-cat]').value=''}
+   if(a.tipo!=null){tipo=x.value;categoria='';limite=30;render();return}
    if(a.cat!=null)categoria=x.value
    if(a.only!=null)apenas=x.checked
    if(apenas&&etapa===0){tipo='';categoria='';busca='';render();return}
@@ -209,6 +222,9 @@ export function novaCotacao({catalogo,unidade,hoje,simular=true,autenticada=fals
    if(key==='repetir')return await gravar()
    if(key==='mais'){limite+=30;lista();return}
    const [acao,pos]=key.split('-'),i=Number(pos)
+   if(acao==='saldo'){
+    tipo=tipo===pos?'input':pos;categoria='';busca='';apenas=false;limite=30;render();return
+   }
    if(acao==='add'){
     const p=produtos[i]
     itens.set(i,{quantidade:Number(p.sugerido)>0?String(p.sugerido):'',unidade:p.unidade_compra||p.unidade||''})
