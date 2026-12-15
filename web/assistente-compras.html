@@ -1,7 +1,93 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style></head><body><main>
-<header><div><p class="eyebrow">FEITORIA · COMPRAS</p><h1>Seu assistente de compras</h1><p id="intro">Conferindo acesso…</p></div><a id="ver-pedidos" class="botao" href="#">Pedidos e recebimentos ↗</a><a class="botao" href="demo-compras-malta.html">Demo com Malta</a></header>
-<div class="aviso">Preparação semanal: terça-feira, 09h. Esta versão usa regras e os registros do portal, sem API paga. Gemini pode analisar o contexto comercial com limite diário, após configurar a chave do projeto gratuito. Dados de funcionários ficam fora do contexto.</div>
-<nav><button data-aba="resumo" class="primary">O que fazer agora</button><button data-aba="fornecedores">Fornecedores</button><button data-aba="cotacoes">Cotações</button><button data-aba="comparar">Comparar propostas</button><button data-aba="gemini">Análise com Gemini</button><button data-aba="conhecimento">Base de conhecimento</button><button id="atualizar">Atualizar</button></nav>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assistente de compras · Feitoria</title><link rel="stylesheet" href="compras-assistente.css"><style>.quadro{overflow:auto;margin:16px 0}.quadro table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}.quadro td,.quadro th{padding:12px 10px;min-width:112px;border-bottom:1px solid #8884;vertical-align:top;overflow-wrap:anywhere}.quadro thead{background:#14614d;color:white}.quadro tbody th{background:#f3f5ef;color:#193e32}.quadro td strong{color:#17704c}.quadro td{white-space:normal}.quadro tbody tr:hover{background:#358c7020}@media(max-width:560px){.quadro td,.quadro th{font-size:14px;padding:10px 5px;min-width:88px}.quadro th:first-child{position:sticky;left:0}.quadro thead th{background:#14614d}}</style><style>
+:root{--ink:#12233b;--verde:#08664e;--suave:#52647b;--borda:#dce4ee;--base:#f1f5f9;--mint:#e0f4ed}
+body{background:var(--base);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+main,.shell{max-width:1040px;padding:0 26px;margin:auto}
+main{padding-bottom:96px}
+.mast{display:block;background:#fff;border-bottom:1px solid var(--borda)}
+.shell,.brand,.mast-end,.forn,.topo,.step summary,.filtros,.detalhes,.forn-titulo{display:flex;align-items:center;gap:12px}
+.shell,.topo,.forn{justify-content:space-between}
+.shell{min-height:66px}
+.brand{font-weight:800;letter-spacing:-.055em;font-size:22px;color:var(--ink);text-decoration:none;gap:9px}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--verde);color:#fff;font:italic bold 26px Georgia}
+.mast-end{font-size:14px;color:var(--suave);text-align:right}
+button,.botao{border:1px solid #ced9e6;border-radius:10px;padding:10px 15px;font-weight:600;font-size:14px;min-height:44px;line-height:1.45}
+button:hover,.botao:hover{border-color:var(--verde);color:var(--verde)}
+button.primary{border-color:var(--verde);color:#fff}
+button.primary:hover{background:#064d3c}
+#atualizar{background:transparent;display:grid;place-items:center;border:none}
+nav{gap:22px;align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--borda)}
+nav button[data-aba],nav summary{padding:16px 2px;display:block;line-height:1.4;font-weight:600;cursor:pointer;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--suave)}
+nav button[data-aba].primary,nav summary:hover,nav button[data-aba]:hover{color:var(--verde);border-color:var(--verde);background:transparent}
+nav details{margin-left:auto;position:relative;font-size:14px}
+nav details div{position:absolute;right:0;top:100%;z-index:6;background:white;box-shadow:0 12px 30px #1328411a;border:1px solid var(--borda);border-radius:12px;width:238px;padding:10px}
+nav details a,nav details button[data-aba]{display:block;padding:12px 8px;text-decoration:none;font-size:14px;width:100%;text-align:left}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'';display:inline-block;width:8px;height:8px;transform:rotate(45deg);border:solid var(--suave);border-width:0 1.7px 1.7px 0;margin:0 6px 3px auto}
+nav summary:after{margin-left:9px}
+details[open]>summary:after{transform:rotate(225deg);margin-bottom:-2px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.14;font-weight:760;letter-spacing:-.05em}
+h1 span,.green{color:var(--verde)}
+.topo{margin:30px 0 19px;flex-wrap:wrap}
+.topo p,.semana p,.forn p{margin:4px 0;color:var(--suave);font-size:14px}
+.topo p{margin:0 0 6px;letter-spacing:.04em;font-weight:600}
+.toolbar,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.toolbar{margin-bottom:22px}
+.toolbar button,.toolbar .botao,.actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.toolbar svg,.actions svg{height:18px;width:18px;flex-shrink:0}
+#status:not(.erro){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.step,.panel{border:1px solid var(--borda);border-radius:17px;background:white;margin:12px 0;overflow-wrap:anywhere}
+.step[open]{box-shadow:0 4px 12px #192e4c05}
+.step summary{padding:20px 23px;gap:16px}
+.step summary b{font-size:18px;letter-spacing:-.025em}
+.step summary small{display:block;font-size:14px}
+.step summary .number{display:grid;place-items:center;height:38px;width:38px;flex:none;border-radius:50%;background:#e9eff6;color:var(--suave);font-weight:750;font-size:17px}
+.step summary .number.ok{background:var(--mint);color:var(--verde)}
+.step[open] summary .number{background:var(--verde);color:#fff}
+.inside{padding:3px 24px 22px}
+.alta{color:#92430a;font-weight:700}.filtros{align-items:end;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.filtros label{font-size:14px;margin:0;color:var(--suave)}
+.filtros label b{float:right;color:var(--ink)}
+progress{display:block;width:100%;height:9px;border:0;border-radius:20px;overflow:hidden;margin-top:9px;background:#e2e9f1;accent-color:var(--verde)}
+progress::-webkit-progress-bar{background:#e2e9f1}
+progress::-webkit-progress-value{background:var(--verde);border-radius:20px}
+.forn{padding:17px 0;border-bottom:1px solid var(--borda);flex-wrap:wrap}
+.forn:last-child{border-bottom:0;padding-bottom:0}
+.forn-titulo{flex-wrap:wrap;gap:7px;font-size:16px}
+.selo{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:3px 10px;font-size:12px;color:#485b76;background:#edf2f8;font-weight:600}
+.selo:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.selo.ok{color:var(--verde);background:var(--mint)}
+.selo.late{background:#fff1d9;color:#914704}
+.actions .quiet{border-color:transparent;color:var(--verde);padding:8px}
+.sem select{width:auto;max-width:100%;min-width:130px}
+.sem{font-size:13px;font-weight:600;color:var(--suave);margin:0}
+.minor{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px}
+.minor button{color:var(--verde)}
+#historico-busca{max-width:500px}
+.quadro th{color:inherit}.minor svg{height:16px;width:16px;vertical-align:middle}.sem select{font-size:14px}details.step summary>span:nth-child(2){flex:1;min-width:0}
+.panel>h2:first-child{margin-top:0}
+@media(max-width:720px){
+.shell,main{padding-left:16px;padding-right:16px}
+.shell{min-height:59px}.mast-end{gap:4px;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;gap:0;background:white;z-index:5;justify-content:space-evenly;padding:0 4px env(safe-area-inset-bottom);border-top:1px solid var(--borda)}
+nav details{margin:0}nav details div{top:auto;bottom:100%}
+nav>button[data-aba],nav summary{font-size:clamp(11px,3.25vw,14px);padding:17px 1px 14px}
+nav summary:after{margin-left:4px;width:6px;height:6px}
+.topo{margin-top:21px;gap:10px}
+.step summary{padding:16px 14px;gap:10px}
+.step summary small,.forn p,.filtros label{font-size:13px}
+.step summary b{font-size:17px}.step summary .number{width:32px;height:32px}
+.inside{padding:5px 15px 17px}.filtros{gap:13px}
+.toolbar{gap:7px;margin-bottom:15px}
+.toolbar button,.toolbar .botao{font-size:13px;padding:10px}
+.actions{gap:5px}.actions button{font-size:13px;padding:9px}
+.forn{gap:4px}.sem{width:100%}.sem select{padding:7px 11px;min-height:40px}
+}
+</style></head><body><header class="mast"><div class="shell"><a class="brand" id="gestao" href="gestao.html"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#08664e"/><path fill="#fff" d="M10 8h18l-3 5H15v4h9l-3 5h-6v6h-5Z"/></svg>Feitoria</a><div class="mast-end"><span id="intro">Conferindo acesso…</span><button id="atualizar" title="Atualizar painel" aria-label="Atualizar painel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 5v6h-6M20 11A8 8 0 1 0 19 16"/></svg></button></div></div></header>
+<main><nav aria-label="Compras">
+<button data-aba="resumo" class="primary">Semana</button><button data-aba="fornecedores">Fornecedores</button><button data-aba="cotacoes">Histórico</button><button data-aba="comparar">Comparar</button>
+<details id="outros"><summary>Mais</summary><div><a id="ver-pedidos" href="compras.html">Pedidos e recebimentos</a><button data-aba="gemini">Análise com Gemini</button><button data-aba="conhecimento">Base de conhecimento</button><a href="demo-compras-malta.html">Demo com Malta</a></div></details>
+</nav>
 <p id="status" role="status" aria-live="polite"></p><section id="conteudo"></section></main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/+esm';
 const SB='https://kujelbcbrcmkitzyswbh.supabase.co',ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ";
@@ -23,7 +109,7 @@ async function chamarPortal(funcao,corpo){
 function call(acao,b={}){return chamarPortal('assistente-compras',{acao,...b})}
 function aviso(t,e=false){el('status').textContent=t;el('status').className=e?'erro':'';}
 async function executar(fn){if(ocupado)return;ocupado=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){aviso(e.message,true);}finally{ocupado=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);document.querySelectorAll('[data-gemini]').forEach(b=>b.disabled=!dados?.ativa||!dados?.gemini?.configurado);}}
-async function carregar(){dados=await call('painel');el('intro').textContent=dados.unidade+' · '+dados.ciclo+' · '+(dados.dono?'Dono':'Gerente');el('ver-pedidos').href=link('compras.html');if(aba==='conhecimento')await carregarBase();else desenhar();aviso('Atualizado. Mensagens ficam prontas para revisão e envio por você.');}
+async function carregar(){dados=await call('painel');el('intro').textContent=dados.unidade;el('gestao').href=link('gestao.html');el('ver-pedidos').href=link('compras.html');if(aba==='conhecimento')await carregarBase();else desenhar();aviso('Atualizado. Mensagens ficam prontas para revisão e envio por você.');}
 function atalhos(){return '<a class="botao" href="'+link('estoque.html')+'">Conferir estoque ↗</a> '+(dados.dono?'<a class="botao" href="'+link('notas.html')+'">Conferir NF e financeiro ↗</a> ':'')+'<button data-nova-cotacao>Preparar cotação</button>';}
 
 let artigosBase=[];
@@ -129,34 +215,103 @@ function formConhecimento(x=null){
 }
 
 const chaveItem=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ')
+let rodadaAtual=''
+const icone=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+const sino=icone('M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20q2 3 4 0')
+const mais=icone('M5 12h14M12 5v14')
+const dataBR=d=>d?d.split('-').reverse().join('/'):''
+const rotuloCiclo=k=>/^Semana \d{4}-\d\d-\d\d$/.test(k)?'Semana de '+dataBR(k.slice(7)):k
+const emPortal=f=>canalCompra(f)==='Portal'||/\b(brf|minerva|pama|spal|coca[ -]*cola)\b/i.test(f?.nome)
 function painelRodadas(){
- const ciclos=new Map()
- for(const q of dados.cotacoes){
-  if(!['rascunho','solicitada','respondida'].includes(q.dados.estado))continue
-  const k=q.dados.ciclo
-  if(!ciclos.has(k))ciclos.set(k,[])
-  ciclos.get(k).push(q)
+ const ciclos=new Map([[dados.ciclo,[]]])
+ const vistos=new Set()
+ for(const q of [...dados.cotacoes].sort((a,b)=>String(b.criado_em||'').localeCompare(String(a.criado_em||'')))){
+  const d=q.dados
+  const key=JSON.stringify([d.ciclo,d.fornecedor_id,d.itens.map(itemId).sort()])
+  if(vistos.has(key))continue
+  vistos.add(key)
+  if(!['rascunho','solicitada','respondida'].includes(d.estado))continue
+  if(!ciclos.has(d.ciclo))ciclos.set(d.ciclo,[])
+  ciclos.get(d.ciclo).push(q)
  }
- const inicio='<section class="panel"><div class="acoes"><h2>Compras da semana</h2>'+(dados.ativa?'<button class="primary" data-nova-cotacao>Nova cotação</button>':'')+'</div>'
- if(!ciclos.size)return inicio+'<p>Comece pela lista de reposição ou monte uma cesta. Depois, use “Cotar com outro fornecedor” para repetir a lista.</p></section>'
- return inicio+[...ciclos].sort(([a],[b])=>Number(b===dados.ciclo)-Number(a===dados.ciclo)).map(([k,qs],index)=>{
-  const respondeu=q=>q.dados.estado==='respondida'
-  const venceu=q=>respondeu(q)&&q.dados.validade&&q.dados.validade<dados.hoje
-  const ids=new Set(qs.map(q=>q.dados.fornecedor_id)),retornos=new Set(qs.filter(respondeu).map(q=>q.dados.fornecedor_id))
-  const itens=new Set(),precos=new Set()
-  for(const q of qs)for(const i of q.dados.itens){
-   const key=JSON.stringify([chaveItem(i.descricao),chaveItem(i.unidade),Number(i.quantidade)])
-   itens.add(key)
-   if(respondeu(q)&&!venceu(q)&&Number(i.preco)>0)precos.add(key)
-  }
-  const barra=(label,n,total)=>'<label>'+label+' · '+n+' de '+total+'<progress style="display:block;width:100%;accent-color:#197457" max="'+Math.max(1,total)+'" value="'+n+'"></progress></label>'
-  return '<details '+(!index?'open':'')+'><summary style="cursor:pointer;padding:14px 0"><b>'+esc(k)+'</b> · '+retornos.size+'/'+ids.size+' fornecedores responderam</summary><div class="acoes">'+barra('Respostas',retornos.size,ids.size)+barra('Itens com preço vigente ou a confirmar',precos.size,itens.size)+'</div>'+qs.map(q=>{
-   const d=q.dados,pendente=d.estado==='solicitada',f=dados.fornecedores.find(x=>x.ref===d.fornecedor_id)?.dados
-   const portal=canalCompra(f)==='Portal'||/\b(brf|minerva|pama|spal|coca[ -]*cola)\b/i.test(f?.nome)
-   const status=venceu(q)?'Proposta vencida':respondeu(q)?(d.validade?'Respondeu':'Confirmar validade'):pendente?(d.prazo_resposta<dados.hoje?'Prazo encerrado':'Aguardando resposta'):'Não enviada'
-   return '<div style="border-top:1px solid #8884;padding:12px 0"><b>'+esc(nome(d.fornecedor_id))+'</b> · '+status+' · '+esc((respondeu(q)?d.validade:d.prazo_resposta)?.split('-').reverse().join('/')||'')+'<div class="acoes">'+(!dados.ativa?'':(!respondeu(q)?'<button data-mensagem="'+esc(q.ref)+'">'+(portal?'Consultar portal':pendente?'Preparar lembrete':'Preparar envio')+'</button>':'')+'<button data-cotacao="'+esc(q.ref)+'">'+(pendente?'Registrar resposta':'Revisar cotação')+'</button><button data-duplicar="'+esc(q.ref)+'">Cotar com outro fornecedor</button>')+'</div></div>'
-  }).join('')+(retornos.size?'<button class="primary" data-comparar-ciclo="'+esc(k)+'">Comparar propostas</button>':'')+'</details>'
- }).join('')+'</section>'
+ function itemId(i){return JSON.stringify([chaveItem(i.descricao),chaveItem(i.unidade),Number(i.quantidade)])}
+ if(!ciclos.has(rodadaAtual))rodadaAtual=ciclos.get(dados.ciclo).length?dados.ciclo:([...ciclos].find(([,qs])=>qs.some(q=>q.dados.estado==='solicitada'&&q.dados.prazo_resposta>=dados.hoje))?.[0]||dados.ciclo)
+ const qs=ciclos.get(rodadaAtual),itens=new Map(),precos=new Set()
+ const respondeu=q=>q.dados.estado==='respondida'
+ const venceu=q=>respondeu(q)&&q.dados.validade&&q.dados.validade<dados.hoje
+ const ids=new Set(qs.map(q=>q.dados.fornecedor_id))
+ const retornos=[...ids].filter(id=>qs.filter(q=>q.dados.fornecedor_id===id).every(respondeu))
+ for(const q of qs)for(const i of q.dados.itens){
+  itens.set(itemId(i),i)
+  if(respondeu(q)&&!venceu(q)&&Number(i.preco)>0)precos.add(itemId(i))
+ }
+ const prazos=qs.filter(q=>q.dados.estado==='solicitada').map(q=>q.dados.prazo_resposta).filter(Boolean).sort()
+ const prazo=prazos[0],datas=prazo?(prazo<dados.hoje?' · prazo vencido em ':' · prazo até ')+dataBR(prazo):''
+ const grupos=dados.comparacoes.filter(g=>g.propostas.some(p=>qs.some(q=>q.ref===p.ref)))
+ const respondidas=grupos.reduce((n,g)=>n+g.propostas.length,0)
+ const atual=!qs.length?1:retornos.length===ids.size&&respondidas?3:2
+ const nova=dados.ativa?'<button class="primary" data-nova-cotacao>'+mais+' Nova cotação</button>':''
+ function etapa(n,titulo,sub,conteudo,ok=false){
+  return '<details class="step" '+(n===atual?'open':'')+'><summary><span class="number '+(ok?'ok':'')+'">'+(ok?'✓':n)+'</span><span><b>'+titulo+'</b><small>'+esc(sub)+'</small></span></summary><div class="inside">'+conteudo+'</div></details>'
+ }
+ const barra=(label,n,total)=>'<label>'+label+'<b>'+n+'/'+total+'</b><progress max="'+Math.max(1,total)+'" value="'+n+'"></progress></label>'
+ const quant=i=>esc(String(Number(i.quantidade)).replace('.',','))+' '+esc(i.unidade)
+ const lista=itens.size?[...itens.values()]:dados.reposicao
+ const produtos=lista.map(i=>'<div class="forn"><b>'+esc(i.descricao||i.nome)+'</b><span>'+quant(i)+'</span></div>').join('')
+ const revisar=produtos||'<p>Confira o estoque ou comece uma cotação com os itens pedidos pela equipe.</p>'
+ const pedido=revisar+'<div class="minor"><a class="botao" href="'+link('estoque.html')+'">Conferir estoque</a>'+(qs.length&&dados.ativa?'<button data-duplicar="'+esc(qs[0].ref)+'">Cotar a mesma cesta</button>':'')+'</div>'
+ const cotacao=qs.length?'<div class="filtros">'+barra('Respostas',retornos.length,ids.size)+barra('Itens com preço',precos.size,itens.size)+'</div>'+[...qs].sort((a,b)=>Number(respondeu(a))-Number(respondeu(b))).map(q=>{
+  const d=q.dados,f=dados.fornecedores.find(x=>x.ref===d.fornecedor_id)?.dados
+  const espera=d.estado==='solicitada',expirou=venceu(q),atrasou=espera&&d.prazo_resposta<dados.hoje
+  const status=expirou?'Vencida':respondeu(q)?d.validade?'Respondeu':'Confirmar validade':atrasou?'Fora do prazo':espera?'Aguardando':'Rascunho'
+  const detalhe=respondeu(q)?(d.validade?'Validade '+dataBR(d.validade):'Sem validade informada'):'Até '+dataBR(d.prazo_resposta)
+  const msg=emPortal(f)?'Abrir portal':espera?sino+' Lembrar':'Preparar envio'
+  const acao=!respondeu(q)?'<button data-mensagem="'+esc(q.ref)+'">'+msg+'</button>':''
+  const buttons='<button class="quiet" data-cotacao="'+esc(q.ref)+'">'+(espera?'Registrar resposta':'Revisar')+'</button>'+acao
+  return '<div class="forn"><div><div class="forn-titulo"><b>'+esc(nome(d.fornecedor_id))+'</b><span class="selo '+(expirou||atrasou?'late':respondeu(q)?'ok':'')+'">'+status+'</span></div><p>'+d.itens.length+(d.itens.length===1?' item':' itens')+' · '+esc(detalhe)+(respondeu(q)?' · '+money(q.total_centavos):'')+'</p></div>'+(dados.ativa?'<div class="actions">'+buttons+'</div>':'')+'</div>'
+ }).join('')+'<div class="minor">'+(dados.ativa?'<button data-duplicar="'+esc(qs[0].ref)+'">'+mais+' Outro fornecedor</button>':'')+(respondidas?'<button class="primary" data-comparar-ciclo="'+esc(rodadaAtual)+'">Comparar propostas →</button>':'')+'</div>':'<p>Depois de criar a cotação, acompanhe aqui o envio e as respostas de cada fornecedor.</p>'
+ const compare=grupos.length?grupos.map(g=>'<h3>'+(g.comparavel?'Custo por fornecedor':'Uma proposta disponível')+'</h3>'+(g.validade_pendente?'<p class="alerta">Confirme a validade antes da compra.</p>':'')+quadro(g)).join(''):'<p>Aguardando preços, frete e desconto. Propostas vencidas ficam fora do comparativo.</p>'
+ const entrega='<div class="actions"><a class="botao" href="'+link('compras.html')+'">Pedidos e recebimentos</a>'+(dados.dono?'<a class="botao" href="'+link('notas.html')+'">Notas e financeiro</a>':'')+'</div>'
+ const cab='<div class="topo"><div><p>FEITORIA · MALTA</p><h1>Compras da <span>semana</span></h1></div><label class="sem">Rodada <select id="rodada">'+[...ciclos.keys()].map(k=>'<option value="'+esc(k)+'" '+(k===rodadaAtual?'selected':'')+'>'+esc(rotuloCiclo(k))+'</option>').join('')+'</select></label></div>'
+ const toolbar='<div class="toolbar">'+nova+'<button id="avisos">'+sino+' Avisos ('+dados.alertas.length+')</button><button id="rotina">'+icone('M4 5h16v16H4zM4 10h16M8 3v4m8-4v4')+' Terça, 9h</button></div>'
+ return '<div class="semana">'+cab+toolbar+
+ etapa(1,'O que comprar',itens.size?itens.size+(itens.size===1?' item na rodada':' itens na rodada'):lista.length?lista.length+' sugestões de reposição':'Preparar a lista',pedido,!!itens.size)+
+ etapa(2,'Cotação',ids.size?retornos.length+' de '+ids.size+' responderam'+datas:'Nenhum convite nesta rodada',cotacao,!!ids.size&&retornos.length===ids.size&&respondidas===qs.length)+
+ etapa(3,'Comparar e escolher',respondidas?respondidas+(respondidas===1?' proposta disponível':' propostas disponíveis'):'Aguardando propostas',compare)+
+ etapa(4,'Receber e conferir notas',dados.pedidos_abertos+(dados.pedidos_abertos===1?' pedido em aberto na unidade':' pedidos em aberto na unidade'),entrega)+'</div>'
+}
+function configurarResumo(c){
+ if(el('rodada'))el('rodada').onchange=e=>{rodadaAtual=e.target.value;desenhar()}
+ if(el('avisos'))el('avisos').onclick=()=>dialogo('Avisos da unidade',dados.alertas.length?dados.alertas.map(a=>'<p class="alerta">'+esc(a.texto)+(a.tipo==='pedido'?' <a href="'+link('compras.html',{pedido_id:a.ref})+'">Ver pedido</a>':'')+'</p>').join(''):'<p>Nenhum aviso nos registros consultados.</p>')
+ if(el('rotina'))el('rotina').onclick=()=>dialogo('Rotina de compras','<p>Toda terça-feira às 9h, confira a reposição, as embalagens e os pedidos em aberto antes de cotar.</p><p>O Malta prepara as mensagens. Revise a lista e escolha quando enviar.</p><a class="botao" href="'+link('estoque.html')+'">Conferir estoque</a>')
+ const campo=el('historico-busca')
+ if(campo)campo.oninput=()=>{
+  let n=0
+  const termo=chaveItem(campo.value)
+  c.querySelectorAll('section.panel').forEach((card,i)=>{
+   const d=dados.cotacoes[i]?.dados
+   if(!d)return
+   card.hidden=!chaveItem([nome(d.fornecedor_id),d.ciclo,d.estado,...d.itens.map(x=>x.descricao)].join(' ')).includes(termo)
+   if(!card.hidden)n++
+  })
+  el('historico-n').textContent=n+' de '+dados.cotacoes.length+' cotações'
+ }
+}
+function referenciaAnterior(ref,item,preco){
+ const origem=dados.cotacoes.find(c=>c.ref===ref)
+ if(!origem?.criado_em||!preco)return ''
+ const anterior=dados.cotacoes.filter(c=>c.dados.fornecedor_id===origem.dados.fornecedor_id&&c.dados.ciclo!==origem.dados.ciclo&&c.dados.estado==='respondida'&&Date.parse(c.criado_em)<Date.parse(origem.criado_em))
+ .sort((a,b)=>Date.parse(b.criado_em)-Date.parse(a.criado_em))
+ for(const c of anterior){
+  const iguais=c.dados.itens.filter(x=>chaveItem(x.descricao)===chaveItem(item.descricao)&&chaveItem(x.unidade)===chaveItem(item.unidade)&&Number(x.quantidade)===Number(item.quantidade))
+  if(!iguais.length)continue
+  if(iguais.length!==1||!(Number(iguais[0].preco)>0))return ''
+  const antes=Math.round(Number(iguais[0].preco)*100),agora=Math.round(preco*100)
+  if(antes<=0)return ''
+  const data=new Date(c.criado_em).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})
+  return '<br><small>Antes '+money(antes)+' · '+data+'</small>'+(agora*100>=antes*120?'<br><small class="alta">Alta de '+Math.round((agora/antes-1)*100)+'%</small>':'')
+ }
+ return ''
 }
 function quadro(g){
  const propostas=g.propostas.map(p=>dados.cotacoes.find(q=>q.ref===p.ref)?.dados)
@@ -169,22 +324,22 @@ function quadro(g){
    return itens.length===1&&Number(itens[0].preco)>0?Number(itens[0].preco):null
   })
   const min=Math.min(...vals.filter(Boolean))
-  return linha(i.descricao+' · '+Number(i.quantidade)+' '+i.unidade,vals.map(v=>valor(v)+(vals.filter(Boolean).length>1&&v===min&&vals.some(x=>x>min)?'<br><strong>Menor preço</strong>':'')))
+  return linha(i.descricao+' · '+Number(i.quantidade)+' '+i.unidade,vals.map((v,n)=>valor(v)+referenciaAnterior(g.propostas[n].ref,i,v)+(vals.filter(Boolean).length>1&&v===min&&vals.some(x=>x>min)?'<br><strong>Menor preço</strong>':'')))
  }).join('')
- return '<h3>'+esc(propostas[0].ciclo)+'</h3><div class="quadro" tabindex="0" role="region" aria-label="Preços por fornecedor"><table><thead><tr><th>Preço unitário</th>'+propostas.map(p=>'<th scope="col">'+esc(nome(p.fornecedor_id))+'</th>').join('')+'</tr></thead><tbody>'+linhas+linha('Frete',propostas.map(p=>valor(p.frete)))+linha('Desconto',propostas.map(p=>valor(p.desconto)))+linha('Total entregue',g.propostas.map(p=>'<strong>'+money(p.total_centavos)+'</strong>'))+linha('Condições',propostas.map(p=>esc(p.condicoes||'Conferir')))+linha('Validade',propostas.map(p=>esc(p.validade?.split('-').reverse().join('/')||'Confirmar')))+(dados.ativa?linha('Próximo passo',g.propostas.map(p=>'<a href="'+link('compras.html',{cotacao:p.ref})+'">Preparar compra</a>')):'')+'</tbody></table></div>'
+ return '<h3>'+esc(rotuloCiclo(propostas[0].ciclo))+'</h3><div class="quadro" tabindex="0" role="region" aria-label="Preços por fornecedor"><table><thead><tr><th>Preço unitário</th>'+propostas.map(p=>'<th scope="col">'+esc(nome(p.fornecedor_id))+'</th>').join('')+'</tr></thead><tbody>'+linhas+linha('Frete',propostas.map(p=>valor(p.frete)))+linha('Desconto',propostas.map(p=>valor(p.desconto)))+linha('Total entregue',g.propostas.map(p=>'<strong>'+money(p.total_centavos)+'</strong>'))+linha('Condições',propostas.map(p=>esc(p.condicoes||'Conferir')))+linha('Validade',propostas.map(p=>esc(p.validade?.split('-').reverse().join('/')||'Confirmar')))+(dados.ativa?linha('Próximo passo',g.propostas.map(p=>'<a href="'+link('compras.html',{cotacao:p.ref})+'">Preparar compra</a>')):'')+'</tbody></table></div>'
 }
 function desenhar(){
  document.querySelectorAll('[data-aba]').forEach(b=>b.className=b.dataset.aba===aba?'primary':'');const c=el('conteudo');
  if(aba==='conhecimento'){desenharBase();return;}
- if(aba==='resumo')c.innerHTML=painelRodadas()+'<div class="cards"><article><small>Pedidos em aberto · até 300 recentes</small><strong>'+dados.pedidos_abertos+'</strong></article><article><small>Itens com reposição calculada</small><strong>'+dados.reposicao.length+'</strong></article><article><small>Cotações aguardando resposta</small><strong>'+dados.cotacoes.filter(c=>c.dados.estado==='solicitada').length+'</strong></article><article><small>Fornecedores ativos</small><strong>'+dados.fornecedores.filter(f=>f.dados.ativo).length+'</strong></article></div><section class="panel"><h2>Atalhos</h2><div class="acoes">'+atalhos()+'</div></section><section class="panel"><h2>Alertas para acompanhar</h2>'+(dados.alertas.length?dados.alertas.slice(0,40).map(a=>'<p class="alerta">'+esc(a.texto)+(a.tipo==='pedido'?' <a href="'+link('compras.html',{pedido_id:a.ref})+'">Ver pedido ↗</a>':'')+'</p>').join(''):'<p>Nenhum alerta dos registros consultados.</p>')+'</section><section class="panel"><h2>Lista sugerida pelo estoque</h2>'+(dados.reposicao.length?'<ul>'+dados.reposicao.map(x=>'<li>'+esc(x.quantidade)+' '+esc(x.unidade)+' '+esc(x.nome)+' · '+esc(x.fornecedor||'Fornecedor a definir')+'</li>').join('')+'</ul>':'<p>Não há sugestão calculada disponível. Confira contagens e regras; ausência de sugestão não comprova estoque suficiente.</p>')+'</section>';
+ if(aba==='resumo')c.innerHTML=painelRodadas();
  if(aba==='fornecedores')c.innerHTML='<div class="acoes">'+(dados.dono&&dados.ativa?'<button id="novo-fornecedor">Cadastrar fornecedor</button><button id="buscar-nf">Buscar nomes nas NFs recentes</button>':'')+'</div><p class="sub"><label>Localizar fornecedor ou vendedor<input type="search" id="busca-contato"></label><label>Canal<select id="filtro-canal"><option value="">Todos</option><option>Portal</option><option>WhatsApp</option><option>Intermediário</option><option>A confirmar</option></select></label><span id="resultado-contatos" role="status"></span>'+(dados.dono&&dados.ativa?'<label>Revisar lista privada de fornecedores<input id="revisar-canais" type="file" accept=".json"></label>':'')+'Cadastre contatos comerciais confirmados. Dados bancários e Pix não pertencem a esta ficha.</p><div class="grid">'+dados.fornecedores.map(f=>'<article class="panel"><h2>'+esc(f.dados.nome)+'</h2><p>'+esc(f.dados.categoria)+' · '+(f.dados.ativo?'Ativo':'Inativo')+'</p><p>'+esc(f.dados.contato)+' · prazo usual '+(f.dados.prazo_dias===null?'a confirmar':f.dados.prazo_dias+' dia(s)')+'</p><div class="acoes">'+'<strong>'+canalCompra(f.dados)+'</strong>'+(canalCompra(f.dados)==='Portal'?linkPortal(f.dados):f.dados.whatsapp?'<a class="botao" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(f.dados.whatsapp)+'">WhatsApp ↗</a>':'<small>WhatsApp pendente</small>')+(f.dados.email?'<a class="botao" href="mailto:'+encodeURIComponent(f.dados.email)+'">E-mail ↗</a>':'')+(canalCompra(f.dados)!=='Portal'&&f.dados.site?'<a class="botao" target="_blank" rel="noopener noreferrer" href="'+esc(f.dados.site)+'">Site ↗</a>':'')+(dados.ativa&&f.dados.ativo?'<button data-cotar="'+f.ref+'">'+(canalCompra(f.dados)==='Portal'?'Registrar carrinho':'Pedir cotação')+'</button>':'')+(dados.ativa&&dados.dono?'<button data-fornecedor="'+f.ref+'">Editar cadastro</button>':'')+'</div><p class="sub">'+esc(limparCanal(f.dados))+'</p></article>').join('')+'</div>'+(dados.fornecedores.length?'':'<section class="panel"><h2>Vamos começar pelos fornecedores</h2><p>Cadastre os contatos ou busque os nomes nas notas recentes. O portal não adivinha números de WhatsApp.</p></section>');
- if(aba==='cotacoes')c.innerHTML='<div class="acoes">'+(dados.ativa?'<button data-nova-cotacao>Nova cotação</button>':'')+'</div>'+dados.cotacoes.map(q=>'<section class="panel"><h2>'+esc(nome(q.dados.fornecedor_id))+'</h2><p>'+esc(q.dados.ciclo)+' · <span class="badge">'+esc(q.dados.estado)+'</span> · '+money(q.total_centavos)+'</p><p>Resposta até '+esc(q.dados.prazo_resposta)+' · validade '+esc(q.dados.validade??'Pendente')+'</p><p>'+q.dados.itens.length+' item(ns)</p><div class="acoes"><button data-mensagem="'+q.ref+'">Texto para WhatsApp / e-mail</button>'+(dados.ativa?'<button data-cotacao="'+q.ref+'">Registrar resposta / atualizar</button><button data-duplicar="'+q.ref+'">Cotar com outro fornecedor</button>':'')+(dados.ativa&&q.dados.estado==='respondida'&&(!q.dados.validade||q.dados.validade>=dados.hoje)?'<a class="botao" href="'+link('compras.html',{cotacao:q.ref})+'">Preparar compra ↗</a>':'')+'</div></section>').join('')+(dados.cotacoes.length?'':'<section class="panel"><h2>Suas cotações da semana ficam aqui</h2><p>Prepare a cesta, copie a mensagem e registre os preços recebidos. Marque solicitada depois de enviar.</p></section>');
+ if(aba==='cotacoes')c.innerHTML='<div class="topo"><h1>Histórico de cotações</h1></div><label>Buscar fornecedor, produto ou rodada<input type="search" id="historico-busca" placeholder="Ex.: tomate"></label><small role="status" id="historico-n"></small><div class="acoes">'+(dados.ativa?'<button data-nova-cotacao>Nova cotação</button>':'')+'</div>'+dados.cotacoes.map(q=>'<section class="panel"><h2>'+esc(nome(q.dados.fornecedor_id))+'</h2><p>'+esc(q.dados.ciclo)+' · <span class="badge">'+esc(q.dados.estado)+'</span> · '+money(q.total_centavos)+'</p><p>Resposta até '+esc(q.dados.prazo_resposta)+' · validade '+esc(q.dados.validade??'Pendente')+'</p><p>'+q.dados.itens.length+' item(ns)</p><div class="acoes"><button data-mensagem="'+q.ref+'">Texto para WhatsApp / e-mail</button>'+(dados.ativa?'<button data-cotacao="'+q.ref+'">Registrar resposta / atualizar</button><button data-duplicar="'+q.ref+'">Cotar com outro fornecedor</button>':'')+(dados.ativa&&q.dados.estado==='respondida'&&(!q.dados.validade||q.dados.validade>=dados.hoje)?'<a class="botao" href="'+link('compras.html',{cotacao:q.ref})+'">Preparar compra ↗</a>':'')+'</div></section>').join('')+(dados.cotacoes.length?'':'<section class="panel"><h2>Suas cotações da semana ficam aqui</h2><p>Prepare a cesta, copie a mensagem e registre os preços recebidos. Marque solicitada depois de enviar.</p></section>');
  if(aba==='gemini')c.innerHTML='<section class="panel"><h2>Gemini — compras e gestão</h2><p>Analisa compras e estoque. Para o dono, a análise geral também consulta vendas, ticket, mapa de calor, produtos, DRE, custos, CMV, CMO consolidado, metas, notas, financeiro, execução de rotinas e conhecimento confirmado e liberado pelo dono. Cada fonte conserva seu período e suas pendências. O contexto exclui dados de funcionários, autores dos registros, contatos, Pix, dados bancários e observações livres.</p><p class="sub">No plano gratuito, o Google pode usar o conteúdo enviado para melhorar seus produtos. O projeto precisa permanecer no nível gratuito. Limite local: oito análises por unidade por dia; nenhuma troca automática para modelo pago.</p><p><strong>'+(dados.gemini.configurado?'Gemini configurado':'Aguardando configuração da conta Feitoria')+'</strong></p>'+(dados.gemini.configurado?'':(dados.dono?'<p>Configure a chave da API Gemini no painel privado do Supabase. Use a conta feitoria.mogi no Google AI Studio e confirme que o projeto está sem faturamento. Não cole a chave aqui.</p><p><a class="botao" target="_blank" rel="noopener noreferrer" href="https://supabase.com/dashboard/project/kujelbcbrcmkitzyswbh/functions/secrets">Abrir configuração privada ↗</a></p>':'<p>Peça ao dono para concluir a configuração privada do Gemini.</p>'))+'<div class="acoes">'+[...(dados.dono?[['gestao','Analisar toda a gestão']]:[]),['prioridades','O que priorizar?'],['comparar','Analisar propostas'],['reposicao','Rever reposição'],['negociar','Ajudar a negociar']].map(([t,n])=>'<button data-gemini="'+t+'"'+(!dados.gemini.configurado||!dados.ativa?' disabled':'')+'>'+n+'</button>').join('')+'</div><p class="sub">A análise é uma recomendação: confira quantidades, valores, condições e limites antes de aprovar a compra.</p><div id="analise-gemini" style="white-space:pre-wrap"></div></section>';
  if(aba==='comparar')c.innerHTML='<section class="panel"><h2>Compare o custo entregue</h2><p>A comparação agrupa apenas mesmo ciclo, itens, quantidades e unidades, com preços, frete e desconto preenchidos. Propostas vencidas ficam de fora. Prazo, qualidade, marca, pagamento e pedido mínimo também precisam de conferência.</p></section>'+dados.comparacoes.map(g=>'<section class="panel" data-rodada="'+esc(dados.cotacoes.find(q=>q.ref===g.propostas[0]?.ref)?.dados.ciclo)+'"><h2>'+(g.comparavel?'Cesta comparável':'Ainda falta outra proposta desta cesta')+'</h2>'+(g.validade_pendente?'<p class="alerta">Há proposta sem validade informada; confirme antes de decidir.</p>':'')+quadro(g)+g.propostas.map((p,i)=>'<p><strong>'+esc(nome(p.fornecedor_id))+'</strong> · '+money(p.total_centavos)+(g.comparavel&&i===0?' · menor custo informado':'')+' <button data-cotacao="'+p.ref+'">Ver condições</button></p>').join('')+'</section>').join('')+(dados.comparacoes.length?'':'<section class="panel">Registre as respostas para comparar. Preços ausentes não são tratados como zero.</section>');
  c.querySelectorAll('[data-gemini]').forEach(b=>b.onclick=()=>executar(async()=>{if(!dados.gemini.configurado)throw Error('Conclua a configuração do Gemini.');el('analise-gemini').textContent='Analisando com Gemini…';try{const r=await call('gemini',{tarefa:b.dataset.gemini,requisicao:crypto.randomUUID()});el('analise-gemini').textContent=r.texto;aviso('Análise concluída com '+r.modelo+'. Confira as recomendações.');}catch(e){el('analise-gemini').textContent='';throw e;}}));
  c.querySelectorAll('[data-comparar-ciclo]').forEach(b=>b.onclick=()=>{aba='comparar';desenhar();const alvo=[...c.querySelectorAll('[data-rodada]')].find(x=>x.dataset.rodada===b.dataset.compararCiclo);if(alvo)alvo.scrollIntoView({block:'start'});else{c.insertAdjacentHTML('afterbegin','<p class="alerta">Ainda não há proposta válida e completa para esta rodada. Revise prazo, preços, frete e desconto.</p>');c.scrollIntoView()}})
  c.querySelectorAll('[data-nova-cotacao]').forEach(b=>b.onclick=()=>formCotacao());c.querySelectorAll('[data-cotar]').forEach(b=>b.onclick=()=>formCotacao(null,b.dataset.cotar));c.querySelectorAll('[data-fornecedor]').forEach(b=>b.onclick=()=>formFornecedor(dados.fornecedores.find(f=>f.ref===b.dataset.fornecedor)));c.querySelectorAll('[data-cotacao]').forEach(b=>b.onclick=()=>formCotacao(dados.cotacoes.find(q=>q.ref===b.dataset.cotacao)));c.querySelectorAll('[data-duplicar]').forEach(b=>b.onclick=()=>formCotacao(null,null,dados.cotacoes.find(q=>q.ref===b.dataset.duplicar)));c.querySelectorAll('[data-mensagem]').forEach(b=>b.onclick=()=>mensagem(dados.cotacoes.find(q=>q.ref===b.dataset.mensagem)));
- configurarLista(c);if(el('novo-fornecedor'))el('novo-fornecedor').onclick=()=>formFornecedor();if(el('buscar-nf'))el('buscar-nf').onclick=()=>executar(async()=>{aviso('Consultando nomes nas notas recentes…');const r=await call('sugerir_fornecedores'),d=dialogo('Nomes das NFs recentes','<p>Referência do período '+esc(r.inicio)+' a '+esc(r.fim)+'. Confira duplicidades e cadastre o contato comercial.</p>'+r.nomes.map((n,i)=>'<p><button data-nome="'+i+'">'+esc(n)+'</button></p>').join(''));d.querySelectorAll('[data-nome]').forEach(b=>b.onclick=()=>{d.close();formFornecedor(null,r.nomes[Number(b.dataset.nome)]);});aviso('Nomes consultados; nenhum fornecedor foi cadastrado automaticamente.');});
+ configurarResumo(c);configurarLista(c);if(el('novo-fornecedor'))el('novo-fornecedor').onclick=()=>formFornecedor();if(el('buscar-nf'))el('buscar-nf').onclick=()=>executar(async()=>{aviso('Consultando nomes nas notas recentes…');const r=await call('sugerir_fornecedores'),d=dialogo('Nomes das NFs recentes','<p>Referência do período '+esc(r.inicio)+' a '+esc(r.fim)+'. Confira duplicidades e cadastre o contato comercial.</p>'+r.nomes.map((n,i)=>'<p><button data-nome="'+i+'">'+esc(n)+'</button></p>').join(''));d.querySelectorAll('[data-nome]').forEach(b=>b.onclick=()=>{d.close();formFornecedor(null,r.nomes[Number(b.dataset.nome)]);});aviso('Nomes consultados; nenhum fornecedor foi cadastrado automaticamente.');});
 }
 function dialogo(t,h){const d=document.createElement('dialog');d.innerHTML='<h2>'+esc(t)+'</h2>'+h+'<p class="erro" role="status"></p><button data-fechar>Fechar</button>';document.body.append(d);d.onclose=()=>d.remove();d.querySelector('[data-fechar]').onclick=()=>d.close();d.showModal();return d;}
 const tagCanal=/^\[Compra: (Portal|WhatsApp|Intermediário)\]\s*/;
@@ -250,9 +405,9 @@ function formFornecedor(f=null,nomeNovo='',sugestao=null){
  if(b.observacao.length>500)throw Error('Encurte as observações em '+(b.observacao.length-500)+' caracteres para incluir o canal.');await call('salvar',{entidade:'fornecedor',ref,anterior:f?.id??null,requisicao:req,dados:b,motivo:b.motivo});d.close();aba='fornecedores';await carregar();}catch(e){d.querySelector('.erro').textContent=e.message;}});};
 }
 function formCotacao(q=null,fornecedorId=null,duplicar=null){
- const v=q?.dados??(duplicar?{...duplicar.dados,fornecedor_id:'',estado:'rascunho',frete:'',desconto:'',validade:null,itens:duplicar.dados.itens.map(i=>({...i,preco:null}))}:{}),ativos=dados.fornecedores.filter(f=>f.dados.ativo||f.ref===v.fornecedor_id);if(!ativos.length){aviso('Cadastre um fornecedor ativo antes de preparar cotação.',true);return;}
+ const v=q?.dados??(duplicar?{...duplicar.dados,fornecedor_id:'',estado:'rascunho',condicoes:'',prazo_resposta:duplicar.dados.prazo_resposta<dados.hoje?dados.hoje:duplicar.dados.prazo_resposta,frete:'',desconto:'',validade:null,itens:duplicar.dados.itens.map(i=>({...i,preco:null}))}:{}),ativos=dados.fornecedores.filter(f=>f.dados.ativo||f.ref===v.fornecedor_id);if(!ativos.length){aviso('Cadastre um fornecedor ativo antes de preparar cotação.',true);return;}
  const d=dialogo(q?'Atualizar cotação':'Preparar cotação','<form><label>Fornecedor<select name="fornecedor_id" required><option value="">Selecione</option>'+ativos.map(f=>'<option value="'+f.ref+'">'+esc(f.dados.nome)+(f.dados.ativo?'':' · inativo')+'</option>').join('')+'</select></label><label>Ciclo de comparação<input name="ciclo" required maxlength="80"></label><h3>Itens da cotação</h3><div data-cesta></div><button data-adicionar type="button">+ Adicionar produto</button><p class="sub">Use a mesma cesta e embalagem para todos os fornecedores. Deixe o preço vazio ao solicitar; complete quando receber a resposta.</p><label>Situação<select name="estado"><option value="rascunho">Preparada para revisar</option><option value="solicitada">Já enviei, aguardando resposta</option><option value="respondida">Resposta recebida</option><option value="encerrada">Encerrada</option></select></label><label>Responder até<input name="prazo_resposta" type="date" required></label><label>Validade da proposta<input name="validade" type="date"></label><label>Frete total (R$; informe 0 se não houver)<input name="frete" type="number" min="0" step="0.01"></label><label>Desconto total (R$; informe 0 se não houver)<input name="desconto" type="number" min="0" step="0.01"></label><label>Condições: marca, prazo, pagamento e pedido mínimo<textarea name="condicoes" maxlength="500" rows="3"></textarea></label><label>Motivo / o que foi conferido<textarea name="motivo" required minlength="5" maxlength="500"></textarea></label><button type="submit" class="primary">Salvar cotação</button></form>'),form=d.querySelector('form'),ref=q?.ref??crypto.randomUUID(),req=crypto.randomUUID();
- const init={fornecedor_id:v.fornecedor_id??fornecedorId??'',ciclo:v.ciclo??dados.ciclo,estado:v.estado??'rascunho',prazo_resposta:v.prazo_resposta??dados.hoje,validade:v.validade??'',frete:v.frete??'',desconto:v.desconto??'',condicoes:v.condicoes??''};for(const [k,x]of Object.entries(init))form.elements[k].value=x;
+ const init={fornecedor_id:v.fornecedor_id??fornecedorId??'',ciclo:v.ciclo??(aba==='resumo'&&rodadaAtual||dados.ciclo),estado:v.estado??'rascunho',prazo_resposta:v.prazo_resposta??dados.hoje,validade:v.validade??'',frete:v.frete??'',desconto:v.desconto??'',condicoes:v.condicoes??''};for(const [k,x]of Object.entries(init))form.elements[k].value=x;
  function adicionarItem(i={}){const row=document.createElement('div');row.className='cesta-item';row.innerHTML='<label>Produto<input data-campo="descricao" required minlength="2" maxlength="180"></label><label>Quantidade<input data-campo="quantidade" type="number" required min="0.000001" max="1000000" step="0.000001"></label><label>Unidade / embalagem<input data-campo="unidade" required maxlength="20" placeholder="kg, cx, un…"></label><label>Preço por unidade (R$)<input data-campo="preco" type="number" min="0" max="1000000" step="0.01"></label><button type="button" aria-label="Remover produto">Remover</button>';for(const x of row.querySelectorAll('[data-campo]'))x.value=i[x.dataset.campo]??'';row.querySelector('button').onclick=()=>row.remove();form.querySelector('[data-cesta]').append(row);}
  const itens=v.itens??dados.reposicao.filter(x=>!fornecedorId||String(x.fornecedor??'').toLocaleLowerCase('pt-BR')===nome(fornecedorId).toLocaleLowerCase('pt-BR')).map(x=>({descricao:x.nome,quantidade:x.quantidade,unidade:x.unidade,preco:null}));for(const i of itens.length?itens:[{}])adicionarItem(i);form.querySelector('[data-adicionar]').onclick=()=>adicionarItem();
  import('./compras-leitor.js').then(({instalarLeitor})=>{if(form.isConnected)instalarLeitor(form)}).catch(()=>{if(form.isConnected)d.querySelector('.erro').textContent='Leitor indisponível. O preenchimento manual continua disponível.'});
@@ -265,6 +420,6 @@ function mensagem(q){const f=dados.fornecedores.find(f=>f.ref===q.dados.forneced
  }
  if(q.dados.estado==='solicitada')q={...q,mensagem:'Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços destes itens?\n\n'+q.dados.itens.map(i=>'- '+i.descricao+' — '+Number(i.quantidade)+' '+i.unidade).join('\n')+'\n\nPode informar também o frete e a previsão de entrega?'}
  const d=dialogo('Texto da cotação — confira antes de enviar','<textarea rows="11" readonly></textarea><div class="acoes"><button data-copiar>Copiar texto</button>'+(f?.ativo&&f?.whatsapp?'<a class="botao" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+esc(f.whatsapp)+'?text='+encodeURIComponent(q.mensagem)+'">Abrir WhatsApp com rascunho ↗</a>':'')+(f?.ativo&&f?.email?'<a class="botao" href="mailto:'+encodeURIComponent(f.email)+'?subject='+encodeURIComponent('Cotação — Feitoria da Cerveja')+'&amp;body='+encodeURIComponent(q.mensagem)+'">Preparar e-mail ↗</a>':'')+'</div><p>Após enviar, atualize a cotação para “Já enviei, aguardando resposta”.</p>');d.querySelector('textarea').value=q.mensagem;d.querySelector('[data-copiar]').onclick=async()=>{try{await navigator.clipboard.writeText(q.mensagem);d.querySelector('[data-copiar]').textContent='Texto copiado';}catch{d.querySelector('textarea').select();d.querySelector('.erro').textContent='Selecione e copie o texto acima.';}};}
-document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{if(!dados)return;aba=b.dataset.aba;if(aba==='conhecimento')executar(carregarBase);else desenhar();});el('atualizar').onclick=()=>executar(carregar);
-if(unit)executar(carregar);else aviso('Abra o assistente pela gestão.',true);
+document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{if(!dados)return;el('outros').open=false;window.scrollTo(0,0);aba=b.dataset.aba;if(aba==='conhecimento')executar(carregarBase);else desenhar();});el('atualizar').onclick=()=>executar(carregar);
+document.addEventListener('click',e=>{if(!el('outros').contains(e.target))el('outros').open=false});if(unit)executar(carregar);else aviso('Abra o assistente pela gestão.',true);
 </script></body></html>
