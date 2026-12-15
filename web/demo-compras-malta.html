@@ -2,7 +2,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
 <title>Compras com Malta · Feitoria</title>
 <style>
-:root{--bg:#f1f5f9;--ink:#12233b;--muted:#52647a;--line:#dce5ed;--green:#08664e;--light:#eaf7f2;--soft:#f7f9fc;--white:#fff;--radius:18px}
+:root{--bg:#f3f6f8;--ink:#142b35;--muted:#52647a;--line:#dce5ed;--green:#08664e;--light:#eaf7f2;--soft:#f7f9fc;--white:#fff;--radius:15px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 body>header{background:white;border-bottom:1px solid var(--line)}
@@ -26,13 +26,6 @@ h2{font-size:23px;line-height:1.25;letter-spacing:-.65px;margin-bottom:14px}
 h3{font-size:17px;line-height:1.3;letter-spacing:-.3px}
 .title{margin:32px 0 22px}
 .title p{font-size:14px;color:var(--muted)}
-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:white;border:1px solid var(--line);border-radius:15px;margin-bottom:20px;padding:6px;gap:4px}
-nav span{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 3px;color:var(--muted);font-size:14px;font-weight:600;border-radius:10px}
-nav b{display:grid;place-items:center;width:24px;height:24px;background:#eef2f7;border-radius:50%;font-size:12px}
-nav .on{background:var(--light);color:var(--green)}
-nav .on b{background:var(--green);color:white}
-nav .done{color:var(--green)}
-nav .done b{color:var(--green);background:var(--light)}
 section{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(288px,1fr);gap:20px;align-items:start}
 article,aside,dialog{background:#fff;border:1px solid var(--line);border-radius:var(--radius);min-width:0;box-shadow:0 2px 4px #0f284405}
 article{padding:28px}
@@ -125,19 +118,16 @@ dialog::backdrop{background:#0a203e55}
 .paper{padding:18px;background:white;color:#282821;border:1px solid #ccd7dd;box-shadow:2px 3px 6px #0001}
 .photo{background:repeating-linear-gradient(#fff9dc 0 26px,#c6d3ca 27px);font:italic 18px/27px Georgia;transform:rotate(-1deg)}
 @media(max-width:940px){
-.bar,main{padding-inline:20px}nav span{font-size:13px;gap:5px}
+.bar,main{padding-inline:20px}
 section{grid-template-columns:minmax(0,1fr) 254px;gap:14px}aside{padding:17px}article{padding:20px}
 }
 @media(max-width:790px){
-section{display:block}aside{margin-top:16px;position:static}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-bottom:15px}nav span{justify-content:flex-start;padding:8px 6px}
-.title{margin:23px 0 15px}
+section{display:block}aside{margin-top:16px;position:static}
 }
 @media(max-width:560px){
 .bar,main{padding-inline:13px}.bar{min-height:62px}.bar button{font-size:13px;padding:8px;min-height:42px}
 .brand{font-size:19px;gap:7px}.brand svg{width:29px;height:29px}.brand span{display:none}.badge{padding:5px 7px;font-size:11px}.actions{gap:6px}
 .title{position:relative;display:block;margin-top:18px}.title h1{margin:12px 0 6px;letter-spacing:-1.1px}.title p{font-size:13px}
-.title>button{position:absolute;right:0;top:-10px;background:none;border:0;color:var(--green);padding:6px;min-height:40px;font-size:13px}
-nav span{font-size:12px;gap:4px;padding:7px 3px}nav b{width:19px;height:19px;flex-shrink:0}nav{padding:5px}
 article,aside{padding:16px;border-radius:15px}h2{font-size:21px}.row{gap:8px}
 .row:has(input){display:grid;grid-template-columns:minmax(0,1fr) auto}
 .progress-grid{gap:13px}.progress-title{display:block;font-size:12px}.progress-title strong{display:block;font-size:18px;margin-top:3px}
@@ -150,17 +140,170 @@ input[type=number]{width:92px}
 form>button:not([type]){width:100%;margin-top:16px}
 form>button[data-do=simularLembrete]{margin-left:0}
 }
-@media(max-width:375px){nav span{flex-direction:column;font-size:11.5px}.bar .badge{font-size:10px}.brand{font-size:17px}.brand svg{width:25px}.title .eyebrow{font-size:10px}}
+@media(max-width:375px){.bar .badge{font-size:10px}.brand{font-size:17px}.brand svg{width:25px}.title .eyebrow{font-size:10px}}
+
+/* A etapa em curso reúne os controles. As demais mantêm o resumo da rodada. */
+.bar{min-height:58px}
+.brand svg{width:31px;height:31px}
+#reset{background:none;border:0;color:var(--muted);padding:7px}
+.title{margin:23px 0 19px}
+.title p{margin:5px 0 0}
+.title em{color:var(--green);font-style:normal}
+.title h1{font-size:clamp(28px,4.5vw,38px);margin:0;letter-spacing:-1.45px}
+.icon-btn svg,.vendor svg,.direct svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px;pointer-events:none}
+#week{display:none}
+#counter{font-size:12px;background:#ffe8bb;color:#7b4300;padding:2px 6px;border-radius:12px}
+.flow,nav,#later{min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+nav:empty,#later:empty,.flow [hidden],#tools[hidden]{display:none!important}
+#now{padding:0;overflow:hidden;border-color:#b8d7cf}
+#now:has(#active[open]){box-shadow:0 3px 12px #0e594607}
+.phase{background:#fff;border-radius:var(--radius);border:1px solid var(--line)}
+summary{display:flex;align-items:center;gap:13px;cursor:pointer;list-style:none;padding:16px 20px;line-height:1.28}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";margin:0 4px 3px auto;flex:none;width:8px;height:8px;border:solid #5a6b75;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+details[open]>summary:after{transform:rotate(225deg);margin-bottom:-3px}
+summary:focus-visible{outline-offset:-4px;border-radius:var(--radius)}
+summary b{display:block;font-size:18px;letter-spacing:-.45px;font-weight:700}
+summary small{display:block;font-size:14px;margin-top:2px}
+.number{flex:0 0 36px;display:grid;place-items:center;height:36px;border-radius:50%;color:#546778;background:#edf1f5;font-weight:700}
+.filled .number{background:#e3f5ee;color:var(--green)}
+.filled .number svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#step-title .number{color:white;background:var(--green)}
+#step-title{background:linear-gradient(110deg,#f1faf6,white 74%)}
+#step-title b{font-size:20px}
+.phase>div,#now form{padding:14px 21px 19px;border-top:1px solid var(--line)}
+.phase p{margin:4px 0;font-size:14px;color:var(--muted)}
+.phase .row{font-size:14px;padding:9px 0}
+#later .phase:not([open]){background:#f9fbfc}
+#later summary{padding-block:13px}
+.phase .row:last-child{border:0}
+#now h2{font-size:20px;margin:4px 0 12px}
+#now .progress-grid{margin:1px 0 18px;gap:22px}
+.progress-title{font-size:14px;color:var(--muted);font-weight:500;display:flex}
+.progress-title strong{font-size:14px;color:var(--ink);margin:0;line-height:1}
+progress{margin-top:8px}
+.vendor{padding:14px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.vendor p{margin:4px 0 0;font-size:13px}
+.vendor .card-top{gap:8px;justify-content:start}
+.vendor .status{font-size:12px;padding:3px 8px}
+.vendor .actions{margin-left:auto}
+.vendor .actions button{font-size:14px;padding:9px 12px}
+.vendor .soft{color:var(--green);background:var(--light);border-color:transparent}
+.vendor .soft:hover{border-color:var(--green)}
+.vendor small{display:block;margin-top:4px}
+.vendor .direct{display:inline-flex;align-items:center;gap:6px}
+.vendor .direct svg{width:16px}
+#now .muted{font-size:14px;line-height:1.45}
+#now .muted:last-child{margin-bottom:0}
+#now .chat{margin:10px 0}
+#now .chat header{padding:10px 13px}
+#now .reply p{margin:7px 0}
+.tabs{display:flex;gap:3px;background:#edf2f5;border-radius:11px;padding:4px}
+.tabs button{flex:1;border:none;background:transparent;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 3px #22303c20}
+#now .section-head{margin:0;padding:0 0 11px;border-bottom:1px solid var(--line)}
+.section-head h3,.section-head small{font-size:13px;color:var(--muted);font-weight:550}
+.product{padding:13px 0}
+.produce{display:flex;align-items:center;gap:12px}
+.produce svg{width:43px;height:43px;flex:none}
+.product b{font-size:16px}
+.product small{margin:1px 0 0}
+.product .quantity{gap:0}
+.quantity input[type=number]{border-radius:0;border-inline:none;width:56px;text-align:center;appearance:textfield;padding:7px 2px}
+.quantity input::-webkit-inner-spin-button,.quantity input::-webkit-outer-spin-button{appearance:none}
+.quantity button{padding:0;width:42px;border-radius:10px 0 0 10px;background:#f7faf9;font-size:20px;font-weight:500;color:var(--green)}
+.quantity button:last-of-type{border-radius:0 10px 10px 0}
+.quantity .unit{font-weight:500;padding-left:9px}
+.delivery-line{margin-top:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:#435967}
+.delivery-line svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+#now form>button:not([type]){margin-top:16px}
+#now form:has(>button[data-do=draft])>button:last-child,#now form:has(>button[data-do=inbox])>button:last-child:not([type]){display:inline-block;margin-left:0}
+#now .summary-cost{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px;background:var(--light);border-radius:10px;margin:10px 0}
+.summary-cost strong{font-size:22px;color:var(--green)}
+.summary-cost p{margin:3px 0 0;font-size:14px}
+.quadro th:not(:first-child),.quadro td{text-align:right}
+.quadro .best{background:#e4f6ed}
+.quadro tbody tr:nth-child(3) th{background:#e9f5ee}
+#now form:has(.chat) .chat .reply:last-child{margin-bottom:0}
+#now button:not(:disabled):active{transform:translateY(1px)}
+#notice-items>p{padding:10px 0;border-bottom:1px solid var(--line)}
+#notice-items button{margin:6px 4px 0 0}
+aside{padding:20px}
+aside strong{font-size:24px}
+aside .row{padding:10px 0}
+aside h3{font-size:16px}
+@media(max-width:940px){
+ .bar,main{padding-inline:18px}.vendor .actions{margin-left:0}
+}
+@media(max-width:790px){
+ .bar{min-height:54px}.title{display:flex;margin:18px 0 15px}
+ #tools{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;bottom:0;left:0;right:0;padding:3px max(12px,env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom));z-index:5;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 9px #142b3505}
+ #tools button{border:0;background:none;font-weight:600;font-size:12px;flex-direction:column;gap:3px;min-height:52px;padding:5px;color:var(--muted);position:relative}
+ #tools button[aria-current=page],#tools button:hover{color:var(--green)}
+ #tools button svg{width:20px;height:20px}
+ #week{display:flex}
+ #counter{position:absolute;left:calc(50% + 10px);top:0;font-size:11px;padding:1px 5px}
+ body:has(#tools:not([hidden])){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ html{scroll-padding-bottom:80px}
+ .flow,nav,#later{gap:10px}
+ .vendor{flex-wrap:nowrap}
+ .vendor .actions{margin-left:auto;flex-shrink:0}
+ summary{padding:13px 16px}
+ .phase>div,#now form{padding:14px 17px 17px}
+ .title h1{font-size:32px}
+}
+@media(max-width:620px){
+ .bar,main{padding-inline:13px}
+ .title h1{font-size:clamp(25px,7.4vw,32px);letter-spacing:-1px}
+ .title p{font-size:13px}
+ .phase>div,#now form{padding:12px 14px 14px}
+ .progress-title,.progress-title strong{font-size:12.5px}
+ #now .progress-grid{gap:15px;margin:1px 0 14px}
+ summary{gap:10px;padding:12px 14px}
+ summary small{font-size:13px}
+ .number{height:31px;flex-basis:31px;font-size:14px}
+ summary b,#step-title b{font-size:17px}
+ .vendor{flex-wrap:wrap;gap:9px;padding:12px 0}
+ .vendor h3{font-size:17px}
+ .vendor .actions{margin:0;width:100%;gap:6px;flex-shrink:1}
+ .vendor .actions button{font-size:13px;padding:7px;flex:auto}
+ .vendor .direct{justify-content:center}
+ .produce{gap:7px}.produce svg{width:34px;height:34px}
+ .product .quantity input{width:42px}
+ .product .quantity button{width:36px}
+ .product small{font-size:12px}
+ .product .unit{padding-left:5px;font-size:13px}
+ #now .chat{margin-inline:-4px}
+ #now .chat .reply{margin-top:9px}
+ #now .chat header{font-size:14px}
+ #now .chat header small{font-size:10px}
+ #now .quadro th,#now .quadro td{min-width:78px}
+ #now form>button:not([type]){margin-right:0}
+}
+@media(max-width:365px){.produce svg{display:none}.progress-title{flex-wrap:wrap;gap:3px}.bar .actions{gap:1px}.vendor .actions button{font-size:12px;padding-inline:5px}.vendor .actions .direct svg{display:none}}
 </style>
 <header><div class="bar">
  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#08664e"/><path fill="#fff" d="M10 8h18l-3 5H15v4h9l-3 5h-6v6h-5Z"/></svg>Feitoria<span>PUB Mogi</span></div>
  <div class="actions"><span class="badge">Simulação</span><button type="button" id="reset">Recomeçar</button></div>
 </div></header>
 <main>
- <div class="title"><div><small class="eyebrow">Malta · PUB Mogi</small><h1>Compras da semana</h1><p id="context">Rodada 014 · Hortifruti · Dados fictícios</p></div>
- <button type="button" id="history" class="icon-btn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l3 2"/></svg>Histórico</button></div>
- <nav aria-label="Etapas da rodada"></nav>
- <section><article><form></form></article><aside aria-label="Resumo da rodada"></aside></section>
+ <div class="title"><div><h1>Compras da <em>semana</em></h1><p id="context">Hortifruti · Rodada 014</p></div>
+  <div class="actions" id="tools">
+   <button type="button" class="icon-btn" id="week" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Semana</button>
+   <button type="button" id="alerts" class="icon-btn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4zm5 11h4"/></svg>Avisos<span id="counter" hidden></span></button>
+   <button type="button" id="history" class="icon-btn" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l3 2"/></svg>Histórico</button>
+  </div>
+ </div>
+ <section>
+  <div class="flow">
+   <nav aria-label="Etapas concluídas"></nav>
+   <article id="now"><details open id="active"><summary id="step-title" aria-current="step"></summary><form></form></details></article>
+   <div id="later"></div>
+  </div>
+  <aside aria-label="Resumo da rodada"></aside>
+ </section>
+ <dialog id="notices" aria-labelledby="notices-title"><div class="dialog-title"><h2 id="notices-title">Avisos da semana</h2><button type="button" id="close-notices" autofocus>Fechar</button></div><div id="notice-items"></div></dialog>
+ <dialog id="start-over" aria-labelledby="restart-title"><h2 id="restart-title">Recomeçar a simulação?</h2><p>As respostas e decisões desta rodada fictícia serão descartadas.</p><div class="actions"><button type="button" id="cancel-reset" autofocus>Continuar rodada</button><button class="primary" type="button" id="confirm-reset">Recomeçar</button></div></dialog>
  <footer>Simulação local com dados fictícios. Nenhum envio pelo WhatsApp ou registro na Takeat, no estoque ou no financeiro. <a href="assistente-compras.html">Voltar a Compras</a></footer>
  <dialog id="history-dialog" aria-labelledby="history-heading"><div class="dialog-title"><h2 id="history-heading">Histórico da rodada</h2><button type="button" id="close-history" autofocus>Fechar</button></div><p class="muted">Rodada 014 · Horário de Brasília</p><div id="log"></div></dialog>
 </main>
@@ -194,9 +337,9 @@ if(location.hash.startsWith('#convite=')){
  })()
 }else{
 
-const $=q=>document.querySelector(q), form=$('form'),money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),steps=['Cotação','Ofertas','Pedido','Recebimento','Nota fiscal','Resumo']
+const $=q=>document.querySelector(q), form=$('form'),money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),steps=['O que comprar','Cotação','Comparar','Pedido','Recebimento','Nota fiscal','Resumo']
 let i=0,q=15,t=20,tomato=580,r=0,price=430,supplier='',historyLog=[],partial=false,issue=false
-const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" inputmode="numeric" aria-label="'+({q:'Cebola em kg',t:'Tomate em kg',received:'Cebola recebida em kg',r1:'Cebola recebida',r2:'Tomate recebido',r3:'Água recebida',r4:'Guaraná recebido'}[id]||'Quantidade')+'" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*tomato,log=a=>historyLog.push({hora:horario(),texto:a})
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>',msg=a=>'<div class="msg"><b>Malta</b><p>'+a+'</p></div>',warn=a=>'<div class="warn">'+a+'</div>',num=(id,v,min,max)=>'<input required type="number" inputmode="numeric" aria-label="'+({q:'Cebola em kg',t:'Tomate em kg',received:'Cebola recebida em kg',receivedTomato:'Tomate recebido em kg',r1:'Cebola recebida',r2:'Tomate recebido',r3:'Água recebida',r4:'Guaraná recebido'}[id]||'Quantidade')+'" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'">',check=a=>'<label><input type="checkbox" required> '+a+'</label>',total=()=>q*price+t*tomato,log=a=>historyLog.push({hora:horario(),texto:a})
 
 let stage='draft',who=0,channel='',draft=[],approved=false,via='WhatsApp',note=''
 const vendors=['Serra','Horta'],offers=[null,null],minimum=[15000,0]
@@ -212,9 +355,91 @@ const field=(id,label,value)=>'<label>'+label+' (R$/kg) <input id="'+id+'" requi
 const horario=()=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())
 const lembrete=['',''],recebida=['',''],ultimoPreco=[440,570]
 let convite='',logsVisiveis=[]
-function trilha(lista,atual){
- $('nav').innerHTML=lista.map((s,j)=>'<span class="'+(j===atual?'on':j<atual?'done':'')+'"'+(j===atual?' aria-current="step"':'')+'><b>'+(j<atual?'✓':j+1)+'</b>'+s+'</span>').join('')
+let preview=0,escolha=null,recebidoTomate=0
+const desenho=(path)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'
+const sino=desenho('M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4zm5 11h4')
+const folheto=desenho('M13 4h6v6m0-6-9 9m-1-8H5v14h14v-4')
+const hortifruti={
+ q:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#fff6dc"/><path d="m22 35-3 5m6-5v6m2-6 4 5M24 13l-3-6m4 6 3-6" fill="none" stroke="#a97937" stroke-width="1.6" stroke-linecap="round"/><path d="M24 10C22 19 9 16 10 28s26 14 28 0C39 18 28 18 24 10Z" fill="#dfa54b"/><path d="M24 12C23 18 13 19 14 28S21 37 25 37C17 32 22 21 24 12" fill="#f9d686"/><path d="M27 17Q38 29 27 36" fill="none" stroke="#bf7e30" stroke-width="2" stroke-linecap="round"/></svg>',
+ t:'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#fff0e9"/><path d="M24 15C6 9 4 37 22 39c19 3 24-28 2-24" fill="#e45636"/><path d="M33 18Q40 32 23 39C38 40 43 22 33 18" fill="#bc442c"/><path d="m24 16-10-4 5 5-4 3 9-2 5 4-1-5 8-2-9-1-2-6h-3z" fill="#397250"/><path d="M17 23q-3 2-3 6" fill="none" stroke="#ffb796" stroke-width="3" stroke-linecap="round"/></svg>'
 }
+function trilha(lista,atual,misto=null){
+ const ativos=$('#active')
+ if(!ativos)return
+ const privado=!misto&&i===1&&['chat','compose','review','confirm'].includes(stage)
+ const nRes=offers.filter(Boolean).length
+ const podeComparar=i===1&&['inbox','compare','reminder'].includes(stage)&&!!nRes
+ const avisos=[],opcoes=[]
+ const pendente=()=>q-r+t-recebidoTomate
+ const resumoLista=q+' kg de cebola · '+t+' kg de tomate'
+ if(!misto){
+  if(!i)avisos.push('Confira as quantidades de cebola e tomate para sexta-feira.')
+  else if(i===1&&stage==='preview')avisos.push('Revise os dois convites antes de simular o envio.')
+  else if(i===1&&!privado){
+   vendors.forEach((v,n)=>{
+    if(!offers[n]){
+     avisos.push(v+' ainda não respondeu.'+(lembrete[n]?' Último lembrete às '+lembrete[n]+'.':''))
+     opcoes.push(btn('lembrar'+n,'Lembrar '+v))
+    }else if(sum(offers[n])<minimum[n])avisos.push(v+' ficou abaixo do pedido mínimo de '+money(minimum[n])+'.')
+   })
+   if(nRes&&stage!=='compare')opcoes.push(btn('compare','Comparar propostas'))
+   if(nRes===2&&stage!=='compare')avisos.push('Confira os totais e os mínimos antes de solicitar a aprovação.')
+  }else if(i===2)avisos.push(approved?'Falta autorizar o envio do pedido.':'Aguardando a decisão do responsável pelo '+via+'.')
+  else if(i===3||i===4){
+   if(pendente())avisos.push('Faltam conferir '+pendente()+' kg na entrega.')
+   if(i===4&&issue)avisos.push('O preço da cebola na nota supera o aprovado em R$ 0,20 por kg.')
+   if(i===4&&!issue&&!pendente())avisos.push('Valores conferidos. Revise o lançamento da nota.')
+  }
+ }else avisos.push(...misto.avisos)
+ $('#tools').hidden=privado
+ $('#notice-items').innerHTML=privado?'':(avisos.map(x=>'<p>'+escapeText(x)+'</p>').join('')||'<p>Sem pendências nesta rodada.</p>')+opcoes.join('')
+ $('#counter').hidden=!avisos.length
+ $('#counter').textContent=String(avisos.length)
+ const feitos=misto?atual:i===0?0:i===1?(stage==='compare'?2:1):i+1
+ const titulos=lista
+ const resumos=misto?misto.resumos:[
+  resumoLista,
+  stage==='preview'?'2 convites para revisar':!convite?'Serra e Horta · quinta até 18h':nRes+' de 2 responderam'+(nRes<2?' · até quinta às 18h':''),
+  nRes?nRes+(nRes===1?' proposta disponível':' propostas disponíveis'):'Aguardando os preços',
+  !supplier||i<2?'Aprovação pelo WhatsApp ou pelo portal':supplier+' · '+money(total())+' · '+(i>=3?'Confirmado':approved?'Aprovado':'Aguardando aprovação'),
+  i<3?'Sexta até 10h · PUB Mogi':(r+recebidoTomate)+' de '+(q+t)+' kg conferidos',
+  i<4?'Conferir pedido, entrega e valores':i===5?'NF-e 804 lançada':issue||pendente()?'NF-e 804 · divergência':'NF-e 804 · pronta para lançar',
+  i===5?'Simulação concluída':'Estoque e financeiro'
+ ]
+ const cab=(j,feito)=>'<span class="number">'+(feito?desenho('m5 12 5 5 9-10'):j+1)+'</span><span><b>'+titulos[j]+'</b><small>'+escapeText(resumos[j]||'')+'</small></span>'
+ function etapa(j,feito){
+  const orientacoes=['Confira a lista de reposição da cozinha.','O Malta pede os valores por kg em conversas individuais.','Compare o total com entrega e o mínimo de cada fornecedor.','Revise a proposta e autorize o envio do pedido.','Registre os itens aceitos na conferência da cozinha (K02).','Confira a nota fiscal com o pedido e as quantidades recebidas.','O resumo fica disponível depois do lançamento simulado.']
+  let corpo='<p>'+escapeText(misto?misto.detalhes[j]:orientacoes[j])+'</p>'
+  if(!misto){
+   if(j===0)corpo=row('Cebola',q+' kg')+row('Tomate',t+' kg')+(stage==='preview'?btn('draft','Revisar lista'):'')
+   if(j===1&&convite)corpo=vendors.map((v,n)=>row(v,offers[n]?money(sum(offers[n]))+' · '+offers[n][2]:'Aguardando')).join('')+(podeComparar?btn('inbox','Ver conversas'):'')
+   if(j===2&&nRes)corpo=offers.map((o,n)=>o?row(vendors[n],money(sum(o))+(sum(o)<minimum[n]?' · abaixo do mínimo':'')):'').join('')+(podeComparar?btn('compare','Comparar propostas'):'')
+   if(j===3&&i>2)corpo=detail([price,tomato])
+   if(j===4&&i>=4)corpo=row('Cebola',r+' / '+q+' kg')+row('Tomate',recebidoTomate+' / '+t+' kg')
+   if(j===5&&i===5)corpo=row('NF-e 804',money(total()))
+  }
+  return '<details class="phase'+(feito?' filled':'')+'"><summary>'+cab(j,feito)+'</summary><div>'+corpo+'</div></details>'
+ }
+ const anteriores=titulos.slice(0,feitos).map((x,j)=>etapa(j,true)).join('')
+ $('nav').innerHTML=privado?'':feitos<=1?anteriores:'<details class="phase filled"><summary><span class="number">'+desenho('m5 12 5 5 9-10')+'</span><span><b>'+feitos+' etapas anteriores</b><small>'+escapeText(misto?lista.slice(0,feitos).join(' · '):resumoLista)+'</small></span></summary><div>'+anteriores+'</div></details>'
+ $('#later').innerHTML=privado?'':titulos.map((x,j)=>j>feitos?etapa(j,false):'').join('')
+ $('#step-title').innerHTML=privado?'<span><b>Visão do fornecedor · '+vendors[who]+'</b><small>Conversa privada com o Malta</small></span>':cab(feitos,false)
+ ativos.open=true
+}
+function configurarSemana(){
+ if(!$('#active'))return
+ $('#week').onclick=()=>{$('#active').open=true;$('#step-title').focus({preventScroll:true});scrollTo(0,0)}
+ $('#alerts').onclick=()=>$('#notices').showModal()
+ $('#close-notices').onclick=()=>$('#notices').close()
+ $('#cancel-reset').onclick=()=>$('#start-over').close()
+ $('#confirm-reset').onclick=()=>location.reload()
+ for(const area of ['nav','#later','#notice-items'])$(area).onclick=e=>{
+  if(!e.target.dataset.do)return
+  if($('#notices').open)$('#notices').close()
+  form.onclick(e)
+ }
+}
+configurarSemana()
 function linhaTempo(lista){
  return lista.length?'<ol class="timeline">'+[...lista].reverse().map(x=>'<li><div><time>'+x.hora+'</time>'+escapeText(x.texto)+'</div></li>').join('')+'</ol>':'<p class="muted">Aguardando a revisão da lista.</p>'
 }
@@ -231,7 +456,8 @@ function painel(titulo,sub,corpo='',extras=[]){
  if($('#full-history'))$('#full-history').onclick=abrirHistorico
 }
 function produto(nome,estoque,id,valor){
- return '<label class="product"><span><b>'+nome+'</b><small>'+estoque+' kg em estoque</small></span><span class="quantity">'+num(id,valor,1,100)+' kg</span></label>'
+ const ajustar=(op,sinal)=>'<button type="button" aria-label="'+(op==='mais'?'Aumentar':'Diminuir')+' '+nome+' em 1 kg" data-do="'+op+id+'">'+sinal+'</button>'
+ return '<div class="product"><div class="produce">'+hortifruti[id]+'<span><b>'+nome+'</b><small>'+estoque+' kg em estoque</small></span></div><div class="quantity">'+ajustar('menos','−')+num(id,valor,1,100)+ajustar('mais','+')+'<span class="unit">kg</span></div></div>'
 }
 function andamento(label,n){
  return '<div><div class="progress-title">'+label+'<strong>'+n+' / 2</strong></div><progress aria-label="'+label+'" max="2" value="'+n+'"></progress></div>'
@@ -240,15 +466,18 @@ function cartaoFornecedor(v,n){
  const o=offers[n]
  const status=o?'<span class="status">Respondeu</span>':'<span class="status wait">Aguardando</span>'
  const detalhe=o?money(sum(o))+' · '+o[2]+' às '+recebida[n]:'2 itens · Convite às '+convite+(lembrete[n]?' · Lembrete às '+lembrete[n]:'')
- return '<div class="vendor"><div class="card-top"><h3>'+v+'</h3>'+status+'</div><p>'+detalhe+'</p><div class="actions"><button type="button" class="'+(o?'':'primary')+'" data-do="open'+n+'">'+(o?'Revisar '+v:'Responder como '+v)+'</button>'+(o?'':btn('lembrar'+n,'Lembrar '+v))+'</div></div>'
+ const acao=(id,titulo,classe,rotulo)=>'<button type="button" class="direct '+classe+'" data-do="'+id+n+'" aria-label="'+rotulo+'">'+titulo+'</button>'
+ const botoes=o?acao('open','Revisar preços','','Revisar preços de '+v):
+  acao('link',folheto+'Link','soft','Abrir link de '+v)+acao('lembrar',sino+'Lembrar','','Lembrar '+v)+acao('open','Responder','primary','Responder como '+v)
+ return '<div class="vendor"><div><div class="card-top"><h3>'+v+'</h3>'+status+'</div><p>'+detalhe+'</p>'+(o&&sum(o)<minimum[n]?'<small class="alert">Abaixo do mínimo de '+money(minimum[n])+'</small>':'')+'</div><div class="actions">'+botoes+'</div></div>'
 }
 function referencia(n,j){
  const d=Math.round(100*(n-ultimoPreco[j])/ultimoPreco[j])
  return d>=20?'<br><span class="alert">+'+d+'% vs. anterior</span>':''
 }
 function focarEtapa(){
- const alvo=form.querySelector('h2')||form.querySelector('.chat header')
- if(alvo){alvo.tabIndex=-1;alvo.focus({preventScroll:true})}
+ const alvo=$('#step-title')||form.querySelector('h2')||form.querySelector('.chat header')
+ if(alvo){if(alvo.tagName!=='SUMMARY')alvo.tabIndex=-1;alvo.focus({preventScroll:true})}
 }
 function parseReply(x){
  return ['cebola','tomate'].map(item=>{
@@ -267,13 +496,32 @@ function fornecedorEscolhido(){
 }
 form.onclick=e=>{
  const key=e.target.dataset.do
+ if(/^mais[qt]$|^menos[qt]$/.test(key)){
+  const input=$('#'+key.at(-1))
+  input.value=Math.max(1,Math.min(100,Number(input.value)+(key.startsWith('mais')?1:-1)))
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+  return
+ }
+ if(/^preview[01]$/.test(key)){
+  preview=Number(key.at(-1));render()
+  form.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
+  return
+ }
  if(!key)return
- if(key==='mista'){const n=fornecedorEscolhido();if(n!==null)return rodada(n);return}
+ if(key==='mista'){const n=fornecedorEscolhido();if(n!==null){escolha=n;return rodada(n)}return}
  if(/^lembrar[01]$/.test(key)){who=Number(key.at(-1));return move('reminder')}
  if(key==='simularLembrete'){lembrete[who]=horario();log('Lembrete simulado para '+vendors[who]+'.');return move('inbox')}
- if(key==='draft'){i=0;return move('draft')}
- if(key==='inbox')return move('inbox')
- if(key==='open0'||key==='open1'){who=Number(key.at(-1));note='';draft=[];channel='';return move('chat')}
+ if(key==='draft'&&!convite){i=0;return move('draft')}
+ if(key==='inbox'){if(stage==='compare'&&$('#pick')?.value)escolha=Number($('#pick').value);return move('inbox')}
+ if(/^(?:open|link|canal)[01]$/.test(key)){
+  who=Number(key.at(-1));note='';draft=[];channel=''
+  if(key.startsWith('link')){channel='Link';return move('compose')}
+  if(key.startsWith('open')&&offers[who]){
+   draft=offers[who].slice(0,2);channel=offers[who][2];note='Proposta anterior · '+channel
+   return move('review')
+  }
+  return move('chat')
+ }
  if(['WhatsApp','Foto','PDF','Link'].includes(key)){channel=key;note='';draft=[];return move('compose')}
  if(key==='sample'){$('#text').value='Cebola R$ 4,30/kg\nTomate R$ 5,80/kg';return}
  if(key==='edit')return move('review')
@@ -284,29 +532,30 @@ form.onclick=e=>{
 const partsMin=n=>'<p>'+(minimum[n]?'Pedido mínimo de '+money(minimum[n]):'Sem pedido mínimo')+'</p>'
 function render(){
 trilha(steps,i)
-$('#context').textContent='Rodada 014 · Hortifruti · Dados fictícios'
+$('#context').textContent=['chat','compose','review','confirm'].includes(stage)&&i===1?'Cotação 014 · PUB Mogi':'Hortifruti · Rodada 014 · PUB Mogi'
 let html='',action='',privateView=false
 const name=vendors[who],count=offers.filter(Boolean).length
 if(i===0){
-html='<h2>Reposição para sexta-feira</h2>'+msg('Confira o que falta para sexta. Vou pedir os preços à Serra e à Horta em conversas separadas.')+'<div class="section-head"><h3>Lista de compras</h3><small>Quantidade a pedir</small></div>'+produto('Cebola',5,'q',q)+produto('Tomate',8,'t',t)+'<p class="muted">Depois de comparar, você também pode incluir bebidas compradas por portal.</p>'
+html='<div class="section-head"><h3>Hortifruti</h3><small>Quantidade a pedir</small></div>'+produto('Cebola',5,'q',q)+produto('Tomate',8,'t',t)+'<div class="delivery-line">'+desenho('M2 6h13v12H8m-4 0H2V6m13 4h4l3 4v4h-2M6 20a2 2 0 1 0 0-4 2 2 0 1 0 0 4m12 0a2 2 0 1 0 0-4 2 2 0 1 0 0 4')+'Entrega sexta até 10h · Frete incluso</div><p class="muted">O Malta vai pedir os preços à Serra e à Horta em conversas separadas.</p>'
 action='Ver mensagens do Malta'}
 if(i===1){
 if(stage==='preview'){
-html='<h2>Antes de enviar</h2>'+vendors.map((v,n)=>chat('Malta → '+v,out(request(n)+'<u>Responder à cotação 014 · '+v+'</u>'))).join('')+msg('Os links são separados. Depois do envio, abra cada conversa para atuar como fornecedor.')
+html='<p class="muted">Confira as mensagens do Malta. Cada fornecedor recebe seu próprio link.</p><div class="tabs" role="group" aria-label="Convites do Malta">'+vendors.map((v,n)=>'<button type="button" aria-pressed="'+(preview===n)+'" data-do="preview'+n+'" aria-label="Malta para '+v+'">'+v+'</button>').join('')+'</div>'+chat('Malta → '+vendors[preview],out(request(preview)+'<u>Responder à cotação 014 · '+vendors[preview]+'</u>'))
 html+=btn('draft','Revisar lista')
 action='Simular envio pelo WhatsApp'}
 if(stage==='reminder'){
  html='<h2>Lembrete para '+name+'</h2>'+chat('Malta → '+name,out('Oi! Aqui é o Malta da Feitoria. Consegue me passar os preços até quinta às 18h?<br><br>• Cebola — '+q+' kg<br>• Tomate — '+t+' kg<br><br>Pode responder por aqui ou pelo link da cotação 014.'))+btn('inbox','Voltar')+btn('simularLembrete','Simular lembrete')}
 if(stage==='inbox'){
-html='<div class="card-top"><h2 style="margin-bottom:0">Acompanhar cotação</h2><span class="status '+(count===2?'':'wait')+'">'+(count===2?'Concluída':'Em aberto')+'</span></div><p class="muted">Respostas até quinta às 18h</p><div class="progress-grid">'+andamento('Fornecedores',count)+andamento('Itens com preço',[0,1].filter(j=>offers.some(o=>o&&o[j]>0)).length)+'</div>'+msg(count===2?'Recebi as duas propostas. Confira os preços e os pedidos mínimos antes de escolher.':'Acesse uma conversa como fornecedor e informe os valores pelo link, pelo WhatsApp, por foto ou por PDF.')+'<h3>Fornecedores</h3>'+vendors.map(cartaoFornecedor).join('')
-if(count)action='Comparar propostas confirmadas'}
+html='<div class="progress-grid">'+andamento('Respostas',count)+andamento('Itens com preço',[0,1].filter(j=>offers.some(o=>o&&o[j]>0)).length)+'</div>'+[0,1].sort((a,b)=>Number(!!offers[a])-Number(!!offers[b])).map(n=>cartaoFornecedor(vendors[n],n)).join('')
+html+='<p class="muted">'+(count===2?'Confira os preços e o pedido mínimo de cada fornecedor.':'Na simulação, toque em <b>Link</b> para preencher os preços ou em <b>Responder</b> para usar WhatsApp, foto ou PDF.')+'</p>'
+if(count)action='Comparar propostas'}
 if(stage==='chat'){
 privateView=true
-html='<h2>Você é o fornecedor '+name+'</h2>'+chat(name+' ↔ Malta',bubble(request(who)+'<a id="invite" href="#responder-'+who+'">Responder à cotação 014 · '+name+' ↗</a>')+'<p>Ou responda nesta conversa</p>'+btn('WhatsApp','Digitar no WhatsApp')+btn('Foto','Enviar foto de exemplo')+btn('PDF','Enviar PDF de exemplo'))+btn('inbox','Voltar à gestão')}
+html=chat(name+' ↔ Malta',bubble(request(who)+'<a id="invite" href="#responder-'+who+'">Responder à cotação 014 · '+name+' ↗</a>')+'<p>Ou responda nesta conversa</p>'+btn('WhatsApp','Digitar no WhatsApp')+btn('Foto','Enviar foto de exemplo')+btn('PDF','Enviar PDF de exemplo'))+btn('inbox','Voltar à gestão')}
 if(stage==='compose'){
 privateView=true
 if(channel==='Link'){
-html='<small>LINK INDIVIDUAL · SEM CADASTRO</small><h2>'+name+' · Cotação 014</h2><p>PUB Mogi · '+terms+'</p>'+field('onion',q+' kg de cebola')+field('tom',t+' kg de tomate')+row('Pedido mínimo',money(minimum[who]))
+html='<small>LINK INDIVIDUAL · SEM CADASTRO</small><h2>'+name+' · Cotação 014</h2><p>PUB Mogi · '+terms+'</p>'+field('onion',q+' kg de cebola')+field('tom',t+' kg de tomate')+row('Pedido mínimo',minimum[who]?money(minimum[who]):'Sem mínimo')+'<p id="live-total" role="status" class="msg">Preencha os preços para ver o total.</p>'
 action='Revisar preços do formulário'}
 else if(channel==='WhatsApp'){
 html=chat(name+' → Malta',bubble('Informe os dois preços por kg, um por linha. Exemplo: cebola 4,30 e, na linha seguinte, tomate 5,80.')+'<label>Mensagem<textarea required maxlength="400" rows="4" id="text" placeholder="Cebola 4,30&#10;Tomate 5,80"></textarea></label>'+btn('sample','Usar texto de exemplo'))
@@ -315,22 +564,26 @@ else{
 const photo=channel==='Foto'
 html=chat(name+' → Malta',out(photo?'▧  tabela.jpg':'PDF  proposta.pdf · 1 página')+'<div class="paper '+(photo?'photo':'')+'">'+name+' · Hortifruti<br>Cebola / kg　'+(photo?'R$ 4,30':'R$ 4,50')+'<br>Tomate / kg　'+(photo?'R$ 5,80':'R$ 5,60')+'</div>')+warn('Anexo fictício. A leitura é simulada e precisa de confirmação.')
 action='Simular envio e leitura do '+(photo?'anexo':'PDF')}
-html+=btn('open'+who,'Trocar forma de resposta')}
+html+=btn('canal'+who,'Trocar forma de resposta')+btn('inbox','Voltar à gestão')}
 if(stage==='review'){
 privateView=true
-html=chat(name+' ↔ Malta',out(escapeText(note))+bubble('<b>Malta</b><p>'+(draft.every(Boolean)?'Confira os preços que entendi.':'Não consegui identificar todos os preços por kg. Complete os campos em branco.')+'</p>'+field('onion','Cebola · '+q+' kg',draft[0])+field('tom','Tomate · '+t+' kg',draft[1])+terms+partsMin(who)))+btn('open'+who,'Refazer resposta')
+html=chat(name+' ↔ Malta',out(escapeText(note))+bubble('<b>Malta</b><p>'+(draft.every(Boolean)?'Confira os preços que entendi.':'Não consegui identificar todos os preços por kg. Complete os campos em branco.')+'</p>'+field('onion','Cebola · '+q+' kg',draft[0])+field('tom','Tomate · '+t+' kg',draft[1])+terms+partsMin(who)))+btn('canal'+who,'Refazer resposta')
+html+=btn('inbox','Voltar sem alterar')
 action='Ver total para confirmar'}
 if(stage==='confirm'){
 privateView=true
 html=chat(name+' ↔ Malta',bubble('<b>Malta · Confirma sua proposta?</b>'+detail(draft)+terms+partsMin(who))+btn('edit','Corrigir valores'))+check('Confirmo preços e condições como '+name)
+html+=btn('inbox','Voltar sem alterar')
 action='Confirmar proposta'}
 if(stage==='compare'){
 const valid=[0,1].filter(n=>offers[n]&&sum(offers[n])>=minimum[n]).sort((a,b)=>sum(offers[a])-sum(offers[b]))
 const empate=valid.length===2&&sum(offers[valid[1]])===sum(offers[valid[0]])
-const linha=(label,fn)=>'<tr><th>'+label+'</th>'+offers.map((o,n)=>'<td>'+(o?fn(o,n):'Aguardando')+'</td>').join('')+'</tr>'
-const preco=j=>o=>money(o[j])+referencia(o[j],j)+(count===2&&o[j]<Math.max(...offers.map(x=>x[j]))?'<br><strong>Menor preço</strong>':'')
-html='<h2>Comparar propostas</h2><p>Preço por kg · '+terms+'</p><div class="quadro"><table><thead><tr><th>Itens</th><th>Serra</th><th>Horta</th></tr></thead><tbody>'+linha('Cebola · '+q+' kg<br><small>Antes '+money(ultimoPreco[0])+'</small>',preco(0))+linha('Tomate · '+t+' kg<br><small>Antes '+money(ultimoPreco[1])+'</small>',preco(1))+linha('Total entregue',o=>'<b>'+money(sum(o))+'</b>')+linha('Mínimo',(o,n)=>minimum[n]?money(minimum[n])+(sum(o)<minimum[n]?'<br>Abaixo do mínimo':''):'Sem mínimo')+linha('Resposta',o=>o[2])+'</tbody></table></div><p class="muted">Histórico ilustrativo por kg. Destacamos altas a partir de 20% sobre o preço anterior.</p>'+btn('inbox','Voltar às conversas')
-if(valid.length){html+=msg(empate?'As duas propostas têm o mesmo total. Escolha o fornecedor antes de aprovar.':'Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick" required>'+(empate?'<option value="" selected disabled>Selecione o fornecedor</option>':'')+valid.map(n=>'<option value="'+n+'">'+vendors[n]+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
+const linha=(label,fn)=>'<tr><th>'+label+'</th>'+offers.map((o,n)=>'<td'+(label==='Total entregue'&&valid.includes(n)&&(empate||n===valid[0])?' class="best"':'')+'>'+(o?fn(o,n):'Aguardando')+'</td>').join('')+'</tr>'
+const preco=j=>(o,n)=>money(o[j])+referencia(o[j],j)+(valid.length===2&&o[j]<Math.max(...offers.map(x=>x[j]))?'<br><strong>Menor preço</strong>':'')
+const antigo=q*ultimoPreco[0]+t*ultimoPreco[1],dif=valid.length?sum(offers[valid[0]])-antigo:0
+const destaque=valid.length?'<div class="summary-cost"><div><b>'+(empate?'Empate no total':vendors[valid[0]]+(valid.length===1?' · única opção válida':' · menor total entregue'))+'</b><p>'+(dif===0?'Mesmo custo da cesta anterior':money(Math.abs(dif))+(dif<0?' abaixo':' acima')+' da cesta anterior')+'</p></div><strong>'+money(sum(offers[valid[0]]))+'</strong></div>':''
+html='<h2>Comparar propostas</h2>'+destaque+'<p class="muted">Preço por kg · '+terms+'</p><div class="quadro"><table><thead><tr><th>Itens</th><th>Serra</th><th>Horta</th></tr></thead><tbody>'+linha('Cebola · '+q+' kg<br><small>Antes '+money(ultimoPreco[0])+'</small>',preco(0))+linha('Tomate · '+t+' kg<br><small>Antes '+money(ultimoPreco[1])+'</small>',preco(1))+linha('Total entregue',o=>'<b>'+money(sum(o))+'</b>')+linha('Mínimo',(o,n)=>minimum[n]?money(minimum[n])+(sum(o)<minimum[n]?'<br>Abaixo do mínimo':''):'Sem mínimo')+linha('Resposta',o=>o[2])+'</tbody></table></div><p class="muted">Histórico ilustrativo por kg. Destacamos altas a partir de 20% sobre o preço anterior.</p>'+btn('inbox','Voltar às conversas')
+if(valid.length){html+=msg(empate?'As duas propostas têm o mesmo total. Escolha o fornecedor antes de aprovar.':'Sugiro '+vendors[valid[0]]+' entre as propostas válidas. '+(valid.length===2?'Diferença de '+money(sum(offers[valid[1]])-sum(offers[valid[0]]))+'.':'Só uma proposta atende às condições.'))+'<label>Fornecedor <select id="pick" required>'+(empate?'<option value="" selected disabled>Selecione o fornecedor</option>':'')+valid.map(n=>'<option value="'+n+'">'+vendors[n]+' · '+money(sum(offers[n]))+'</option>').join('')+'</select></label><label>Aprovar pelo <select id="via"><option>WhatsApp</option><option>Portal</option></select></label>';html+=btn('mista','Incluir bebidas por portal e aprovar por item');action='Solicitar aprovação'}
 else html+=warn('Nenhuma proposta atende ao pedido mínimo. Revise a cotação.')}
 }
 if(i===2){
@@ -342,11 +595,15 @@ html+=chat('Malta ↔ Douglas',bubble('<b>Malta</b><p>Douglas, aprova esta cota�
 if(!approved)html+=btn('back','Revisar propostas')+btn(via==='Portal'?'whats':'portal','Usar '+(via==='Portal'?'WhatsApp':'portal'))
 action=approved?'Autorizar envio simulado à '+supplier:'Aprovar '+money(total())+' pelo '+via}
 if(i===3){
-html='<h2>K02 · Conferência '+(partial?'complementar':'da entrega')+'</h2>'+msg('Pedido 014 confirmado pela '+supplier+'. Registre apenas o que foi aceito nesta entrega.')+row('Cebola · faltam '+(q-r)+' kg',num('received',partial?q-r:Math.max(1,q-3),1,q-r)+' kg')+row('Tomate · '+(partial?'já conferido':'entrega integral'),t+' kg')+check('Conferi peso, qualidade e condições da entrega')+'<p>Se faltar cebola, o saldo ficará pendente e o Malta simulará a solicitação do complemento.</p>'
+html='<h2>K02 · Conferência '+(partial?'complementar':'da entrega')+'</h2>'+msg('Pedido 014 · '+supplier+'. Registre só o que chegou e foi aceito agora.')
+html+=row('Cebola · '+(r<q?'faltam '+(q-r)+' kg':'já conferida'),r<q?num('received',partial?q-r:Math.max(1,q-3),0,q-r)+' kg':q+' kg')
+html+=row('Tomate · '+(recebidoTomate<t?'faltam '+(t-recebidoTomate)+' kg':'já conferido'),recebidoTomate<t?num('receivedTomato',t-recebidoTomate,0,t-recebidoTomate)+' kg':t+' kg')
+html+=check('Conferi peso, qualidade e condições da entrega')+'<p class="muted">Se faltar algum produto, o saldo ficará pendente para a próxima entrega.</p><p role="alert" id="falha"></p>'
 action='Registrar conferência'}
 if(i===4){
-html='<h2>NF-e 804 · '+supplier+'</h2><p>Destinatário conferido · PUB Mogi</p>'+row('Cebola · pedido / recebido / nota',q+' / '+r+' / '+q+' kg')+row('Tomate · pedido / recebido / nota',t+' / '+t+' / '+t+' kg')+row('Cebola · preço aprovado / nota',money(price)+' / '+money(price+(issue?20:0)))+row('Valor aceito',money(r*price+t*tomato))+row('Valor da nota',money(total()+(issue?20*q:0)))
-if(r<q||issue){html+=warn('Lançamento bloqueado. '+(q-r)+' kg pendentes. '+(issue?'Cebola faturada R$ 0,20/kg acima do combinado. ':'')+'Diferença de '+money((q-r)*price+(issue?20*q:0))+'.');action=r<q?'Conferir próxima entrega':'Simular correção pelo fornecedor'}
+const falta=q-r+t-recebidoTomate
+html='<h2>NF-e 804 · '+supplier+'</h2><p>Destinatário conferido · PUB Mogi</p>'+row('Cebola · pedido / recebido / nota',q+' / '+r+' / '+q+' kg')+row('Tomate · pedido / recebido / nota',t+' / '+recebidoTomate+' / '+t+' kg')+row('Cebola · preço aprovado / nota',money(price)+' / '+money(price+(issue?20:0)))+row('Valor aceito',money(r*price+recebidoTomate*tomato))+row('Valor da nota',money(total()+(issue?20*q:0)))
+if(falta||issue){html+=warn('Lançamento bloqueado. '+(falta?falta+' kg pendentes. ':'')+(issue?'Cebola faturada R$ 0,20/kg acima do combinado. ':'')+'Diferença de '+money((q-r)*price+(t-recebidoTomate)*tomato+(issue?20*q:0))+'.');action=falta?'Conferir próxima entrega':'Simular correção pelo fornecedor'}
 else{html+=msg('Pedido, recebimentos e nota conferem. A entrada considera apenas os itens aceitos, uma única vez.')+check('Confirmo o lançamento interno simulado');action='Lançar nota na demo'}}
 if(i===5){html='<h2>✓ Nota lançada na demonstração</h2>'+msg('Concluí o pedido 014. A nota 804 ficou vinculada à compra e às conferências.')+row('Estoque · cebola','5 → '+(5+q)+' kg')+row('Estoque · tomate','8 → '+(8+t)+' kg')+row('A pagar em 14 dias · em aberto',money(total()))+row('Takeat','Sem envio')+'<p>Nenhum pagamento foi realizado.</p>';action='Nova simulação'}
 form.innerHTML=html+(action?'<button>'+action+' →</button>':'')
@@ -360,10 +617,11 @@ if(privateView){
 }else{
  painel(money(total()),supplier+' · '+(q+t)+' kg',row('Pedido','014')+row('Pagamento','14 dias')+(i>=4?row('Nota fiscal','804'):''))
 }
+if(i===1&&stage==='compare'&&$('#pick')){if(escolha!==null&&offers[escolha]&&sum(offers[escolha])>=minimum[escolha])$('#pick').value=String(escolha);if($('#via')&&supplier)$('#via').value=via}
 if($('#invite'))$('#invite').onclick=e=>{e.preventDefault();channel='Link';move('compose')}
 }
 form.onsubmit=e=>{e.preventDefault()
-if(i===0){q=+$('#q').value;t=+$('#t').value;i=1;return move('preview')}
+if(i===0){q=+$('#q').value;t=+$('#t').value;preview=0;i=1;return move('preview')}
 else if(i===1){
 if(stage==='preview'){convite=horario();log('Malta enviou 2 convites individuais.');return move('inbox')}
 if(stage==='inbox')return move('compare')
@@ -375,23 +633,40 @@ if(stage==='compose'||stage==='review'){
 if(channel==='Link')note='Formulário individual'
 draft=['#onion','#tom'].map(id=>Math.round(Number($(id).value)*100))
 return move('confirm')}
-if(stage==='confirm'){recebida[who]=horario();offers[who]=[...draft,channel];log(vendors[who]+' confirmou por '+channel+' · '+money(sum(draft)));return move('inbox')}
+if(stage==='confirm'){escolha=null;recebida[who]=horario();offers[who]=[...draft,channel];log(vendors[who]+' confirmou por '+channel+' · '+money(sum(draft)));return move('inbox')}
 if(stage!=='compare')return
 const n=fornecedorEscolhido()
 if(n===null)return
-supplier=vendors[n];[price,tomato]=offers[n];via=$('#via').value;i++}
+escolha=n;supplier=vendors[n];[price,tomato]=offers[n];via=$('#via').value;i++}
 else if(i===2){if(!approved){approved=true;log('Douglas aprovou pelo '+via+' · '+money(total()));return move('approved')}
 log('Pedido enviado e confirmado.');issue=true;i++}
-else if(i===3){let n=+$('#received').value;r+=n;log('K02 · '+n+' kg de cebola'+(partial?'':' e '+t+' kg de tomate')+'.');partial=true;i++}
-else if(i===4){if(r<q){log('Complemento solicitado · '+(q-r)+' kg.');i=3}else if(issue){issue=false;log('NF-e revisada pelo fornecedor.')}else{log('Entrada e lançamento únicos · NF-e 804.');i++}}
+else if(i===3){
+ const a=Number($('#received')?.value??0),b=Number($('#receivedTomato')?.value??0)
+ if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<0||a>q-r||b>t-recebidoTomate||a+b===0){$('#falha').textContent='Confira o saldo e informe ao menos uma quantidade recebida.';return}
+ r+=a;recebidoTomate+=b
+ log('K02 · '+[a?a+' kg de cebola':'',b?b+' kg de tomate':''].filter(Boolean).join(' e ')+'.')
+ partial=true;i++
+}
+else if(i===4){if(r<q||recebidoTomate<t){log('Complemento solicitado · '+(q-r+t-recebidoTomate)+' kg.');i=3}else if(issue){issue=false;log('NF-e revisada pelo fornecedor.')}else{log('Entrada e lançamento únicos · NF-e 804.');i++}}
 else return location.reload()
 render();focarEtapa();scrollTo(0,0)}
+form.oninput=()=>{
+ if(i===0){
+  const texto=$('#step-title small')
+  if(texto)texto.textContent=$('#q').validity.valid&&$('#t').validity.valid?$('#q').value+' kg de cebola · '+$('#t').value+' kg de tomate':'Informe de 1 a 100 kg por item'
+ }
+ if(i===1&&stage==='compose'&&channel==='Link'){
+  const a=$('#onion'),b=$('#tom'),ok=a.validity.valid&&b.validity.valid
+  const centavos=ok?sum([Math.round(a.valueAsNumber*100),Math.round(b.valueAsNumber*100)]):0
+  $('#live-total').textContent=ok?'Total com entrega · '+money(centavos)+(centavos<minimum[who]?' · abaixo do mínimo':''):'Preencha os dois preços por kg.'
+ }
+}
 const antesClique=form.onclick,antesEnvio=form.onsubmit
 // Rodada mista local. As propostas permanecem isoladas da tela de convite.
 function interpretar(comando,itens){
  const texto=comando.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
  const decisoes=new Map()
- for(const parte of texto.split(/\s*(?:;|\n|,?\s+e\s+|,\s*)(?=(?:aprovar|recusar|reprovar)\b)/)){
+ for(const parte of texto.split(/\s*(?:[;\n,]|,?\s+e\s+)\s*(?=(?:aprovar|recusar|reprovar)\b)/)){
   const m=/^(aprovar|recusar|reprovar)\s+(.+)$/.exec(parte.trim())
   if(!m)throw Error('Use aprovar ou recusar seguido de número, produto ou categoria.')
   for(const nome of m[2].split(/\s*,\s*|\s+e\s+/)){
@@ -428,8 +703,13 @@ function rodada(n){
   const linhas=lista(grupo)
   let h='',acao=''
   const passos=['carrinho','aprovar','pedido','receber','nota','fim']
-  trilha(['Carrinho','Aprovação','Pedidos','K02','Notas','Resumo'],passos.indexOf(fase))
-  $('#context').textContent='Rodada 014 · Hortifruti e bebidas · Dados fictícios'
+  const faltam=ativos.filter(g=>!notas.has(g)).length
+  trilha(['Carrinho','Aprovação','Pedidos','Recebimento','Notas','Resumo'],passos.indexOf(fase),{
+   resumos:['Hortifruti e bebidas',pendentes.length?pendentes.length+' itens pendentes':money(soma(aprovados))+' aprovados',ativos.length+' grupos com aprovação',linhas[0]?.origem||'Conferência da cozinha',faltam?faltam+' pendentes':'Conferência de valores',faltam?'Há notas pendentes':'Decisões da rodada'],
+   detalhes:['Confira o preço por pack com entrega.', 'Escolha por item, número ou categoria.', 'Registre o número de cada pedido.', 'Registre somente o que chegou.', 'Confira os valores, o emitente e o destinatário.', 'Confira os itens aprovados e recusados.'],
+   avisos:fase==='fim'?(faltam?['Ainda há notas pendentes. Abra o resumo para conferi-las.']:[]):[({carrinho:'Confira o preço das bebidas no portal.',aprovar:'Faltam decisões para '+pendentes.length+' itens.',pedido:'Registre as confirmações dos pedidos aprovados.',receber:'Confira as quantidades desta entrega.',nota:'Confira a nota ou mantenha a pendência.'})[fase]]
+  })
+  $('#context').textContent='Hortifruti e bebidas · Rodada 014'
   if(fase==='carrinho'){
    h='<h2>Incluir compra por portal</h2>'+msg('A cotação de '+vendors[n]+' entrou na rodada. No portal de bebidas, confira o destinatário e informe o preço final por pack, já com frete e descontos.')+itens.slice(0,2).map(resumo).join('')+
    caixa('agua','Água · 3 packs de 12 · R$ por pack')+caixa('guarana','Guaraná · 4 packs de 12 · R$ por pack')+check('Conferi PUB Mogi e condições do carrinho')+btn('voltar','Voltar às propostas')
@@ -538,6 +818,6 @@ function rodada(n){
 }
 
 
-$('#reset').onclick=()=>location.reload();render()
+$('#reset').onclick=()=>$('#start-over').showModal();render()
 }
 </script></html>
