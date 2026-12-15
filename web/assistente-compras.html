@@ -732,7 +732,7 @@ async function montarCatalogo(){
  const alvo=semana||diretorio
  if(!alvo)return
  try{
-  const [m,c]=await Promise.all([import('./compras-semana.js?v=1512f'),obterBase()])
+  const [m,c]=await Promise.all([import('./compras-semana.js?v=1512g'),obterBase()])
   if(!alvo.isConnected)return
   if(semana){
    const salvarFicha=dados.dono&&dados.ativa?async(p,campos)=>{

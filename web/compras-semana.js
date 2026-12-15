@@ -32,6 +32,9 @@ export function gruposDeCompra(c,{modo='categoria',filtro='todos',busca='',selec
   if(filtro==='negativo'&&!(Number(p.saldo)<0))continue
   if(filtro==='sugerido'&&!(Number(p.sugerido)>0))continue
   const contatos=[...links.get(p.catalog_id)?.values()??[]]
+  const vinculado=contatos.some(x=>x.f.cadastro!==false)
+  if(filtro==='consultar'&&(vinculado||!p.possiveis?.length))continue
+  if(filtro==='sem-vinculo'&&(vinculado||p.possiveis?.length))continue
    const corresponde=norm([p.nome,p.categoria,p.especificacao].join(' ')).includes(achar)
   const matches=corresponde?contatos:contatos.filter(x=>norm(buscaF(x.f)).includes(achar))
   if(!corresponde&&!matches.length)continue
@@ -49,6 +52,7 @@ const exibirTelefone=v=>telefone(v).replace(/^55(\d{2})(\d{4,5})(\d{4})$/,'+55 (
 const observacao=v=>String(v??'').replace(/^(?:\s*\[Compra\s*:[^\]]*\]\s*)+/i,'').trim()
 function exemploFicha(p){
  const texto=norm(cat(p)+' '+p.nome)
+ if(/tomate/.test(norm(p.nome)))return 'Indique a variedade, o tamanho e o ponto de maturação desejado.'
  if(/carn|frang|suin|bovin|acougue|pernil|mignon|frigorifico/.test(texto))return 'Pernil sem osso, com pele, resfriado, em peça de até 5 kg.'
  if(/horti|legume|verdura|fruta|batata|tomate/.test(texto))return 'Batata Asterix para fritura, graúda, em sacos de 25 kg.'
  if(/cerveja|chope|chopp|barril/.test(texto))return 'Pilsen em barril de 50 L. Confirmar a troca do barril vazio.'
@@ -57,6 +61,7 @@ function exemploFicha(p){
  return 'Tipo, marca se obrigatória, peso por unidade e quantidade por embalagem.'
 }
 function aplicarFicha(c,p,nova){
+ p.prova_compra='';p.provas_fornecedor={}
  p.especificacao=nova.especificacao
  p.fornecedor_refs=[...nova.fornecedor_refs]
  p.ficha_id=nova.ficha_id
@@ -93,6 +98,7 @@ function abrirFicha(root,c,p,salvarFicha,atualizar,devolverFoco){
   '<label>Buscar no cadastro<input type="search" data-filtrar placeholder="Nome, apelido ou categoria" autocomplete="off"></label>'+
   '<small data-contagem role="status"></small><div class="su-opcoes">'+fornecedores.map(f=>
    '<label><input type="checkbox" value="'+esc(f.ref)+'" data-indicar '+(marcados.has(f.ref)?'checked':'')+'><span>'+esc(f.nome)+'<small>'+esc(f.canal)+'</small>'+
+   (p.provas_fornecedor?.[f.ref]?'<small>'+esc(p.provas_fornecedor[f.ref])+'</small>':'')+
    (possiveis.has(f.ref)?'<small class="su-possivel">Mesma categoria · venda deste insumo não confirmada'+(possiveis.get(f.ref)?' · '+esc(possiveis.get(f.ref)):'')+'</small>':'')+'</span></label>').join('')+'</div>'
  d.innerHTML='<form><div class="su-cab-ficha"><div><small>Ficha de compra · '+esc(cat(p))+'</small><h2 id="'+id+'">'+esc(p.nome)+'</h2></div>'+
   '<button type="button" data-fechar-ficha autofocus>Fechar</button></div>'+
@@ -102,7 +108,9 @@ function abrirFicha(root,c,p,salvarFicha,atualizar,devolverFoco){
   '<fieldset data-campos><legend>Como comprar</legend>'+
   (leitura?'<p class="su-nota">'+esc(p.especificacao||'Sem especificação disponível.')+'</p>':
    '<label>Especificação do insumo<textarea data-especificacao rows="3" maxlength="240" aria-describedby="'+id+'-ajuda">'+esc(p.especificacao)+'</textarea></label>'+
-   '<small id="'+id+'-ajuda">Indique variedade ou corte, marca exigida, peso e embalagem. Até 240 caracteres.</small><small>Exemplo · '+esc(exemploFicha(p))+'</small>')+
+   '<small id="'+id+'-ajuda">Até 240 caracteres. A cotação começa com este texto e pode ser ajustada a cada compra.</small>'+
+   (!p.especificacao&&!exemplos.length?'<small>Exemplo · '+esc(exemploFicha(p))+'</small>':''))+
+  (p.prova_compra?'<section><h3>Origem da revisão</h3><small>'+esc(p.prova_compra)+'</small><small>As referências ficam na ficha e não são enviadas ao fornecedor.</small></section>':'')+
   '<section><h3>Indicações da Feitoria</h3>'+indicados+
   (ausentes.length?'<small>Há indicações fora do cadastro exibido. Elas serão preservadas.</small>':'')+'</section>'+
   detalhe+usados+
@@ -170,6 +178,7 @@ export function montarSemana(root,c,{selecionados,abrir,ativa,estoque,salvarFich
  const abertos=new Set()
  let limite=6
  const filtros=[['todos','Insumos · '+produtos.length],['zerado','Zerados · '+zerados],['negativo','Negativos · '+negativos]]
+ filtros.push(['consultar','Confirmar fornecedor'],['sem-vinculo','Sem indicação'])
  if(produtos.some(p=>Number(p.sugerido)>0))filtros.push(['sugerido','Reposição sugerida'])
  if(c.produtos.some(p=>p.tipo==='intermediary'))filtros.push(['preparo','Intermediários'])
  root.classList.add('su')
@@ -189,11 +198,11 @@ export function montarSemana(root,c,{selecionados,abrir,ativa,estoque,salvarFich
   const fonte=p.fonte_saldo==='local'?'Contagem local':'Saldo'
   const saldo=p.saldo==null?'Sem saldo informado':fonte+' '+qtd(p.saldo)+' '+esc(p.unidade)
   const obs=Number(p.saldo)<0?' · conferir contagem':p.saldo!=null&&!Number(p.saldo)?' · zerado':''
-  const links=ev.length?ev.join(' + '):contatos.length?plural(contatos.length,'fornecedor vinculado','fornecedores vinculados'):'Sem histórico'
+  const links=ev.length?ev.join(' + '):contatos.length?plural(contatos.length,'fornecedor vinculado','fornecedores vinculados'):p.possiveis?.length?plural(p.possiveis.length,'possível fornecedor','possíveis fornecedores')+' · confirmar':'Sem indicação'
   const acao=!v?botao('add-'+id,'+ Adicionar','','aria-label="Adicionar '+esc(p.nome)+' à lista"'):
    '<div class="su-q"><label>Quantidade<input data-q="'+esc(id)+'" aria-label="Quantidade de '+esc(p.nome)+'" type="text" inputmode="decimal" maxlength="15" value="'+esc(v.quantidade)+'" placeholder="Qtd."></label><span>'+esc(v.unidade)+'</span>'+botao('rem-'+id,'×','','aria-label="Retirar '+esc(p.nome)+' da lista"')+'</div>'
   const ficha=p.tipo==='input'?botao('ficha-'+id,'Ficha de compra','su-ver-ficha','aria-haspopup="dialog" aria-label="Ficha de compra de '+esc(p.nome)+'"'):''
-  return '<div class="su-item"><div><b>'+esc(p.nome)+'</b><small>'+saldo+obs+(Number(p.pendente)>0?' · pendente '+qtd(p.pendente)+' '+esc(p.unidade):'')+'</small><small>'+esc(links)+'</small>'+ficha+'</div>'+acao+'</div>'
+  return '<div class="su-item"><div><b>'+esc(p.nome)+'</b><small>'+saldo+obs+(Number(p.pendente)>0?' · pendente '+qtd(p.pendente)+' '+esc(p.unidade):'')+'</small><small>'+esc(links)+'</small>'+(p.especificacao?'<small class="su-nota">'+esc(p.especificacao)+'</small>':'')+ficha+'</div>'+acao+'</div>'
  }
  function render(){
   const {grupos,total}=gruposDeCompra(c,st)
