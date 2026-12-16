@@ -2,10 +2,21 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-const botoes=['Hoje','Anotações','Memória','Atividade'];
+const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
  const t=p.turno,o=p.ocorrencias;
+ if(tela===4){
+ const r=d.revisao;
+ if(!r)return caixa('Melhorias','Consulta indisponível. Atualize para tentar novamente.');
+ const acao=(x,op,label)=>'<button data-revisar="'+op+'" data-ciclo="'+esc(x.ciclo)+'" data-versao="'+esc(x.versao)+'">'+label+'</button>';
+ const idade=x=>Math.max(0,Math.floor((Date.now()-Date.parse(x.criado_em))/86400000));
+ const item=x=>'<strong>'+esc(x.proposta)+'</strong><small>'+esc(x.evidencias)+' registros · '+esc(x.dias)+' dia(s) operacional(is) · '+esc(x.fontes)+' origem(ns) identificada(s) · '+esc(data(x.ultima||x.criado_em))+'</small>';
+ return caixa('Para decisão dos donos','<p>Últimos 30 dias. Mesmo tema em dois dias operacionais ou por duas pessoas. Os registros podem se referir ao mesmo caso. Aprovar registra uma decisão compartilhada, sem alterar regras ou enviar mensagens.</p>'+lista(r.propostas,x=>item(x)+'<div class="mc-linha">'+acao(x,'aprovar','Aprovar')+acao(x,'recusar','Recusar')+'</div>','Sem padrões novos para avaliar.'))+
+ caixa('Aprovadas a executar',lista(r.pendentes,x=>item(x)+'<p>'+idade(x)+' dia(s) desde a aprovação</p>'+acao(x,'executar','Marcar como executada'),'Nenhuma execução pendente.'))+
+ caixa('Minhas decisões em aberto',lista(d.notas?.filter(x=>x.tipo==='decisao'),x=>esc(x.texto)+'<small>'+idade(x)+' dia(s) · '+(idade(x)>=7?'Revisar agora':'Em acompanhamento')+'</small><button data-fim="'+esc(x.id)+'">Arquivar</button>','Sem decisões pessoais na seleção recente.'))+
+ caixa('Últimas decisões compartilhadas',lista(r.historico,x=>esc(({aprovar:'Aprovada',recusar:'Recusada',executar:'Executada'})[x.estado])+' · '+esc(data(x.criado_em))+'<br>'+esc(x.proposta),'Sem decisões compartilhadas.'));
+ }
  if(tela===0)return caixa('Resumo executivo',`
  <div class="mc-previa">${esc(d.previa)}</div>
  <form id="mc-rotina"><label><input type="checkbox" name="ativo" ${c.ativo?'checked':''}> Receber no meu WhatsApp todos os dias</label>
@@ -78,6 +89,11 @@ export async function instalarCentral({host,call}){
   if(busy)return;
   const t=e.target.closest('button')?.dataset;if(!t)return;
   if(t.tela!==undefined&&d){tab=Number(t.tela);render()}
+  if(t.revisar){
+   const pergunta=({aprovar:'Aprovar para acompanhamento?',recusar:'Recusar esta sugestão?',executar:'Confirmar que a melhoria foi executada?'})[t.revisar];
+   if(pergunta&&confirm(pergunta+'\\n'+e.target.closest('li').querySelector('strong').textContent))atualizar({op:t.revisar,ciclo:t.ciclo,versao:t.versao});
+   return;
+  }
   if(t.sync!==undefined)atualizar();
   if(t.fim)atualizar({op:'concluir',alvo:t.fim});
   if(t.mem)atualizar({op:'memoria',comando:t.mem});
