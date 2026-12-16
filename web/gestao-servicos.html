@@ -2532,14 +2532,14 @@ async function abaChecklists(){
               <td><b>${esc(o.texto)}</b>
                 ${o.criticidade === "critica" ? `<span class="etiqueta grave">crítico</span>` : ""}
                 <div class="sub" style="font-size:12px">${esc(o.item_id)}</div></td>
-              <td>${e ? esc(`${e.codigo} · ${e.business_date.split("-").reverse().slice(0,2).join("/")}`) : "—"}
-                <div class="sub" style="font-size:12px">${esc(e?.employee_nome || "")}</div></td>
+              <td>${e ? esc(`${e.codigo} · ${e.business_date.split("-").reverse().slice(0,2).join("/")}`) : o.whatsapp ? esc(new Date(o.criado_em).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})) : "—"}
+                <div class="sub" style="font-size:12px">${esc(o.whatsapp ? o.autor : e?.employee_nome || "")}</div></td>
               <td>${esc(o.responsavel || "—")}</td>
               <td>${o.prazo
                 ? `<span class="${venceu ? "etiqueta grave" : ""}">${o.prazo.split("-").reverse().join("/")}</span>`
                 : "—"}</td>
               <td style="text-align:right;white-space:nowrap">
-                <button class="discreto" data-oco='${guarde(o)}'>tratar</button></td>
+                <button class="discreto" data-oco='${guarde(o)}'>${o.tem_foto?"ver foto e tratar":"tratar"}</button></td>
             </tr>`;
           }).join("")}
         </table>` : `<p class="vazio">Nada aberto. Quando um item crítico for reprovado, ele aparece aqui com responsável e prazo.</p>`}
@@ -2646,6 +2646,8 @@ function formOcorrencia(o){
   const d = document.createElement("dialog");
   d.innerHTML = `
     <h2>Tratar ocorrência</h2>
+    ${o.whatsapp ? '<p class="sub">'+esc(o.item_id)+' · '+esc(o.autor)+'</p>' : ''}
+    ${o.tem_foto ? '<div id="oc-foto" role="status">Carregando foto…</div>' : ''}
     <p class="sub">${esc(o.texto)}</p>
     <label>Responsável</label>
     <input id="oc-resp" value="${esc(o.responsavel || "")}" placeholder="quem vai resolver">
@@ -2659,19 +2661,34 @@ function formOcorrencia(o){
       <option value="ignorada">Ignorada</option>
     </select>
     <label>O que foi feito</label>
-    <textarea id="oc-res" rows="3" placeholder="Fica registrado junto com a ocorrência"></textarea>
+    <textarea id="oc-res" rows="3" placeholder="Fica registrado junto com a ocorrência">${esc(o.resolucao||"")}</textarea>
     <div id="oc-erro"></div>
     <div class="linha" style="margin-top:18px">
       <button id="oc-salvar">Salvar</button>
       <button class="secundaria" id="oc-cancelar">Cancelar</button>
     </div>`;
   document.body.appendChild(d); d.showModal();
+  if(o.whatsapp && o.tem_foto){
+    const area=d.querySelector("#oc-foto");
+    chamarChk({action:"foto_relato",id:o.id}).then(({foto_url})=>{
+      if(!d.open)return;
+      const url=new URL(foto_url);
+      if(url.origin!==new URL(URL_SB).origin || !url.pathname.startsWith("/storage/v1/object/sign/malta-ocorrencias/"))throw Error();
+      const img=new Image();
+      img.alt="Foto da ocorrência "+o.protocolo;
+      img.referrerPolicy="no-referrer";
+      img.style.cssText="display:block;max-width:100%;max-height:42vh;margin:8px auto;object-fit:contain";
+      img.onerror=()=>{area.textContent="Foto indisponível. Reabra a ocorrência para tentar novamente."};
+      img.src=url.href;
+      area.replaceChildren(img);
+    }).catch(()=>{area.textContent="Não consegui abrir a foto. Reabra a ocorrência para tentar novamente."});
+  }
   d.querySelector("#oc-cancelar").onclick = () => d.close();
   d.addEventListener("close", () => d.remove());
   d.querySelector("#oc-salvar").onclick = async (ev) => {
     ev.target.disabled = true;
     try {
-      await chamarChk({ action:"ocorrencia", id:o.id,
+      await chamarChk({ action:o.whatsapp?"tratar_relato":"ocorrencia", ...(o.whatsapp?{revisao:o.revisao}:{}), id:o.id,
         situacao: d.querySelector("#oc-sit").value,
         responsavel: d.querySelector("#oc-resp").value || null,
         prazo: d.querySelector("#oc-prazo").value || null,
