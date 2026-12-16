@@ -2,10 +2,20 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias'];
+const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
  const t=p.turno,o=p.ocorrencias;
+ if(tela===5){
+ const w=d.semana;
+ if(!w)return caixa('Semana','Relatório indisponível. Atualize a central.');
+ const origem=x=>esc(x.setor||'Setor não informado')+' · '+esc(x.turno||'Turno não informado');
+ return caixa('Semana do PUB','<div class="mc-previa">'+esc(w.relatorio)+'</div><p>Sete dias operacionais completos. Sinais incluem relatos de aprendizado, ocorrências de itens e revisões reprovadas. Um caso pode gerar vários registros.</p>')+
+ caixa('Próximas duas horas',w.prazos?'<strong>'+esc(w.prazos)+' tarefa(s) em aberto</strong><p>Primeiro prazo em '+esc(data(w.proximo))+'. Confira os responsáveis no turno.</p>':'Sem tarefas com prazo nesta janela.')+
+ caixa('Recorrências por setor e turno',lista(w.padroes,x=>origem(x)+'<br>'+esc(x.padrao.replaceAll('/',' · '))+'<small>'+esc(x.n)+' registros em '+esc(x.dias)+' dia(s)</small>','Nenhum padrão recorrente.')+'<small>Até 40 padrões em 30 dias. A cozinha é identificada pelo título quando o setor consta como geral.</small>')+
+ caixa('Treinamento sugerido',lista(w.padroes.filter(x=>x.treino),x=>esc(x.treino)+'<small>'+origem(x)+'</small>','Sem indicação recorrente de treinamento.'))+
+ caixa('Depois das melhorias',lista(w.efeitos,x=>esc(x.proposta)+'<small>Execução em '+esc(data(x.criado_em))+'</small>'+esc(x.resultado)+' · '+esc(x.antes)+' antes / '+esc(x.depois)+' depois','Ainda não há execução para comparar.')+'<p>Sete dias antes e depois da execução. Variação de registros não comprova causa. Até 20 execuções dos últimos 90 dias.</p>');
+ }
  if(tela===4){
  const r=d.revisao;
  if(!r)return caixa('Melhorias','Consulta indisponível. Atualize para tentar novamente.');
@@ -103,6 +113,7 @@ export async function instalarCentral({host,call}){
   if(e.target.id==='mc-rotina')atualizar({op:'rotina',horario:f.get('hora'),ativo:f.has('ativo')});
   if(e.target.id==='mc-nota')atualizar({op:f.get('tipo'),texto:f.get('texto').trim()});
  });
+ const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return}if(tab===5&&!document.hidden&&!host.hidden&&!busy)atualizar()},300000);
  await atualizar();
  if(location.hash==='#malta-central')root.scrollIntoView();
 }
