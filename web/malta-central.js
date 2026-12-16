@@ -1,0 +1,108 @@
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
+const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
+const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
+const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias'];
+export function conteudo(d,tela){
+ const {painel:p,config:c,memoria:m}=d;
+ const t=p.turno,o=p.ocorrencias;
+ if(tela===4){
+ const r=d.revisao;
+ if(!r)return caixa('Melhorias','Consulta indisponível. Atualize para tentar novamente.');
+ const acao=(x,op,label)=>'<button data-revisar="'+op+'" data-ciclo="'+esc(x.ciclo)+'" data-versao="'+esc(x.versao)+'">'+label+'</button>';
+ const idade=x=>Math.max(0,Math.floor((Date.now()-Date.parse(x.criado_em))/86400000));
+ const item=x=>'<strong>'+esc(x.proposta)+'</strong><small>'+esc(x.evidencias)+' registros · '+esc(x.dias)+' dia(s) operacional(is) · '+esc(x.fontes)+' origem(ns) identificada(s) · '+esc(data(x.ultima||x.criado_em))+'</small>';
+ return caixa('Para decisão dos donos','<p>Últimos 30 dias. Mesmo tema em dois dias operacionais ou por duas pessoas. Os registros podem se referir ao mesmo caso. Aprovar registra uma decisão compartilhada, sem alterar regras ou enviar mensagens.</p>'+lista(r.propostas,x=>item(x)+'<div class="mc-linha">'+acao(x,'aprovar','Aprovar')+acao(x,'recusar','Recusar')+'</div>','Sem padrões novos para avaliar.'))+
+ caixa('Aprovadas a executar',lista(r.pendentes,x=>item(x)+'<p>'+idade(x)+' dia(s) desde a aprovação</p>'+acao(x,'executar','Marcar como executada'),'Nenhuma execução pendente.'))+
+ caixa('Minhas decisões em aberto',lista(d.notas?.filter(x=>x.tipo==='decisao'),x=>esc(x.texto)+'<small>'+idade(x)+' dia(s) · '+(idade(x)>=7?'Revisar agora':'Em acompanhamento')+'</small><button data-fim="'+esc(x.id)+'">Arquivar</button>','Sem decisões pessoais na seleção recente.'))+
+ caixa('Últimas decisões compartilhadas',lista(r.historico,x=>esc(({aprovar:'Aprovada',recusar:'Recusada',executar:'Executada'})[x.estado])+' · '+esc(data(x.criado_em))+'<br>'+esc(x.proposta),'Sem decisões compartilhadas.'));
+ }
+ if(tela===0)return caixa('Resumo executivo',`
+ <div class="mc-previa">${esc(d.previa)}</div>
+ <form id="mc-rotina"><label><input type="checkbox" name="ativo" ${c.ativo?'checked':''}> Receber no meu WhatsApp todos os dias</label>
+ <div class="mc-linha"><label>Horário de Brasília <input required name="hora" type="time" value="${esc(c.horario.slice(0,5))}"></label>
+ <button class="prim">Salvar horário e envio</button></div></form>
+ <p class="sub">${d.controle===true?'Pausa geral ativa. O resumo não será enviado.':d.controle===null?'Controle geral indisponível.':c.ativo?'Ativo para o seu número. Uma vez por dia.':'Somente prévia. Nenhum envio automático.'}</p>`)+
+ caixa('Prioridades do turno',`<p class="sub">${esc(t?.dia_operacional?.split('-').reverse().join('/'))} · Dia operacional até 01h</p>`+
+ lista(t?.tarefas?.slice(0,6),x=>esc(x.titulo)+'<small>'+esc(data(x.vence_em))+' · '+esc(({vencido:'Vencida',no_prazo:'No prazo',sem_prazo:'Sem prazo'})[x.prazo])+'</small>','Sem tarefas pendentes hoje.')+
+ (t?.tarefas?.length>6?'<p class="sub">Exibindo as seis primeiras por prazo.</p>':'')+
+ lista(t?.checklists_em_andamento,x=>esc(x.codigo)+' · '+esc(x.turno),'Nenhum checklist em andamento.'))+
+ caixa('Minha agenda',lista(d.agenda,x=>esc(x.titulo)+'<small>'+esc(data(x.inicio))+' · '+esc(x.tipo)+'</small>','Sem compromissos futuros.')+'<p class="sub">No WhatsApp, diga “Agende reunião amanhã às 14h”.</p>')+
+ caixa('Ocorrências abertas',lista(o?.relatos_whatsapp&&[...o.relatos_whatsapp,...o.sem_resolucao_registrada].slice(0,10),x=>esc(x.protocolo||'Checklist')+' · '+esc(x.criticidade)+'<small>'+esc(data(x.criado_em??x.criada_em))+'</small>','Nenhuma ocorrência aberta.')+'<a href="./gestao-servicos.html">Abrir gestão de ocorrências</a>');
+ if(tela===1)return caixa('Anotar para retomar',`<form id="mc-nota"><label>Tipo<select name="tipo"><option value="pendencia">Pendência</option><option value="decisao">Decisão</option></select></label>
+ <label>Assunto<input name="texto" required minlength="3" maxlength="120" autocomplete="off" placeholder="Conferir a escala de sábado"></label>
+ <p class="sub">Só você vê suas anotações privadas. Não inclua dados pessoais ou senhas.</p><button class="prim">Anotar</button></form>
+ <p>Também por WhatsApp, com “Anote uma decisão” ou “Anote uma pendência”.</p>`)+caixa('Em aberto',lista(d.notas?.slice(0,50),x=>'<small>'+(x.tipo==='decisao'?'Decisão':'Pendência')+' · '+esc(data(x.criado_em))+'</small>'+esc(x.texto)+' <button data-fim="'+esc(x.id)+'">'+(x.tipo==='decisao'?'Arquivar':'Concluir')+'</button>','Sem anotações abertas.')+(d.notas?.length>50?'Mostrando as 50 mais recentes.':''));
+ if(tela===2)return caixa('Contexto do meu WhatsApp',m.indisponivel?'Consulta indisponível.':`
+ <p>${m.pausada?'Memória pausada':'Memória ativa'} · ${esc(m.formato||'Formato padrão')}</p>
+ <button data-mem="${m.pausada?'ATIVAR':'PAUSAR'}">${m.pausada?'Retomar':'Pausar'} memória</button>
+ <p class="sub">A pausa não apaga as anotações explícitas nem interrompe lembretes.</p>
+ ${m.pausada?'':'<div class="mc-linha"><button data-mem="PREFERENCIA curto">Respostas curtas</button><button data-mem="PREFERENCIA passos">Passo a passo</button><button data-mem="PREFERENCIA padrao">Padrão</button></div>'+lista(m.assuntos,x=>esc(x.tema)+' · '+esc(x.assunto)+'<small>'+esc(x.data)+'</small>','Sem assuntos recentes.')}`)+
+ caixa('Conhecimento da unidade',d.base?'<p>'+d.base.autorizados+' registros liberados para o Malta · '+d.base.propostas+' propostas em revisão</p><p class="sub">Nenhuma proposta é aprovada automaticamente.</p>':'Consulta indisponível.')+
+ caixa('O que a equipe pergunta',lista(p.aprendizado?.temas_sem_revisao,x=>esc(x.assunto.replace('/',' · '))+' · '+x.registros+(x.recorrente?' registros recorrentes':' registro'),'Sem sinais pendentes.')+'<small>Últimos 30 dias · até 200 registros, sem nomes.</small>');
+ return caixa('Minhas consultas',d.atividade?'<p>'+d.atividade.concluidas+' concluídas em '+d.atividade.consultas+' consultas.</p><small>Últimos sete dias · até 500 consultas. A conclusão técnica não mede se a resposta foi útil.</small>':'Consulta indisponível.')+
+ caixa('Eventos dos meus avisos',lista(d.log,x=>esc(x.evento)+'<small>'+esc(data(x.criado_em))+'</small>','Sem eventos.')+'<p class="sub">Enviado significa aceite pelo canal. Em caso de entrega incerta, confira antes de repetir.</p>')+
+ caixa('Equipe e automações','<p>Os controles da equipe ficam nesta página, abaixo da central. As permissões de cada pessoa continuam individuais.</p><a href="#estadoMalta">Ver cobrança de turnos</a>');
+}
+export async function instalarCentral({host,call}){
+ if(host.querySelector('#malta-central'))return;
+ const root=document.createElement('section');root.id='malta-central';root.className='card';
+ root.innerHTML=`<style>
+ #malta-central{border-top:4px solid #316751;overflow-wrap:anywhere}
+ #malta-central .mc-linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ #malta-central .mc-titulo{justify-content:space-between}
+ #malta-central h2{font-size:23px;margin:0}#malta-central h3{font-size:16px;margin:0 0 10px}
+ #malta-central nav{margin:16px 0 0}#malta-central button[aria-pressed=true]{background:#244f40;color:white}
+ #malta-central .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+ #malta-central article{padding:16px;border:1px solid var(--line-2);border-radius:14px;min-width:0}
+ #malta-central .mc-previa{background:#edf5ee;white-space:pre-line;padding:14px;border-radius:12px;line-height:1.7}
+ #malta-central ul{list-style:none;padding:0;margin:0}#malta-central li{padding:9px 0;border-bottom:1px solid var(--line)}
+ #malta-central small{display:block;font-size:12px}#malta-central input[type=checkbox]{width:auto}
+ #malta-central button{font-size:14px}#malta-central a{color:#245540;text-decoration:underline}
+ #malta-central input,#malta-central select{max-width:100%}#malta-central [role=status]{color:#305342}
+ #malta-central [role=alert]{color:#922419}
+ @media(max-width:520px){#malta-central{padding:12px}#malta-central nav button{flex:1 0 40%}}
+ </style>
+ <div class="mc-linha mc-titulo"><div><small>GESTÃO PRIVADA · PUB MOGI</small><h2>Central de inteligência do Malta</h2></div><button data-sync>Atualizar</button></div>
+ <nav class="mc-linha" aria-label="Seções do Malta">${botoes.map((b,i)=>'<button data-tela="'+i+'">'+b+'</button>').join('')}</nav>
+ <p role="status" aria-live="polite"></p><div class="mc-grid"></div>`;
+ host.prepend(root);
+ let d,tab=0,busy=false;
+ const msg=root.querySelector('p'),grid=root.querySelector('.mc-grid');
+ function render(){
+  root.querySelectorAll('[data-tela]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.tela)===tab)));
+  grid.innerHTML=conteudo(d,tab);
+ }
+ async function atualizar(op){
+  if(busy)return;
+  busy=true;msg.setAttribute('role','status');msg.textContent=op?'Salvando…':'Consultando o Malta…';grid.inert=true;
+  const api=x=>call('sr-malte-conhecimento/central',x);
+  let salvo=false;
+  try{
+   if(op){const r=await api({...op,chave:crypto.randomUUID()});if(!r.salvo)throw Error('Gravação não confirmada.');salvo=true;}
+   d=await api({op:'abrir'});render();
+   msg.textContent=(salvo?'Salvo. ':'')+'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  }catch(e){msg.setAttribute('role','alert');msg.textContent=(salvo?'Salvo. Atualize para conferir. ':'')+e.message;if(!op||salvo){grid.replaceChildren();d=null}}
+  finally{grid.inert=false;busy=false}
+ }
+ root.addEventListener('click',e=>{
+  if(busy)return;
+  const t=e.target.closest('button')?.dataset;if(!t)return;
+  if(t.tela!==undefined&&d){tab=Number(t.tela);render()}
+  if(t.revisar){
+   const pergunta=({aprovar:'Aprovar para acompanhamento?',recusar:'Recusar esta sugestão?',executar:'Confirmar que a melhoria foi executada?'})[t.revisar];
+   if(pergunta&&confirm(pergunta+'\\n'+e.target.closest('li').querySelector('strong').textContent))atualizar({op:t.revisar,ciclo:t.ciclo,versao:t.versao});
+   return;
+  }
+  if(t.sync!==undefined)atualizar();
+  if(t.fim)atualizar({op:'concluir',alvo:t.fim});
+  if(t.mem)atualizar({op:'memoria',comando:t.mem});
+ });
+ root.addEventListener('submit',e=>{
+  e.preventDefault();const f=new FormData(e.target);
+  if(e.target.id==='mc-rotina')atualizar({op:'rotina',horario:f.get('hora'),ativo:f.has('ativo')});
+  if(e.target.id==='mc-nota')atualizar({op:f.get('tipo'),texto:f.get('texto').trim()});
+ });
+ await atualizar();
+ if(location.hash==='#malta-central')root.scrollIntoView();
+}
