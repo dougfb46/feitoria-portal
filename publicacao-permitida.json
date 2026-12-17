@@ -42,6 +42,7 @@
   "scripts/verificar_publicacao.py",
   "web/acessos-gestao.html",
   "web/malta-central.js",
+  "web/malta-curadoria.js",
   "web/acessos.html",
   "web/assets/employee-theme.js",
   "web/assets/employee.css",
