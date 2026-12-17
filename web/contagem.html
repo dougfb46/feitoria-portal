@@ -32,8 +32,8 @@ const ORDEM=['Insumos: Carnes','Insumos: Congelados','Insumos: Laticínios','Ins
 const rotulo=c=>c.replace(/^(Insumos|Produtos para Revendas|Material de Consumo|Despesas e Utilidades Prediais): /,'');
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const num=s=>Number(s).toLocaleString('pt-BR',{maximumFractionDigits:3});
-// Dia operacional do PUB: fecha às 01:30 em São Paulo (o servidor grava o business_date oficial).
-function diaOperacional(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(Date.now()-90*60e3)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+// Dia operacional do PUB: fecha às 01:00 em São Paulo (o servidor grava o business_date oficial).
+function diaOperacional(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(Date.now()-60*60e3)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
 const HOJE=diaOperacional(),HOJE_BR=HOJE.split('-').reverse().join('/');
 const grande=u=>({G:'kg',ML:'L'})[String(u).toUpperCase()];
 let itens=[],abertos=new Set(),ativa=false;

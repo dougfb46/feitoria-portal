@@ -102,7 +102,7 @@ const soma=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().sli
 const horas=m=>{m=Number(m)||0;const h=Math.floor(m/60),r=m%60;return r?`${h}h${String(r).padStart(2,'0')}`:`${h}h`;};
 const TIPO={clt:'CLT',socio:'Sócio',pj:'PJ',freela_fixo:'Freela fixo',freela_variavel:'Freela variável'};
 const ehFreela=t=>t==='freela_fixo'||t==='freela_variavel';
-// Segunda-feira da semana do dia operacional (o dia do PUB fecha às 01:30).
+// Segunda-feira da semana do dia operacional (o dia do PUB fecha às 01:00).
 const segundaDe=d=>{const w=new Date(d+'T12:00:00Z').getUTCDay();return soma(d,w===0?-6:1-w);};
 const hojeOperacional=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const d=`${p.year}-${p.month}-${p.day}`;return (+p.hour*60+ +p.minute)<90?soma(d,-1):d;};
 let seg=segundaDe(new URLSearchParams(location.search).get('semana')||hojeOperacional()),dados=null,editando=null,pagando=null;
