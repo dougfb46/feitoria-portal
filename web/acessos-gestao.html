@@ -90,7 +90,7 @@ async function carregar(){
  el('dono').hidden=!D.pode_gerenciar;
  if(!D.pode_gerenciar)return;
  void previsualizar();
- void import('./malta-central.js').then(m=>m.instalarCentral({call,host:el('dono')})).catch(()=>msg('Central do Malta indisponível.'));
+ void import('./malta-central.js?v=1712c').then(m=>m.instalarCentral({call,host:el('dono')})).catch(()=>msg('Central do Malta indisponível.'));
  if(!maltaInstalado){maltaInstalado=true; await instalarPermissoesMalta({call,host:el('dono')});}
  el('lista').innerHTML=`<table style="min-width:640px"><thead><tr><th>Pessoa</th><th>Papel</th><th>Último acesso</th><th></th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td><b>${esc(p.nome||'—')}</b><br><small>${esc(p.email)}</small></td><td>${p.papeis.map(x=>`<span class="tag">${esc(PAPEL[x.papel]||x.papel)}${x.todas_unidades?' · todas as unidades':''}</span>`).join(' ')}</td><td>${quando(p.ultimo_acesso)}</td><td>${p.sou_eu?'<small>você</small>':p.papeis.some(x=>!x.todas_unidades)?`<button data-r="${esc(p.id)}">Retirar acesso</button>`:''}</td></tr>`).join('')}</tbody></table>`;
  el('lista').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{alvo=D.pessoas.find(p=>p.id===b.dataset.r);el('rQuem').textContent=(alvo.nome||'')+' · '+alvo.email;el('rMot').value='';el('dlg').showModal();});

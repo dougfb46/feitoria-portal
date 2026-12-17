@@ -2,7 +2,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana'];
+import {montarCuradoria} from './malta-curadoria.js';
+const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana','Curadoria'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
  const t=p.turno,o=p.ocorrencias;
@@ -83,6 +84,7 @@ export async function instalarCentral({host,call}){
  const msg=root.querySelector('p'),grid=root.querySelector('.mc-grid');
  function render(){
   root.querySelectorAll('[data-tela]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.tela)===tab)));
+  if(tab===6)return montarCuradoria(grid,d.curadoria,esc,caixa);
   grid.innerHTML=conteudo(d,tab);
  }
  async function atualizar(op){
@@ -92,7 +94,15 @@ export async function instalarCentral({host,call}){
   let salvo=false;
   try{
    if(op){const r=await api({...op,chave:crypto.randomUUID()});if(!r.salvo)throw Error('Gravação não confirmada.');salvo=true;}
-   d=await api({op:'abrir'});render();
+   if(tab===6){
+    d.curadoria=await api({op:'curadoria'});
+   }else d=await api({op:'abrir'});
+   render();
+   if(tab===6&&op?.produto_id){
+    const f=grid.querySelector('#mc-ficha');
+    const idx=[...d.curadoria.produtos].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).findIndex(p=>p.id===op.produto_id);
+    if(f&&idx>=0){f.elements.produto.value=idx;f.elements.produto.onchange()}
+   }
    msg.textContent=(salvo?'Salvo. ':'')+'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
   }catch(e){msg.setAttribute('role','alert');msg.textContent=(salvo?'Salvo. Atualize para conferir. ':'')+e.message;if(!op||salvo){grid.replaceChildren();d=null}}
   finally{grid.inert=false;busy=false}
@@ -100,7 +110,12 @@ export async function instalarCentral({host,call}){
  root.addEventListener('click',e=>{
   if(busy)return;
   const t=e.target.closest('button')?.dataset;if(!t)return;
-  if(t.tela!==undefined&&d){tab=Number(t.tela);render()}
+  if(t.tela!==undefined){tab=Number(t.tela);if(tab===6){d??={};atualizar()}else if(d?.painel)render();else atualizar();return}
+  if(t.arquivar!==undefined){
+   const motivo=prompt('Por que esta sugestão pode ser arquivada? Use ao menos 5 caracteres.');
+   if(motivo?.trim().length>=5)atualizar({op:'arquivar_sinal',id:d.curadoria.sinais[t.arquivar].id,motivo});
+   return;
+  }
   if(t.revisar){
    const pergunta=({aprovar:'Aprovar para acompanhamento?',recusar:'Recusar esta sugestão?',executar:'Confirmar que a melhoria foi executada?'})[t.revisar];
    if(pergunta&&confirm(pergunta+'\\n'+e.target.closest('li').querySelector('strong').textContent))atualizar({op:t.revisar,ciclo:t.ciclo,versao:t.versao});
@@ -112,6 +127,12 @@ export async function instalarCentral({host,call}){
  });
  root.addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target);
+  if(e.target.id==='mc-ficha'){
+   const estado=e.submitter?.value||'rascunho';
+   if(estado==='publicado'&&['estilo','notas','fonte'].some(k=>!f.get(k).trim())){msg.textContent='Preencha estilo, notas e fonte para publicar.';return}
+   if(estado!=='rascunho'&&!confirm((estado==='publicado'?'Publicar a ficha de ':'Retirar a ficha de ')+e.target.elements.produto.selectedOptions[0].textContent+'?'))return;
+   atualizar({...Object.fromEntries(f),op:'sensorial',estado,produto_id:Number(e.target.dataset.produto),revisao:Number(e.target.dataset.revisao)});
+  }
   if(e.target.id==='mc-rotina')atualizar({op:'rotina',horario:f.get('hora'),ativo:f.has('ativo')});
   if(e.target.id==='mc-nota')atualizar({op:f.get('tipo'),texto:f.get('texto').trim()});
  });
