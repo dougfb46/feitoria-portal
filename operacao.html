@@ -364,7 +364,7 @@ window.addEventListener("message", e => {
 function pedirPinTurno(alvo){
   alvo.replaceChildren(texto("p","legenda","A escala e as posições têm nomes da equipe. Para ver, abra pelo portal da equipe."));
   const link=texto("a","botao","Abrir o portal da equipe");
-  link.href=new URL("../novo/?u="+encodeURIComponent(TOKEN)+"#/equipe/portal", location.href).href;
+  link.href=new URL("novo/?u="+encodeURIComponent(TOKEN)+"#/equipe/portal", location.href).href;
   alvo.append(link);
 }
 const NOMES_ESCALA = { equipe:"Equipe", freelas:"Freelas", musicos:"Música", eventos:"Eventos" };
