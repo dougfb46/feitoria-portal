@@ -2,7 +2,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-import {montarCuradoria} from './malta-curadoria.js';
+import {montarCuradoria} from './malta-curadoria.js?v=1712d';
 const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana','Curadoria'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
@@ -127,6 +127,11 @@ export async function instalarCentral({host,call}){
  });
  root.addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target);
+  if(e.target.dataset.sinal!==undefined){
+   const publico=f.get('acesso')==='equipe'?'equipe e donos':'somente os donos';
+   if(confirm('Publicar “'+f.get('titulo')+'” para '+publico+'?'))atualizar({...Object.fromEntries(f),op:'aprovar_sinal',id:d.curadoria.sinais[e.target.dataset.sinal].id});
+   return;
+  }
   if(e.target.id==='mc-ficha'){
    const estado=e.submitter?.value||'rascunho';
    if(estado==='publicado'&&['estilo','notas','fonte'].some(k=>!f.get(k).trim())){msg.textContent='Preencha estilo, notas e fonte para publicar.';return}
