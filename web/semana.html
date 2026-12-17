@@ -135,7 +135,7 @@ function render(d){
  <div class="rolar"><table><thead><tr><th>Categoria</th><th class="n">Lançamentos</th><th class="n">Pago na semana</th><th class="n">Semana anterior</th></tr></thead><tbody>${cats.map(c=>`<tr${chave(c.categoria)?' class="destaque"':''}><td>${esc(c.categoria)}</td><td class="n">${c.lancamentos??'—'}</td><td class="n">${brl(c.centavos)}</td><td class="n">${brl(c.ant_centavos)}</td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nenhum pagamento baixado na Takeat nestas duas semanas.</td></tr>'}</tbody>${cats.length?`<tbody><tr class="total"><td>Total</td><td></td><td class="n">${brl(pagos)}</td><td class="n">${brl(pagosAnt)}</td></tr></tbody>`:''}</table></div><p class="sub">Em destaque: mão de obra (prestadores) e música, como estão categorizados na Takeat.</p></section>`;
 
  h+=`<section class="card criterios"><h2>Como os números são feitos</h2><ul>
- <li>Faturamento: itens não cancelados de comandas encerradas, pelo dia operacional (o dia vira à 01:30). Antes da taxa de serviço.</li>
+ <li>Faturamento: itens não cancelados de comandas encerradas, pelo dia operacional (o dia vira à 01:00). Antes da taxa de serviço.</li>
  <li>Ticket médio por comanda, não por pessoa.</li>
  <li>Comparações só com semanas que têm os 7 dias coletados. Dia sem coleta nunca vira zero.</li>
  <li>Pagamentos: valor de cada item/parcela paga; a diferença entre o total da nota e os itens (frete, desconto) aparece em linha própria.</li>

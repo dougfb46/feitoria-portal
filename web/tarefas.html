@@ -289,7 +289,7 @@ function cartaoTarefa(t){
   }
   return c;
 }
-function hojeLocal(){ return new Date(Date.now() - 90*60e3).toLocaleDateString("sv-SE", { timeZone:"America/Sao_Paulo" }); }
+function hojeLocal(){ return new Date(Date.now() - 60*60e3).toLocaleDateString("sv-SE", { timeZone:"America/Sao_Paulo" }); }
 
 /** Formulário curto, só com o que a tarefa pede. */
 function formulario(caixa, t, tipo, gestao){

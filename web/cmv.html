@@ -60,7 +60,7 @@ const pc=x=>x==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigit
 const num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:1});
 const dia=s=>{const [y,m,d]=String(s).slice(0,10).split('-');return d+'/'+m+'/'+y;};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-// "hoje" no fuso de São Paulo; ontem é o último dia operacional fechado (virada às 01:30).
+// "hoje" no fuso de São Paulo; ontem é o último dia operacional fechado (virada às 01:00).
 const hojeSP=()=>{const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));h.setHours(12,0,0,0);return h;};
 function periodo(p){
  const h=hojeSP(),ontem=new Date(h);ontem.setDate(h.getDate()-1);

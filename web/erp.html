@@ -157,7 +157,7 @@ function niceStep(max){const raw=max/4,mag=10**Math.floor(Math.log10(raw)),n=raw
 document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-dica]'),d=$('dica');if(!t){d.style.opacity=0;return;}d.textContent=t.dataset.dica;d.style.opacity=1;const w=d.offsetWidth;d.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';d.style.top=(e.clientY-40)+'px';});
 document.addEventListener('pointerleave',()=>$('dica').style.opacity=0);
 
-const fonteVendas=n=>`<details class="fonte"><summary>De onde vem este número</summary><p>Comandas da Takeat que não foram canceladas nem transferidas, inclusive as ainda abertas, contadas no dia em que a comanda abriu (o dia vira às 01:30). Coleta automática concluída em ${esc(quando(n.fonte?.atualizado_em))}.${n.fonte?.inclui_dia_em_andamento?' O dia de hoje ainda está em andamento e não entrou na coleta.':''}</p></details>`;
+const fonteVendas=n=>`<details class="fonte"><summary>De onde vem este número</summary><p>Comandas da Takeat que não foram canceladas nem transferidas, inclusive as ainda abertas, contadas no dia em que a comanda abriu (o dia vira às 01:00). Coleta automática concluída em ${esc(quando(n.fonte?.atualizado_em))}.${n.fonte?.inclui_dia_em_andamento?' O dia de hoje ainda está em andamento e não entrou na coleta.':''}</p></details>`;
 
 // ---------- AGORA (hoje ao vivo) ----------
 // A Takeat é lida a cada 15 minutos pelo servidor; a tela busca de novo a cada 5 minutos enquanto está aberta.
@@ -207,7 +207,7 @@ async function telaHoje(){
  const h=new Date(ontem+'T12:00:00Z');
  app.innerHTML=`
  <div id="agora"><div class="carta"><p class="vazio">Lendo o dia de hoje…</p></div></div><div style="height:18px"></div>
- <section class="carta saud"><h1>Como foi ${esc(sem(ontem))}, ${h.getUTCDate()} de ${MES[h.getUTCMonth()]}</h1><p class="sub">${esc(d1.unidade)} · fechamento do dia operacional (até 01:30)</p></section>
+ <section class="carta saud"><h1>Como foi ${esc(sem(ontem))}, ${h.getUTCDate()} de ${MES[h.getUTCMonth()]}</h1><p class="sub">${esc(d1.unidade)} · fechamento do dia operacional (até 01:00)</p></section>
  <div class="grid k3">
   <div class="kpi"><div class="rot">Faturamento de ${esc(sem(ontem))} ${selo(sV)}</div><div class="val">${brl0(d1.faturamento)}</div>
    <div>${md?delta(pct(d1.faturamento,md.fat),`vs média das últimas ${md.semanas} ${sem(ontem)}s (${brl0(md.fat)})`):'<span class="det">Sem semanas anteriores para comparar.</span>'}</div>
@@ -276,7 +276,7 @@ async function telaVendas(){
   <div class="kpi peq"><div class="rot">Média por dia</div><div class="val">${brl0(n.faturamento/n.dias)}</div><div class="det">${num(n.comandas/n.dias)} comandas por dia</div></div>
  </div>
  <div style="height:18px"></div>
- ${n.dias>1?`<section class="carta"><h2>Faturamento por dia</h2><p class="sub">Dia operacional (vira às 01:30).</p>
+ ${n.dias>1?`<section class="carta"><h2>Faturamento por dia</h2><p class="sub">Dia operacional (vira às 01:00).</p>
   ${colunas(n.por_dia,{rotulo:p=>n.dias>14?dm(p.dia):sem(p.dia).slice(0,3)+' '+dm(p.dia).slice(0,2),valor:p=>p.fat,dica:p=>`${sem(p.dia)} ${dm(p.dia)} · ${brl0(p.fat)} · ${p.comandas} comandas`})}
   <details class="tab"><summary>Ver em tabela</summary><table><tr><th>Dia</th><th class="n">Faturamento</th><th class="n">Comandas</th><th class="n">Ticket</th></tr>${n.por_dia.map(p=>`<tr><td>${sem(p.dia)} ${dm(p.dia)}</td><td class="n">${brl0(p.fat)}</td><td class="n">${p.comandas}</td><td class="n">${p.comandas?brl(p.fat/p.comandas):'—'}</td></tr>`).join('')}</table></details></section>`:''}
  <div class="grid g2">
