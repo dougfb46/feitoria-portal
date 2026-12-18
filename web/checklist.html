@@ -259,6 +259,7 @@ function desenharItem(item){
       const r = await chamar(corpo);
       respostas.set(chave, { id:r.id, valor, ...extra, evidencia_path:r.evidencia_path });
       pendentes.delete(chave);
+      mostrarFoto(r);
       contarRespostas();
       feedback.replaceChildren();
       if(r.fora_do_limite){
@@ -266,7 +267,7 @@ function desenharItem(item){
       } else if(r.sem_limite_cadastrado){
         feedback.append(el("div", "Este item ainda não tem limite cadastrado. Ficou registrado assim mesmo.", "aviso"));
       } else {
-        feedback.append(el("div", "gravado", "vazio")); mostrarFoto(r);
+        feedback.append(el("div", "gravado", "vazio"));
       }
     } catch(e){ feedback.replaceChildren(el("div", semRede(e) + " Resposta ainda não gravada; tente novamente.", "erro")); }
     finally { gravando = false; controles.forEach(c => c.disabled = false); }
@@ -384,7 +385,13 @@ function desenharItem(item){
   const evidencia = el("div");
   function mostrarFoto(r) {
     evidencia.replaceChildren();
-    if (!r?.evidencia_path || !MODO_GESTAO) return;
+    if (!r?.evidencia_path || !r.id || (r.item_id != null && r.item_id !== chave)) return;
+    if (!MODO_GESTAO) {
+      const recibo = el("div", "Foto registrada · recibo " + r.id, "vazio");
+      recibo.setAttribute("role", "status");
+      evidencia.append(recibo);
+      return;
+    }
     const id = execucao;
     const abrir = el("button", "Ver foto · recibo " + r.id);
     abrir.type = "button";
