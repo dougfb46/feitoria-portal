@@ -78,7 +78,8 @@ textarea{min-height:70px;resize:vertical}
 .tarefa h3{font-size:16px;font-weight:650;margin:0 0 3px;overflow-wrap:anywhere}
 .tarefa .meta{font-size:12px;color:var(--muted)}
 .tarefa .instrucao{font-size:13px;margin:6px 0 0}
-.tarefa .acoes{display:flex;gap:8px;margin-top:10px}
+.tarefa .acoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tarefa .acoes a{display:flex;justify-content:center;align-items:center;flex:1 0 100%;min-height:48px;background:var(--verde);color:var(--sobre-verde);border-radius:10px;font-weight:650}
 .tarefa .acoes button{flex:1;min-height:48px;border-radius:10px;font:650 15px inherit;cursor:pointer;
   border:1.5px solid var(--verde);background:var(--verde);color:var(--sobre-verde)}
 .tarefa .acoes button.nao{background:var(--paper);color:var(--erro);border-color:var(--erro)}
@@ -165,7 +166,10 @@ const horaBR = (iso) => iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour:"
 const diaBR = (d) => d.split("-").reverse().slice(0,2).join("/");
 const NOMES = { feita:"feita", nao_deu:"não deu", conferida:"conferida", devolvida:"devolvida", cancelada:"cancelada", pendente:"a fazer", prevista:"prevista", atrasada:"atrasada" };
 const PARA = { casa:"Salão e bar", cozinha:"Cozinha", servicos:"Serviços gerais", gestao:"Gestão", dono:"Dono" };
-const PEDE = { foto:"termina com foto", texto:"escreva o resultado", numero:"digite o número", feito:"" };
+NOMES.atualizacao = "andamento";
+const codigoChecklist = t => t.origem === "escala" && /^checklist:K\d{2}$/.test(t.origem_ref) ? t.origem_ref.slice(-3) : "";
+const evidencia = t => codigoChecklist(t) ? "execução do checklist " + codigoChecklist(t) :
+  t.termina_com === "numero" ? "foto e número" : t.termina_com === "texto" ? "foto e relato" : "foto obrigatória";
 const atrasada = (t) => ["pendente","devolvida"].includes(t.situacao) && t.vence_em && Date.parse(t.vence_em) < Date.now();
 
 /** Foto reduzida no aparelho antes de enviar (cabe no 4G e no servidor). */
@@ -173,12 +177,17 @@ function lerFoto(arquivo){
   return new Promise((ok, falha) => {
     const img = new Image(), url = URL.createObjectURL(arquivo);
     img.onload = () => {
-      const lado = Math.min(1, 1600 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = Math.round(img.width * lado); c.height = Math.round(img.height * lado);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", 0.8));
+      try {
+        const lado = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * lado); c.height = Math.round(img.height * lado);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        const foto = c.toDataURL("image/jpeg", 0.8);
+        if(!foto.startsWith("data:image/jpeg;base64,")) throw new Error();
+        ok(foto);
+      } catch { falha(new Error("Não consegui preparar a foto. Escolha outra.")); }
+      finally { URL.revokeObjectURL(url); }
     };
-    img.onerror = () => falha(new Error("Não foi possível ler a foto."));
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não foi possível ler a foto.")); };
     img.src = url;
   });
 }
@@ -244,7 +253,7 @@ async function telaMinhas(aviso){
   catch(e){ if([401,429,403].includes(e.status) || !pin){ pin = ""; return telaPin(e.message); } tela.replaceChildren(el("div", semRede(e), "erro")); return; }
   document.getElementById("unidade").textContent = d.unidade;
   tela.replaceChildren(el("p", "Hoje · " + diaBR(d.dia), "chapeu"), el("h1", "Olá, " + d.pessoa.nome.split(" ")[0]),
-    el("p", "Toque em Feito quando terminar. Se não der, toque em Não deu e diga por quê.", "legenda"));
+    el("p", "Para entregar, anexe uma foto ou finalize o checklist vinculado. Use Andamento para contar o que falta.", "legenda"));
   if(aviso) tela.append(el("div", aviso, "ok"));
   const abertas = d.tarefas.filter(t => ["pendente","devolvida","nao_deu"].includes(t.situacao));
   const umaHora = Date.now() + 3600e3;
@@ -260,71 +269,131 @@ async function telaMinhas(aviso){
     if(!lista.length) continue;
     const h = el("h2", null, "grupo-titulo"); h.append(el("span", nome), el("span", String(lista.length), "conta"));
     tela.append(h);
-    lista.forEach(t => tela.append(cartaoTarefa(t)));
+    lista.forEach(t => tela.append(cartaoTarefa(t,d.dia)));
   }
   tela.append(blocoAvisos());
   const sair = el("button", "Sair", "botao secundaria"); sair.onclick = () => { pin = ""; telaPin(); };
   tela.append(sair);
 }
 
-function cartaoTarefa(t){
+function cartaoTarefa(t,hoje){
   const c = el("div", null, "tarefa" + (atrasada(t) ? " atrasada" : "") + (["feita","conferida","cancelada"].includes(t.situacao) ? " feita" : ""));
   const h = el("h3", t.titulo);
   const sit = atrasada(t) ? "atrasada" : t.situacao;
   if(sit !== "pendente") h.append(el("span", NOMES[sit] || sit, "situacao s-" + sit));
   c.append(h);
-  const meta = [t.vence_em ? "até " + horaBR(t.vence_em) : "durante o dia", t.dia !== hojeLocal() ? "de " + diaBR(t.dia) : "", PEDE[t.termina_com]].filter(Boolean).join(" · ");
+  const aberta = ["pendente","devolvida","nao_deu"].includes(t.situacao);
+  const meta = [t.vence_em ? "até " + horaBR(t.vence_em) : "durante o dia", t.dia !== hoje ? "de " + diaBR(t.dia) : "", aberta && evidencia(t)].filter(Boolean).join(" · ");
   c.append(el("div", meta, "meta"));
   if(t.instrucao) c.append(el("p", t.instrucao, "instrucao"));
   const devolvida = [...t.registros].reverse().find(r => r.tipo === "devolvida");
   if(t.situacao === "devolvida" && devolvida) c.append(el("div", "Voltou da gestão: " + devolvida.texto, "aviso"));
-  if(!["feita","conferida","cancelada"].includes(t.situacao)){
+  if(aberta){
     const acoes = el("div", null, "acoes");
-    const feito = el("button", "✓ Feito"), nao = el("button", "Não deu", "nao");
-    feito.onclick = () => formulario(c, t, "feita"); nao.onclick = () => formulario(c, t, "nao_deu");
-    acoes.append(feito, nao); c.append(acoes);
+    const codigo = codigoChecklist(t);
+    if(codigo){
+      if(t.dia === hoje){
+        const link = el("a", "Abrir checklist " + codigo);
+        const url = new URL("../novo/",location.href);
+        url.searchParams.set("u",TOKEN);
+        url.hash = "/equipe/checklist?codigo=" + codigo;
+        link.href = url.href;
+        if(window.parent !== window){ link.target = "_blank"; link.rel = "noopener noreferrer"; }
+        acoes.append(link);
+      } else c.append(el("p","Esse checklist é de outro dia. Informe o andamento à gestão.","aviso"));
+    } else {
+      const feito = el("button","Concluir");
+      feito.onclick = () => formulario(c, t, "feita"); acoes.append(feito);
+    }
+    const andamento = el("button","Andamento"), nao = el("button","Não deu","nao");
+    andamento.onclick = () => formulario(c,t,"atualizacao");
+    nao.onclick = () => formulario(c,t,"nao_deu");
+    const ultima = t.registros.at(-1);
+    if(ultima?.tipo === "atualizacao") c.append(el("p","Andamento · " + ultima.texto,"instrucao"));
+    acoes.append(andamento, nao); c.append(acoes);
   } else {
     const ult = t.registros[t.registros.length - 1];
     if(ult) c.append(el("div", `${NOMES[ult.tipo]} por ${ult.quem} às ${horaBR(ult.em)}`, "meta"));
+    const entrega = [...t.registros].reverse().find(r => r.tipo === "feita");
+    if(entrega?.tem_foto || entrega?.checklist_execucao_id) c.append(el("p",(entrega.tem_foto ? "Foto registrada" : "Checklist concluído") + " · Recibo " + entrega.id.slice(0,8),"meta"));
   }
   return c;
 }
 function hojeLocal(){ return new Date(Date.now() - 60*60e3).toLocaleDateString("sv-SE", { timeZone:"America/Sao_Paulo" }); }
 
-/** Formulário curto, só com o que a tarefa pede. */
+/** Só a conclusão comum recebe foto. Checklist entrega a própria execução. */
 function formulario(caixa, t, tipo, gestao){
+  if(caixa.dataset.enviando || (tipo === "feita" && codigoChecklist(t))) return;
   caixa.querySelector(".form-tarefa")?.remove();
   const f = el("div", null, "form-tarefa");
-  const precisaTexto = tipo !== "feita" && tipo !== "conferida" || t.termina_com === "texto";
-  let texto = null, numero = null, foto = null;
-  if(tipo === "feita" && t.termina_com === "numero"){ numero = el("input"); numero.type = "number"; numero.inputMode = "decimal"; numero.placeholder = "Digite o número"; f.append(numero); }
-  if(precisaTexto || tipo === "feita" || tipo === "conferida"){
-    texto = el("textarea");
-    texto.placeholder = tipo === "nao_deu" ? "Por que não deu? (obrigatório)" : tipo === "devolvida" ? "O que precisa refazer? (obrigatório)"
-      : tipo === "cancelada" ? "Por que cancelar? (obrigatório)" : t.termina_com === "texto" ? "Escreva o resultado (obrigatório)" : "Observação (se quiser)";
-    f.append(texto);
+  const feita = tipo === "feita", andamento = tipo === "atualizacao";
+  const precisaTexto = feita ? t.termina_com === "texto" : tipo !== "conferida";
+  const texto = el("textarea"), msg = el("div");
+  msg.setAttribute("role", "status");
+  let numero = null, foto = null;
+  if(feita && t.termina_com === "numero"){
+    numero = el("input"); numero.inputMode = "decimal"; numero.required = true;
+    numero.placeholder = "Digite o número"; numero.setAttribute("aria-label", "Número"); f.append(numero);
   }
-  if(!gestao || tipo === "feita"){
-    foto = el("input"); foto.type = "file"; foto.accept = "image/*"; foto.capture = "environment"; foto.className = "campo-foto";
-    const pedeFoto = tipo === "feita" && t.termina_com === "foto";
-    f.append(el("div", pedeFoto ? "📷 Tire a foto (obrigatória)" : "📷 Foto (se quiser)", "vazio"), foto);
+  texto.required = precisaTexto; texto.maxLength = 1000;
+  texto.placeholder = andamento ? "O que já foi feito e o que falta?" : tipo === "nao_deu" ? "Por que não deu? (obrigatório)" : tipo === "devolvida" ? "O que precisa refazer? (obrigatório)"
+    : tipo === "cancelada" ? "Por que cancelar? (obrigatório)" : precisaTexto ? "Escreva o resultado (obrigatório)" : "Observação (se quiser)";
+  texto.setAttribute("aria-label", texto.placeholder);
+  f.append(texto);
+  if(feita){
+    foto = el("input"); foto.type = "file"; foto.accept = "image/*"; foto.capture = "environment"; foto.className = "campo-foto"; foto.required = true;
+    const rotulo = el("label","Foto do resultado (obrigatória)"); rotulo.append(foto); f.append(rotulo);
   }
-  const msg = el("div");
-  const enviar = el("button", "Gravar", "botao");
+  const enviar = el("button", andamento ? "Salvar andamento" : feita ? "Concluir com foto" : "Gravar", "botao");
+  const rotulo = enviar.textContent;
+  const validar = () => {
+    let falta = "";
+    if(foto && !foto.files[0]) falta = "Tire uma foto do resultado para entregar.";
+    else if(numero && (!/^[+-]?(?:\d+|\d*[.,]\d+)$/.test(numero.value.trim()) || !Number.isFinite(Number(numero.value.replace(",","."))))) falta = "Digite um número válido.";
+    else if(precisaTexto && !texto.value.trim()) falta = andamento ? "Conte como está a tarefa." : feita ? "Descreva o resultado." : "Escreva o motivo.";
+    enviar.disabled = !!falta || !!caixa.dataset.enviando;
+    msg.replaceChildren(el("p",falta,"vazio"));
+    return !falta;
+  };
+  texto.oninput = validar;
+  if(foto) foto.onchange = validar;
+  if(numero) numero.oninput = validar;
   enviar.onclick = async () => {
-    msg.replaceChildren(); enviar.disabled = true; enviar.textContent = "Gravando…";
+    if(caixa.dataset.enviando || !validar()) return;
+    caixa.dataset.enviando = "1";
+    enviar.disabled = true; enviar.textContent = "Gravando…";
+    const campos = caixa.querySelectorAll("input,textarea,button");
+    campos.forEach(n => { n.disabled = true; });
+    let enviado = false;
     try {
-      const corpo = { action: gestao ? "g_registrar" : "registrar", tarefa_id: t.id, tipo, texto: texto?.value.trim() || "" };
-      if(numero && numero.value !== "") corpo.numero = Number(numero.value);
-      if(foto?.files[0]) corpo.foto = await lerFoto(foto.files[0]);
-      await chamar(corpo);
-      if(gestao){ document.querySelector("dialog")?.close(); telaSemana(); }
-      else telaMinhas("Gravado: " + t.titulo);
-    } catch(e){ msg.replaceChildren(el("div", semRede(e), "erro")); enviar.disabled = false; enviar.textContent = "Gravar"; }
+      const corpo = { action: gestao ? "g_registrar" : andamento ? "atualizar" : "registrar", tarefa_id: t.id, texto: texto.value.trim() };
+      if(!andamento) corpo.tipo = tipo;
+      if(numero) corpo.numero = Number(numero.value.replace(",", "."));
+      if(foto) corpo.foto = await lerFoto(foto.files[0]);
+      if(!caixa.isConnected) return;
+      enviado = true;
+      const r = await chamar(corpo);
+      if(!r?.ok || !r.id || !Number.isFinite(Date.parse(r.criado_em)) || (feita && r.tem_foto !== true)) throw new Error("O portal não confirmou o recibo.");
+      if(!caixa.isConnected) return;
+      const aviso = (andamento ? "Andamento registrado" : "Registro salvo") + " · " + t.titulo + " · Recibo " + r.id.slice(0,8) + " às " + horaBR(r.criado_em);
+      if(gestao){ caixa.close(); telaSemana(aviso); }
+      else telaMinhas(aviso);
+    } catch(e){
+      msg.replaceChildren(el("div", semRede(e), "erro"));
+      if(enviado && (!e.status || e.status === 409 || e.status === 404 || e.status >= 500)){
+        const conferir = el("button", "Conferir a lista antes de repetir", "botao secundaria");
+        conferir.onclick = () => { if(gestao){ caixa.close(); telaSemana(); } else telaMinhas(); };
+        enviar.remove(); msg.append(conferir); return;
+      }
+      delete caixa.dataset.enviando;
+      campos.forEach(n => { n.disabled = false; });
+      enviar.textContent = rotulo;
+    }
   };
   f.append(msg, enviar);
   caixa.append(f);
-  (numero || texto)?.focus();
+  validar();
+  (numero || texto).focus();
 }
 
 /* ---------- gestão: planner da semana ---------- */
@@ -332,7 +401,7 @@ let inicioSemana = null, soAtrasadas = false;
 function segunda(dia){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0,10); }
 function somaDias(dia, n){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
 
-async function telaSemana(){
+async function telaSemana(aviso){
   tela.style.maxWidth = "1200px";
   tela.replaceChildren(el("p", "Carregando…", "vazio"));
   let d;
@@ -340,6 +409,7 @@ async function telaSemana(){
   catch(e){ tela.replaceChildren(el("div", semRede(e), "erro")); return; }
   inicioSemana = d.inicio;
   tela.replaceChildren(el("p", "Planner da semana", "chapeu"), el("h1", "Tarefas · " + diaBR(d.inicio) + " a " + diaBR(d.fim)));
+  if(aviso) tela.append(el("div",aviso,"ok"));
   if(d.sem_horario) tela.append(el("div", "Sem escala do salão nesta semana: tarefas presas à abertura ou ao fechamento ficam sem hora (e sem aviso).", "aviso"));
   tela.append(el("p", "Quem faz cada checklist sai da escala: quem entra primeiro abre, quem sai por último fecha. Salão faz o do salão, cozinha faz o da cozinha.", "vazio"));
   const barra = el("div", null, "barra");
@@ -351,7 +421,7 @@ async function telaSemana(){
   cx.onchange = () => { soAtrasadas = cx.checked; telaSemana(); };
   filtro.append(cx, el("span", "Só atrasadas e “não deu”"));
   const nova = el("button", "+ Nova tarefa"); nova.style.cssText = "background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)";
-  nova.onclick = () => dialogoNova(d.hoje);
+  nova.onclick = () => dialogoNova(d.hoje,d.dono);
   barra.append(ant, hojeB, prox, filtro, nova);
   tela.append(barra);
   const grade = el("div", null, "semana");
@@ -387,7 +457,7 @@ function dialogoTarefa(t){
   const sit = atrasada(t) ? "atrasada" : t.situacao;
   const h = el("h1", t.titulo); h.style.fontSize = "19px";
   h.append(el("span", NOMES[sit], "situacao s-" + sit));
-  dlg.append(h, el("div", [diaBR(t.dia), t.vence_em ? "até " + horaBR(t.vence_em) : "sem hora", t.pessoa || PARA[t.para], PEDE[t.termina_com], t.origem === "avulsa" ? "avulsa" : ""].filter(Boolean).join(" · "), "meta"));
+  dlg.append(h, el("div", [diaBR(t.dia), t.vence_em ? "até " + horaBR(t.vence_em) : "sem hora", t.pessoa || PARA[t.para], evidencia(t), t.origem === "avulsa" ? "avulsa" : ""].filter(Boolean).join(" · "), "meta"));
   if(t.instrucao) dlg.append(el("p", t.instrucao, "instrucao"));
   const hist = el("div", null, "historico");
   if(!t.registros.length) hist.append(el("p", "Ninguém registrou nada ainda.", "vazio"));
@@ -395,6 +465,7 @@ function dialogoTarefa(t){
     const p = el("p"); p.append(el("b", NOMES[r.tipo]), document.createTextNode(` · ${r.quem} · ${diaBR(r.em.slice(0,10))} ${horaBR(r.em)}`));
     if(r.numero !== null && r.numero !== undefined) p.append(document.createTextNode(" · " + r.numero));
     if(r.texto) p.append(el("div", "“" + r.texto + "”"));
+    if(r.checklist_execucao_id) p.append(el("div","Execução do checklist · " + r.checklist_execucao_id.slice(0,8)));
     if(r.tem_foto){
       const ver = el("button", "Ver foto", "barra"); ver.style.cssText = "border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:4px 10px;margin-top:4px;cursor:pointer";
       ver.onclick = async () => { try { const { url } = await chamar({ action:"g_foto", registro_id: r.id }); const img = el("img"); img.src = url; img.alt = "Foto do registro"; img.style.cssText = "width:100%;border-radius:8px;margin-top:6px"; ver.replaceWith(img); } catch(e){ ver.textContent = e.message; } };
@@ -405,7 +476,10 @@ function dialogoTarefa(t){
   dlg.append(hist);
   const acoes = el("div", null, "barra"); acoes.style.marginTop = "12px";
   const opcoes = [];
-  if(["pendente","devolvida","nao_deu"].includes(t.situacao)) opcoes.push(["Marcar feita", "feita"]);
+  if(["pendente","devolvida","nao_deu"].includes(t.situacao)){
+    if(codigoChecklist(t)) dlg.append(el("p","A entrega depende da execução do checklist pela equipe.","aviso"));
+    else opcoes.push(["Concluir com foto", "feita"]);
+  }
   if(t.situacao === "feita") opcoes.push(["Conferir (ok)", "conferida"]);
   if(["feita","nao_deu","conferida"].includes(t.situacao)) opcoes.push(["Devolver para refazer", "devolvida"]);
   if(!["cancelada","conferida"].includes(t.situacao)) opcoes.push(["Cancelar", "cancelada"]);
@@ -413,18 +487,18 @@ function dialogoTarefa(t){
   dlg.append(acoes, fechar);
   dlg.showModal();
 }
-async function dialogoNova(hoje){
+async function dialogoNova(hoje,dono){
   const { dlg, fechar } = dialogo();
   dlg.append(el("h1", "Nova tarefa"));
   const titulo = el("input"); titulo.placeholder = "O que precisa ser feito"; titulo.maxLength = 200;
   const para = el("select");
-  for(const [v, n] of [["casa","Salão e bar (quem estiver na escala)"],["cozinha","Cozinha (quem estiver na escala)"],["servicos","Serviços gerais (quem estiver na escala)"],["gestao","Gestão"],["dono","Dono"]]){ const o = el("option", n); o.value = v; para.append(o); }
+  for(const [v, n] of [["casa","Salão e bar (quem estiver na escala)"],["cozinha","Cozinha (quem estiver na escala)"],["servicos","Serviços gerais (quem estiver na escala)"],["gestao","Gestão"],["dono","Dono"]]){ if(v==="dono" && !dono) continue; const o = el("option", n); o.value = v; para.append(o); }
   try { const { pessoas } = await chamar({ action:"g_pessoas" }); const g = el("optgroup"); g.label = "Uma pessoa";
     pessoas.forEach(p => { const o = el("option", p.nome); o.value = "p:" + p.id; g.append(o); }); para.append(g); } catch {}
   const dia = el("input"); dia.type = "date"; dia.value = hoje; dia.min = hoje;
   const hora = el("input"); hora.type = "time";
   const pede = el("select");
-  for(const [v, n] of [["feito","Basta tocar em Feito"],["foto","Termina com foto"],["texto","Termina com um texto"],["numero","Termina com um número"]]){ const o = el("option", n); o.value = v; pede.append(o); }
+  for(const [v, n] of [["foto","Foto obrigatória"],["texto","Foto e resultado escrito"],["numero","Foto e número"]]){ const o = el("option", n); o.value = v; pede.append(o); }
   const instrucao = el("textarea"); instrucao.placeholder = "Explicação (se precisar)"; instrucao.maxLength = 500;
   const linha = el("div", null, "linha"); linha.append(dia, hora);
   const msg = el("div"), criar = el("button", "Criar tarefa", "botao");
