@@ -199,14 +199,15 @@ function telaInicio(aviso){
       : `<p class="vazio">Nenhuma marcação hoje.</p>`}
     ${sessao.dia_encerrado
         ? `<p class="encerrado">Jornada de hoje encerrada.</p>`
-        : sessao.proximas.map(p =>
-            `<button class="acao" data-kind="${esc(p.kind)}" data-foto="${esc(p.exige_foto)}">${esc(p.rotulo)}</button>`).join("")}
+        : sessao.proximas.map((p, i) =>
+            `<button class="acao${i ? " secundaria" : ""}" data-kind="${esc(p.kind)}" data-foto="${esc(p.exige_foto)}">${esc(p.rotulo)}</button>`).join("")}
     <button class="acao secundaria" data-acao="espelho">Ver meus registros</button>
     <button class="discreto" data-acao="sair" style="width:100%">Sair</button>`;
 
   tela.querySelectorAll("[data-kind]").forEach(b =>
     b.onclick = () => b.dataset.foto === "true"
-      ? telaFoto(b.dataset.kind, b.textContent.trim())
+      ? telaFoto(b.dataset.kind, b.textContent.trim(),
+          sessao.proximas.find(p => p.kind === b.dataset.kind)?.aviso)
       : registrar(b.dataset.kind, null));
   tela.querySelector('[data-acao="espelho"]').onclick = telaEspelho;
   tela.querySelector('[data-acao="sair"]').onclick = encerrar;
@@ -214,11 +215,12 @@ function telaInicio(aviso){
 }
 
 /* ---------- Foto ---------- */
-async function telaFoto(kind, rotulo){
+async function telaFoto(kind, rotulo, aviso){
   adiarSaida();
   tela.innerHTML = `
     <h1>${esc(rotulo)}</h1>
     <p class="sub">Olhe para a câmera e toque em registrar</p>
+    ${aviso ? `<div class="aviso" style="background:#fdf3e6;color:#8a5a12">${esc(aviso)}</div>` : ""}
     <video id="cam" autoplay playsinline muted></video>
     <canvas id="tela-foto" class="oculto"></canvas>
     <button class="acao" id="bater">Registrar ${esc(rotulo.toLowerCase())}</button>
