@@ -2,7 +2,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-import {montarCuradoria} from './malta-curadoria.js?v=2812a';
+import {montarCuradoria} from './malta-curadoria.js?v=2812b';
 const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana','Curadoria'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
@@ -74,6 +74,23 @@ export async function instalarCentral({host,call}){
  #malta-central button{font-size:14px}#malta-central a{color:#245540;text-decoration:underline}
  #malta-central input,#malta-central select{max-width:100%}#malta-central [role=status]{color:#305342}
  #malta-central [role=alert]{color:#922419}
+ #malta-central .mc-sinal{margin-top:16px;padding-top:16px;border-top:1px solid var(--line-2)}
+ #malta-central .mc-sinal small,#malta-central .mc-sinal label{color:#4b5c54}
+ #malta-central .mc-sinal summary{cursor:pointer;color:#244f40;font-weight:600;padding:10px 0}
+ #malta-central .mc-sinal button{margin:6px 0;min-height:44px}
+ #malta-central .mc-sugestao{background:#f7f7ef;border-radius:12px;padding:2px 12px;margin-top:12px}
+ #malta-central .mc-sugestao[open]{padding-bottom:12px}
+ #malta-central .mc-faixa{display:inline-block;padding:3px 8px;border-radius:8px;background:var(--amber-bg);color:#674811;font-size:13px}
+ #malta-central .mc-prontas{background:var(--sage-soft);color:#224b39}
+ #malta-central .mc-texto-sugerido{white-space:pre-line;background:var(--card);padding:10px;border-left:3px solid var(--sage);margin:10px 0}
+ #malta-central .mc-pendente{color:#674811}
+ #malta-central .mc-sugestao button,#malta-central .mc-editor button{background:#244f40;color:white}
+ #malta-central .mc-sugestao button:hover,#malta-central .mc-editor button:hover{background:#183b2f}
+ #malta-central .mc-editor{margin:5px 0}
+ #malta-central #mc-filtro-revisao,#malta-central .mc-editor select,#malta-central .mc-editor textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(--card);padding:10px;border:1px solid #8b9a90;border-radius:10px;margin-top:4px}
+ #malta-central .mc-editor textarea{resize:vertical;min-height:9em}
+ #malta-central .mc-editor input,#malta-central .mc-editor textarea,#malta-central .mc-editor select,#malta-central #mc-filtro-revisao{font-size:16px}
+ #malta-central .mc-sinal :focus-visible,#malta-central #mc-filtro-revisao:focus-visible{outline:3px solid #346947;outline-offset:2px}
  @media(max-width:520px){#malta-central{padding:12px}#malta-central nav button{flex:1 0 40%}}
  </style>
  <div class="mc-linha mc-titulo"><div><small>GESTÃO PRIVADA · PUB MOGI</small><h2>Central de inteligência do Malta</h2></div><button data-sync>Atualizar</button></div>
@@ -120,7 +137,7 @@ export async function instalarCentral({host,call}){
   const t=e.target.closest('button')?.dataset;if(!t)return;
   if(t.tela!==undefined){tab=Number(t.tela);if(tab!==6&&d?.painel)render();else atualizar();return}
   if(t.arquivar!==undefined){
-   const motivo=prompt('Por que esta sugestão pode ser arquivada? Use ao menos 5 caracteres.');
+   const motivo=prompt('Para confirmar o arquivamento desta sugestão, informe o motivo em pelo menos 5 caracteres.');
    if(motivo?.trim().length>=5)atualizar({op:'arquivar_sinal',id:d.curadoria.sinais[t.arquivar].id,motivo});
    return;
   }
@@ -136,8 +153,12 @@ export async function instalarCentral({host,call}){
  root.addEventListener('submit',e=>{
   e.preventDefault();const f=new FormData(e.target);
   if(e.target.dataset.sinal!==undefined){
+   const sinal=d.curadoria.sinais[e.target.dataset.sinal];
+   if(!sinal||!['dono','equipe'].includes(f.get('acesso'))||(sinal.tema==='financeiro'&&f.get('acesso')!=='dono')){
+    msg.textContent='Confira a referência e a visibilidade. A área financeira é privada dos donos.';return;
+   }
    const publico=f.get('acesso')==='equipe'?'equipe e donos':'somente os donos';
-   if(confirm('Publicar “'+f.get('titulo')+'” para '+publico+'?'))atualizar({...Object.fromEntries(f),op:'aprovar_sinal',id:d.curadoria.sinais[e.target.dataset.sinal].id});
+   if(confirm('Publicar “'+f.get('titulo')+'” para '+publico+'?'))atualizar({...Object.fromEntries(f),op:'aprovar_sinal',id:sinal.id});
    return;
   }
   if(e.target.id==='mc-ficha'){
