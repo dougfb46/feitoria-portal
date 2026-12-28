@@ -115,6 +115,13 @@ textarea{min-height:70px;resize:vertical}
 .recibo-entrega.anteriores{background:var(--bg);color:var(--ink)}
 .recibo-entrega .quando{color:var(--ink);font-size:12px}
 .recibo-entrega .codigo{font-weight:700;letter-spacing:.02em;user-select:all}
+.localizar{margin:14px 0;padding:12px 14px}
+.localizar .barra{margin:0}
+.localizar input{width:9em;max-width:100%;margin:0;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.localizar .resultado{margin-top:8px;font-size:13px;overflow-wrap:anywhere}
+.localizar .chip{margin:7px 0 0;min-height:44px;font-size:14px;padding:10px}
+.historico .destacada{outline:2px solid var(--verde);border-radius:9px;padding:10px;margin:10px 2px;overflow-wrap:anywhere}
+.historico .destacada:focus-visible{outline-width:3px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);max-width:520px;width:calc(100% - 24px);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:760px){.semana{grid-template-columns:1fr}.dia{min-height:0}}
@@ -136,12 +143,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/tarefas";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1amVsYmNicmNta2l0enlzd2JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2NDg0MzAsImV4cCI6MjEwNDIyNDQzMH0.uDwckXtywDBZGU_i4J8S9BdO2fUtRwXCOaLJbSiWzdQ";
 const P = new URLSearchParams(location.search);
+// Um atalho de consulta não muda a unidade nem o modo salvos neste aparelho.
+const LINK_ENTREGA = location.hash.startsWith("#entrega=");
 // O token da unidade fica no aparelho: o app instalado abre sem ele na barra de endereço.
-const TOKEN = P.get("u") || localStorage.getItem("feitoria_unidade") || "";
-if (P.get("u")) localStorage.setItem("feitoria_unidade", P.get("u"));
+const TOKEN = P.get("u") || (!LINK_ENTREGA && localStorage.getItem("feitoria_unidade")) || "";
+if (!LINK_ENTREGA && P.get("u")) localStorage.setItem("feitoria_unidade", P.get("u"));
 // O app instalado abre sem parâmetros: lembra se este aparelho usa o modo gestão.
 const MODO_GESTAO = P.has("u") ? P.get("gestao") === "1" : localStorage.getItem("feitoria_tarefas_gestao") === "1";
-if (P.has("u")) localStorage.setItem("feitoria_tarefas_gestao", MODO_GESTAO ? "1" : "0");
+if (!LINK_ENTREGA && P.has("u")) localStorage.setItem("feitoria_tarefas_gestao", MODO_GESTAO ? "1" : "0");
 const tela = document.getElementById("tela");
 let pin = "", clienteGestao = null;
 
@@ -303,12 +312,18 @@ function ultimaEntrega(registros){
   // da devolução ou da execução de checklist como recibo da foto ou da entrega.
   return [...registros].reverse().find(r => r.tipo === "feita");
 }
-function reciboEntrega(r,anterior){
+function dadosRecibo(r){
   if(r?.tipo!=="feita") return;
   const foto = r.tem_foto===true, checklist = !!idRegistro(r.checklist_execucao_id);
-  if(foto===checklist) return;
+  if(foto===checklist || (r.checklist_execucao_id && !checklist)) return;
   const id = idRegistro(r.id), quando = carimboEntrega(r.em);
   if(!id || !quando) return;
+  return {foto, id, quando};
+}
+function reciboEntrega(r,anterior){
+  const dados = dadosRecibo(r);
+  if(!dados) return;
+  const {foto,id,quando} = dados;
   const n = el("span",null,"recibo-entrega"+(anterior?" anteriores":""));
   n.append(el("span",anterior?"Entrega anterior":foto?"Foto registrada":"Checklist concluído"),
     el("span","Recibo "+id,"codigo"),el("span",quando,"quando"));
@@ -440,28 +455,112 @@ let inicioSemana = null, soAtrasadas = false;
 function segunda(dia){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0,10); }
 function somaDias(dia, n){ const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
 
+// A data é a da tarefa (dia operacional). O horário civil da evidência pode ser do dia seguinte.
+function lerAtalhoEntrega(valor){
+  const m = /^#entrega=(20\d\d)(\d\d)(\d\d)-([A-Fa-f0-9]{8})$/.exec(valor);
+  if(!m) return null;
+  const dia = m[1]+"-"+m[2]+"-"+m[3];
+  if(!Number.isFinite(Date.parse(dia)) || somaDias(dia,0)!==dia) return null;
+  return {dia,codigo:m[4].toUpperCase()};
+}
+let atalho = MODO_GESTAO && LINK_ENTREGA ? lerAtalhoEntrega(location.hash) : null;
+let consulta = atalho?.codigo || "", cargaSemana = 0;
+function entregasDaSemana(d,codigo){
+  const achados = [];
+  for(const t of d.tarefas){
+    if(!idRegistro(t.id) || t.situacao==="prevista" || !Array.isArray(t.registros) ||
+       !/^\d{4}-\d\d-\d\d$/.test(t.dia) || t.dia<d.inicio || t.dia>d.fim) continue;
+    if(t.para==="dono" && d.dono!==true) continue;
+    const ultima = ultimaEntrega(t.registros);
+    for(const r of t.registros){
+      const recibo = dadosRecibo(r);
+      if(recibo?.id!==codigo) continue;
+      achados.push({t,r,recibo,anterior:r!==ultima || !["feita","conferida"].includes(t.situacao)});
+    }
+  }
+  return achados;
+}
+function localizador(d){
+  const bloco=el("section",null,"painel localizar"), barra=el("div",null,"barra");
+  const rotulo=el("label","Localizar recibo"), campo=el("input"), limpar=el("button","Limpar");
+  campo.type="search"; campo.id="busca-recibo"; campo.value=consulta; campo.placeholder="8 caracteres";
+  campo.autocomplete="off"; campo.spellcheck=false; rotulo.htmlFor=campo.id;
+  const resultado=el("div",null,"resultado"); resultado.setAttribute("aria-live","polite");
+  barra.append(rotulo,campo,limpar); bloco.append(barra,resultado);
+  function mostrar(){
+    resultado.replaceChildren();
+    limpar.hidden=!campo.value;
+    const codigo=consulta.trim().toUpperCase();
+    if(!codigo) return;
+    if(!/^[0-9A-F]{8}$/.test(codigo)){
+      resultado.append(el("span","Use os 8 caracteres do recibo de entrega, de 0 a 9 e de A a F."));
+      return;
+    }
+    // A abertura normal carrega uma semana. Nunca consultar outras semanas por conta própria.
+    if(atalho && segunda(atalho.dia)!==d.inicio){
+      const alvo=segunda(atalho.dia);
+      resultado.append(el("span","O link indica uma tarefa de "+atalho.dia.split("-").reverse().join("/")+", fora desta semana."));
+      const ir=el("button","Abrir semana de "+diaBR(alvo)+" a "+diaBR(somaDias(alvo,6)),"chip");
+      ir.onclick=()=>{ inicioSemana=alvo; telaSemana(); };
+      resultado.append(ir);
+      return;
+    }
+    // Procurar na semana autorizada inteira, mesmo quando o quadro só exibe atrasos.
+    const itens=entregasDaSemana(d,codigo);
+    const correspondem=atalho ? itens.filter(x=>x.t.dia===atalho.dia) : itens;
+    if(!correspondem.length){
+      resultado.append(el("span",atalho ? "Não encontrei essa entrega no dia do link. Confira o recibo e a unidade." :
+        "Não encontrei esse recibo nas tarefas visíveis desta semana. Confira a data da tarefa e a unidade."));
+      return;
+    }
+    resultado.append(el("span",correspondem.length>1 ?
+      "Há mais de uma entrega com esse código. Confira a tarefa e o horário antes de abrir." :
+      "Abrir histórico da entrega em modo de consulta"));
+    for(const {t,r,recibo,anterior} of correspondem){
+      const abrir=el("button",diaBR(t.dia)+" · "+t.titulo,"chip feita");
+      abrir.append(el("small",[anterior?"Entrega anterior":"Entrega atual",recibo.foto?"Foto":"Checklist",recibo.quando].join(" · ")));
+      abrir.onclick=()=>dialogoTarefa(t,r);
+      resultado.append(abrir);
+    }
+  }
+  campo.oninput=()=>{ atalho=null; consulta=campo.value; mostrar(); };
+  limpar.onclick=()=>{ campo.value=""; campo.oninput(); campo.focus(); };
+  mostrar();
+  return bloco;
+}
 async function telaSemana(aviso){
+  const carga=++cargaSemana, inicio=inicioSemana || segunda(hojeLocal());
   tela.style.maxWidth = "1200px";
   tela.replaceChildren(el("p", "Carregando…", "vazio"));
   let d;
-  try { d = await chamar({ action:"g_semana", inicio: inicioSemana || segunda(hojeLocal()) }); }
-  catch(e){ tela.replaceChildren(el("div", semRede(e), "erro")); return; }
+  try { d = await chamar({ action:"g_semana", inicio, ...(LINK_ENTREGA?{somente_leitura:true}:{}) }); }
+  catch(e){ if(carga===cargaSemana) tela.replaceChildren(el("div", semRede(e), "erro")); return; }
+  if(carga!==cargaSemana) return;
+  if(!Array.isArray(d?.tarefas) || (LINK_ENTREGA && d.somente_leitura!==true) || d.inicio!==inicio || d.fim!==somaDias(inicio,6)){
+    tela.replaceChildren(el("div","Não consegui conferir a semana solicitada. Atualize a página.","erro")); return;
+  }
+  mostrarSemana(d,aviso);
+}
+function mostrarSemana(d,aviso){
   inicioSemana = d.inicio;
   tela.replaceChildren(el("p", "Planner da semana", "chapeu"), el("h1", "Tarefas · " + diaBR(d.inicio) + " a " + diaBR(d.fim)));
   if(aviso) tela.append(el("div",aviso,"ok"));
+  tela.append(localizador(d));
   if(d.sem_horario) tela.append(el("div", "Sem escala do salão nesta semana: tarefas presas à abertura ou ao fechamento ficam sem hora (e sem aviso).", "aviso"));
-  tela.append(el("p", "Quem faz cada checklist sai da escala, entre quem tem acesso ao portal: quem entra primeiro abre, quem sai por último fecha. Salão faz o do salão, cozinha faz o da cozinha.", "vazio"));
+  if(LINK_ENTREGA) tela.append(el("p","Consulta de registros existentes. As previsões da semana ficam no planner.","vazio"));
+  else tela.append(el("p", "Quem faz cada checklist sai da escala, entre quem tem acesso ao portal: quem entra primeiro abre, quem sai por último fecha. Salão faz o do salão, cozinha faz o da cozinha.", "vazio"));
   const barra = el("div", null, "barra");
   const ant = el("button", "← Semana anterior"), prox = el("button", "Próxima semana →"), hojeB = el("button", "Esta semana");
   ant.onclick = () => { inicioSemana = somaDias(inicioSemana, -7); telaSemana(); };
   prox.onclick = () => { inicioSemana = somaDias(inicioSemana, 7); telaSemana(); };
   hojeB.onclick = () => { inicioSemana = null; telaSemana(); };
   const filtro = el("label"); const cx = el("input"); cx.type = "checkbox"; cx.checked = soAtrasadas;
-  cx.onchange = () => { soAtrasadas = cx.checked; telaSemana(); };
+  cx.onchange = () => { soAtrasadas = cx.checked; mostrarSemana(d,aviso); };
   filtro.append(cx, el("span", "Só atrasadas e “não deu”"));
   const nova = el("button", "+ Nova tarefa"); nova.style.cssText = "background:var(--verde);color:var(--sobre-verde);border-color:var(--verde)";
   nova.onclick = () => dialogoNova(d.hoje,d.dono);
-  barra.append(ant, hojeB, prox, filtro, nova);
+  barra.append(ant, hojeB, prox, filtro);
+  if(!LINK_ENTREGA) barra.append(nova);
   tela.append(barra);
   const grade = el("div", null, "semana");
   for(let i = 0; i < 7; i++){
@@ -482,7 +581,8 @@ async function telaSemana(aviso){
     }
     grade.append(col);
   }
-  tela.append(grade, blocoAvisos());
+  tela.append(grade);
+  if(!LINK_ENTREGA) tela.append(blocoAvisos());
 }
 
 function dialogo(){
@@ -491,7 +591,7 @@ function dialogo(){
   const fechar = el("button", "Fechar", "botao secundaria"); fechar.onclick = () => dlg.close();
   return { dlg, fechar };
 }
-function dialogoTarefa(t){
+function dialogoTarefa(t,selecionada=null){
   const { dlg, fechar } = dialogo();
   const sit = atrasada(t) ? "atrasada" : t.situacao;
   const h = el("h1", t.titulo); h.style.fontSize = "19px";
@@ -499,24 +599,50 @@ function dialogoTarefa(t){
   dlg.append(h, el("div", [diaBR(t.dia), t.vence_em ? "até " + horaBR(t.vence_em) : "sem hora", t.pessoa || PARA[t.para], evidencia(t), t.origem === "avulsa" ? "avulsa" : ""].filter(Boolean).join(" · "), "meta"));
   if(t.instrucao) dlg.append(el("p", t.instrucao, "instrucao"));
   const hist = el("div", null, "historico");
+  const consultaApenas = LINK_ENTREGA || !!selecionada;
+  let destaque;
+  if(consultaApenas) dlg.append(el("p","Histórico da tarefa · somente leitura","legenda"));
   if(!t.registros.length) hist.append(el("p", "Ninguém registrou nada ainda.", "vazio"));
   const entregaAtual = ultimaEntrega(t.registros);
   for(const r of t.registros){
     const recibo = reciboEntrega(r,r!==entregaAtual || !["feita","conferida"].includes(t.situacao));
     const data = recibo ? "" : carimboEntrega(r.em);
     const p = el("p"); p.append(el("b", NOMES[r.tipo]), document.createTextNode(" · "+r.quem+(data?" · "+data:"")));
+    if(r===selecionada){
+      destaque=p; p.className="destacada"; p.tabIndex=-1;
+      p.prepend(el("div","Entrega selecionada","chapeu"));
+    }
     if(r.numero !== null && r.numero !== undefined) p.append(document.createTextNode(" · " + r.numero));
     if(r.texto) p.append(el("div", "“" + r.texto + "”"));
     if(recibo) p.append(recibo);
     if(idRegistro(r.checklist_execucao_id)) p.append(el("div","Execução do checklist · " + idRegistro(r.checklist_execucao_id)));
-    if(r.tem_foto){
+    if(r.tem_foto && (!selecionada || r===selecionada)){
       const ver = el("button", "Ver foto", "barra"); ver.style.cssText = "border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:4px 10px;margin-top:4px;cursor:pointer";
-      ver.onclick = async () => { try { const { url } = await chamar({ action:"g_foto", registro_id: r.id }); const img = el("img"); img.src = url; img.alt = "Foto do registro"; img.style.cssText = "width:100%;border-radius:8px;margin-top:6px"; ver.replaceWith(img); } catch(e){ ver.textContent = e.message; } };
+      ver.onclick = async () => {
+        ver.disabled=true;
+        try {
+          const { url }=await chamar({ action:"g_foto", registro_id:r.id });
+          if(!dlg.open || !dlg.isConnected) return;
+          if(typeof url!=="string" || new URL(url).origin!==new URL(FUNCAO).origin) throw new Error();
+          const img=el("img"); img.referrerPolicy="no-referrer"; img.alt="Foto do registro";
+          img.style.cssText="width:100%;border-radius:8px;margin-top:6px";
+          img.onerror=()=>{ img.replaceWith(ver); ver.textContent="Foto indisponível. Tentar novamente"; };
+          img.src=url; ver.replaceWith(img);
+        } catch { ver.textContent="Foto indisponível. Tentar novamente"; }
+        finally { ver.disabled=false; }
+      };
       p.append(ver);
     }
     hist.append(p);
   }
   dlg.append(hist);
+  if(consultaApenas){
+    dlg.append(fechar);
+    dlg.addEventListener("close",()=>dlg.remove(),{once:true});
+    dlg.showModal();
+    if(destaque){ destaque.focus({preventScroll:true}); destaque.scrollIntoView({block:"center"}); }
+    return;
+  }
   const acoes = el("div", null, "barra"); acoes.style.marginTop = "12px";
   const opcoes = [];
   if(["pendente","devolvida","nao_deu"].includes(t.situacao)){
@@ -569,6 +695,7 @@ window.addEventListener("message", (ev) => {
 }, { passive:true }));
 
 if(!TOKEN) tela.replaceChildren(el("div", "Link sem identificação da unidade. Peça o endereço certo para a gestão.", "erro"));
+else if(LINK_ENTREGA && MODO_GESTAO && !atalho) tela.replaceChildren(el("div","Link de recibo inválido. Confira a data e o código da entrega.","erro"));
 else if(MODO_GESTAO) telaSemana();
 else if(window.parent !== window) tela.replaceChildren(el("p", "Abrindo suas tarefas…", "vazio"));   // o Meu portal manda o PIN
 else telaPin();
