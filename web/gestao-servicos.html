@@ -1281,21 +1281,41 @@ function formEnvio(equipe, tipos){
   d.addEventListener("close", () => d.remove());
 
   const tipo = d.querySelector("#e-tipo");
-  tipo.onchange = () => {
-    d.querySelector("#e-assina").checked =
-      tipo.selectedOptions[0].dataset.assina === "true";
-  };
   const mural = d.querySelector("#e-mural");
+  const assina = d.querySelector("#e-assina");
   mural.onchange = () => {
-    d.querySelector("#e-pessoa").disabled = mural.checked;
-    if(mural.checked) d.querySelector("#e-assina").checked = false;
+    if(tipo.value !== "comunicado") mural.checked = false;
+    for(const campo of ["#e-pessoa", "#e-comp", "#e-prazo", "#e-assina"]) {
+      d.querySelector(campo).disabled = mural.checked;
+    }
+    assina.checked = !mural.checked && tipo.selectedOptions[0]?.dataset.assina === "true";
+    d.querySelector("#e-titulo").placeholder = mural.checked ? "Aviso da equipe" : "Holerite de setembro";
   };
+  tipo.onchange = () => {
+    mural.checked = false;
+    mural.disabled = tipo.value !== "comunicado";
+    mural.onchange();
+  };
+  tipo.onchange();
 
   d.querySelector("#e-salvar").onclick = async (ev) => {
     const erro = d.querySelector("#e-erro");
     const arquivo = d.querySelector("#e-arquivo").files[0];
     if(!arquivo) return erro.innerHTML = `<div class="aviso">Escolha o arquivo PDF.</div>`;
     if(arquivo.size > 10*1024*1024) return erro.innerHTML = `<div class="aviso">O PDF passa de 10 MB.</div>`;
+    if (mural.checked && (tipo.value !== "comunicado" || assina.checked)) {
+      return erro.innerHTML = '<div class="aviso">O mural recebe apenas comunicados públicos sem assinatura.</div>';
+    }
+    // O arquivo e o destinatário precisam ser os do mesmo clique.
+    const dados = {
+      tipo: tipo.value,
+      titulo: d.querySelector("#e-titulo").value,
+      competencia: mural.checked ? null : d.querySelector("#e-comp").value || null,
+      prazo: mural.checked ? null : d.querySelector("#e-prazo").value || null,
+      exige_assinatura: assina.checked,
+      visibilidade: mural.checked ? "mural" : "colaborador",
+      employee_id: mural.checked ? null : d.querySelector("#e-pessoa").value,
+    };
 
     ev.target.disabled = true; ev.target.textContent = "Enviando…";
     try {
@@ -1306,15 +1326,7 @@ function formEnvio(equipe, tipos){
         fr.readAsDataURL(arquivo);
       });
       const enviar = (confirmar) => chamarDocs({
-        action:"enviar", arquivo: base64,
-        tipo: tipo.value,
-        titulo: d.querySelector("#e-titulo").value,
-        competencia: d.querySelector("#e-comp").value || null,
-        prazo: d.querySelector("#e-prazo").value || null,
-        exige_assinatura: d.querySelector("#e-assina").checked,
-        visibilidade: mural.checked ? "mural" : "colaborador",
-        employee_id: mural.checked ? null : d.querySelector("#e-pessoa").value,
-        confirmar_duplicado: confirmar,
+        action:"enviar", arquivo: base64, ...dados, confirmar_duplicado: confirmar,
       });
       try { await enviar(false); }
       catch(err){
