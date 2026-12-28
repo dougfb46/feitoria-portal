@@ -2,7 +2,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Sem prazo';
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
-import {montarCuradoria} from './malta-curadoria.js?v=1712d';
+import {montarCuradoria} from './malta-curadoria.js?v=2812a';
 const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana','Curadoria'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
@@ -58,7 +58,7 @@ export function conteudo(d,tela){
  caixa('Equipe e automações','<p>Os controles da equipe ficam nesta página, abaixo da central. As permissões de cada pessoa continuam individuais.</p><a href="#estadoMalta">Ver cobrança de turnos</a>');
 }
 export async function instalarCentral({host,call}){
- if(host.querySelector('#malta-central'))return;
+ if(host.hidden||host.querySelector('#malta-central'))return;
  const root=document.createElement('section');root.id='malta-central';root.className='card';
  root.innerHTML=`<style>
  #malta-central{border-top:4px solid #316751;overflow-wrap:anywhere}
@@ -80,7 +80,8 @@ export async function instalarCentral({host,call}){
  <nav class="mc-linha" aria-label="Seções do Malta">${botoes.map((b,i)=>'<button data-tela="'+i+'">'+b+'</button>').join('')}</nav>
  <p role="status" aria-live="polite"></p><div class="mc-grid"></div>`;
  host.prepend(root);
- let d,tab=0,busy=false;
+ const linkCuradoria=()=>location.hash==='#malta-curadoria';
+ let d,tab=linkCuradoria()?6:0,busy=false,aguardaLink=false;
  const msg=root.querySelector('p'),grid=root.querySelector('.mc-grid');
  function render(){
   root.querySelectorAll('[data-tela]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.tela)===tab)));
@@ -88,15 +89,16 @@ export async function instalarCentral({host,call}){
   grid.innerHTML=conteudo(d,tab);
  }
  async function atualizar(op){
-  if(busy)return;
+  if(busy||host.hidden||!root.isConnected)return;
   busy=true;msg.setAttribute('role','status');msg.textContent=op?'Salvando…':'Consultando o Malta…';grid.inert=true;
   const api=x=>call('sr-malte-conhecimento/central',x);
   let salvo=false;
   try{
    if(op){const r=await api({...op,chave:crypto.randomUUID()});if(!r.salvo)throw Error('Gravação não confirmada.');salvo=true;}
    if(tab===6){
-    d.curadoria=await api({op:'curadoria'});
+    d={...d,curadoria:await api({op:'curadoria'})};
    }else d=await api({op:'abrir'});
+   if(host.hidden||!root.isConnected){grid.replaceChildren();d=null;return}
    render();
    if(tab===6&&op?.produto_id){
     const f=grid.querySelector('#mc-ficha');
@@ -105,12 +107,18 @@ export async function instalarCentral({host,call}){
    }
    msg.textContent=(salvo?'Salvo. ':'')+'Atualizado às '+new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'});
   }catch(e){msg.setAttribute('role','alert');msg.textContent=(salvo?'Salvo. Atualize para conferir. ':'')+e.message;if(!op||salvo){grid.replaceChildren();d=null}}
-  finally{grid.inert=false;busy=false}
+  finally{grid.inert=false;busy=false;if(aguardaLink){aguardaLink=false;abrirLink()}}
+ }
+ function abrirLink(){
+  if(!linkCuradoria()||host.hidden||!root.isConnected)return;
+  if(busy){aguardaLink=true;return}
+  root.scrollIntoView();
+  if(tab!==6){tab=6;void atualizar()}
  }
  root.addEventListener('click',e=>{
   if(busy)return;
   const t=e.target.closest('button')?.dataset;if(!t)return;
-  if(t.tela!==undefined){tab=Number(t.tela);if(tab===6){d??={};atualizar()}else if(d?.painel)render();else atualizar();return}
+  if(t.tela!==undefined){tab=Number(t.tela);if(tab!==6&&d?.painel)render();else atualizar();return}
   if(t.arquivar!==undefined){
    const motivo=prompt('Por que esta sugestão pode ser arquivada? Use ao menos 5 caracteres.');
    if(motivo?.trim().length>=5)atualizar({op:'arquivar_sinal',id:d.curadoria.sinais[t.arquivar].id,motivo});
@@ -141,7 +149,8 @@ export async function instalarCentral({host,call}){
   if(e.target.id==='mc-rotina')atualizar({op:'rotina',horario:f.get('hora'),ativo:f.has('ativo')});
   if(e.target.id==='mc-nota')atualizar({op:f.get('tipo'),texto:f.get('texto').trim()});
  });
- const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return}if(tab===5&&!document.hidden&&!host.hidden&&!busy)atualizar()},300000);
+ window.addEventListener('hashchange',abrirLink);
+ const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);window.removeEventListener('hashchange',abrirLink);return}if(tab===5&&!document.hidden&&!host.hidden&&!busy)atualizar()},300000);
  await atualizar();
- if(location.hash==='#malta-central')root.scrollIntoView();
+ if(!host.hidden&&root.isConnected&&(location.hash==='#malta-central'||linkCuradoria()))root.scrollIntoView();
 }

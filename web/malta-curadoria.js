@@ -1,7 +1,11 @@
 export function montarCuradoria(grid,d,esc,caixa){
  const produtos=[...d.produtos].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'))
  const opcoes=produtos.map((p,i)=>'<option value="'+i+'">'+esc(p.nome)+' · '+esc(p.categoria)+' · '+esc(p.ficha?.estado||'sem ficha')+'</option>').join('')
- grid.innerHTML=caixa('Fichas de chope',produtos.length?`<form id="mc-ficha">
+ grid.innerHTML=caixa('Fichas de chope',produtos.length?`<div class="mc-linha">
+ <label>Buscar por nome<input id="mc-busca-ficha" type="search" autocomplete="off" placeholder="Ex. Pilsen"></label>
+ <label>Estado da ficha<select id="mc-estado-ficha"><option value="">Todos</option><option value="sem ficha">Sem ficha</option><option value="rascunho">Rascunhos</option><option value="revisar fonte">Revisar fonte</option><option value="publicado">Publicadas</option><option value="retirado">Retiradas</option></select></label></div>
+ <small id="mc-contagem-ficha" role="status" aria-live="polite"></small>
+ <form id="mc-ficha">
  <label>Produto da Takeat<select name="produto">${opcoes}</select></label>
  <small id="mc-revisao"></small>
  <label>Estilo<input name="estilo" maxlength="80" placeholder="Ex. American IPA"></label>
@@ -14,12 +18,50 @@ export function montarCuradoria(grid,d,esc,caixa){
  caixa('Revisão de conversas · '+d.sinais.length,'<p>Até 50 sugestões e dificuldades recentes. Revise o texto e confirme a fonte antes de publicar.</p>'+d.sinais.map((s,i)=>'<section><strong>'+esc(s.tema)+'</strong><p>'+esc(s.resumo)+'</p><small>'+esc(s.motivo)+' · '+esc(s.ocorrencias)+' ocorrência(s)</small><details><summary>Redigir referência</summary><form data-sinal="'+i+'"><label>Título<input required name="titulo" minlength="3" maxlength="140"></label><label>Orientação revisada<textarea required name="conteudo" minlength="5" maxlength="5000"></textarea></label><label>Fonte verificada<input required name="fonte" minlength="3" maxlength="300"></label><label>Visibilidade<select name="acesso"><option value="dono">Somente donos</option><option value="equipe">Equipe e donos</option></select></label><small>Não copie conversas privadas ou dados pessoais.</small><button>Aprovar referência</button></form></details><button type="button" data-arquivar="'+i+'">Arquivar com motivo</button></section>').join(''))
  const form=grid.querySelector('#mc-ficha')
  if(!form)return
- const carregar=()=>{
- const p=produtos[form.elements.produto.value],f=p.ficha||{}
- form.dataset.produto=p.id;form.dataset.revisao=f.revisao||0
- grid.querySelector('#mc-revisao').textContent=f.revisao?'Versão '+f.revisao+' · '+f.estado:'Nova ficha'
- for(const campo of ['estilo','abv','ibu','notas','harmonizacao','fonte'])form.elements[campo].value=f[campo]??''
- form.querySelector('[value="retirado"]').disabled=!f.revisao
+ const busca=grid.querySelector('#mc-busca-ficha'),estado=grid.querySelector('#mc-estado-ficha')
+ const aviso=grid.querySelector('#mc-contagem-ficha'),seletor=form.elements.produto
+ // Cada opção mantém o índice da lista original, mesmo quando a lista visível muda.
+ const todas=[...seletor.options],campos=['estilo','abv','ibu','notas','harmonizacao','fonte']
+ const normalizar=x=>String(x).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
+ const nomes=produtos.map(p=>normalizar(p.nome))
+ let atual=-1,iniciais=[]
+ const editada=()=>atual>=0&&campos.some((k,i)=>form.elements[k].validity?.badInput||form.elements[k].value!==iniciais[i])
+ const carregar=i=>{
+  const p=produtos[i],f=p.ficha||{}
+  atual=i
+  form.dataset.produto=p.id;form.dataset.revisao=f.revisao||0
+  grid.querySelector('#mc-revisao').textContent=f.revisao?'Versão '+f.revisao+' · '+f.estado:'Nova ficha'
+  for(const campo of campos)form.elements[campo].value=f[campo]??''
+  iniciais=campos.map(k=>form.elements[k].value)
+  form.querySelector('[value="retirado"]').disabled=!f.revisao
  }
- form.elements.produto.onchange=carregar;carregar()
+ function filtrar(){
+  const termo=normalizar(busca.value)
+  const atende=i=>nomes[i].includes(termo)&&(!estado.value||(produtos[i].ficha?.estado||'sem ficha')===estado.value)
+  const fixada=editada()&&!atende(atual)
+  const visiveis=todas.filter((_,i)=>(fixada&&i===atual)||atende(i))
+  const n=visiveis.length-Number(fixada)
+  aviso.textContent=(n?n+' de '+produtos.length+' chopes.':'Nenhum chope encontrado.')+(fixada?' A ficha em edição continua selecionada fora do filtro.':'')
+  seletor.replaceChildren(...visiveis)
+  form.hidden=!visiveis.length
+  if(form.hidden)return
+  if(atual<0||(!fixada&&!atende(atual)))carregar(Number(visiveis[0].value))
+  seletor.value=String(atual)
+ }
+ busca.oninput=filtrar;estado.onchange=filtrar
+ seletor.onchange=()=>{
+  const i=Number(seletor.value)
+  if(seletor.value===''||!produtos[i]||i===atual)return
+  if(editada()&&!confirm('Descartar as alterações ainda não salvas de '+produtos[atual].nome+' para trocar de chope?')){
+   seletor.value=String(atual);return
+  }
+  carregar(i);filtrar()
+ }
+ form.addEventListener('submit',e=>{
+  const p=produtos[atual]
+  if(!form.hidden&&p&&seletor.value===String(atual)&&String(p.id)===form.dataset.produto&&String(p.ficha?.revisao||0)===form.dataset.revisao)return
+  e.preventDefault();e.stopImmediatePropagation()
+  aviso.textContent='Confira o produto selecionado antes de salvar. Nenhuma alteração foi enviada.'
+ })
+ filtrar()
 }
