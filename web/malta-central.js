@@ -3,6 +3,7 @@ const data=x=>x?new Date(x).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'
 const lista=(rows,fn,vazio)=>!Array.isArray(rows)?'<p>Consulta indisponível.</p>':rows.length?'<ul>'+rows.map(x=>'<li>'+fn(x)+'</li>').join('')+'</ul>':'<p class="sub">'+vazio+'</p>';
 const caixa=(titulo,html)=>'<article><h3>'+titulo+'</h3>'+html+'</article>';
 import {montarCuradoria} from './malta-curadoria.js?v=2812b';
+import {montarVozTurno} from './malta-voz-turno.js?v=2812c';
 const botoes=['Hoje','Anotações','Memória','Atividade','Melhorias','Semana','Curadoria'];
 export function conteudo(d,tela){
  const {painel:p,config:c,memoria:m}=d;
@@ -57,7 +58,7 @@ export function conteudo(d,tela){
  caixa('Eventos dos meus avisos',lista(d.log,x=>esc(x.evento)+'<small>'+esc(data(x.criado_em))+'</small>','Sem eventos.')+'<p class="sub">Enviado significa aceite pelo canal. Em caso de entrega incerta, confira antes de repetir.</p>')+
  caixa('Equipe e automações','<p>Os controles da equipe ficam nesta página, abaixo da central. As permissões de cada pessoa continuam individuais.</p><a href="#estadoMalta">Ver cobrança de turnos</a>');
 }
-export async function instalarCentral({host,call}){
+export async function instalarCentral({host,call,voz}){
  if(host.hidden||host.querySelector('#malta-central'))return;
  const root=document.createElement('section');root.id='malta-central';root.className='card';
  root.innerHTML=`<style>
@@ -69,6 +70,16 @@ export async function instalarCentral({host,call}){
  #malta-central .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
  #malta-central article{padding:16px;border:1px solid var(--line-2);border-radius:14px;min-width:0}
  #malta-central .mc-previa{background:#edf5ee;white-space:pre-line;padding:14px;border-radius:12px;line-height:1.7}
+ #malta-central .mc-voz{grid-column:1/-1;color:#133e31;background:#f8f6eb;border-color:#dedbc8;border-left:4px solid #b78832}
+ #malta-central .mc-voz h3{font-size:18px;margin-bottom:1px}
+ #malta-central .mc-voz small{font-size:14px;color:#43564a}
+ #malta-central .mc-voz button{background:#194c3c;color:white;border:none;min-height:44px;font-weight:600}
+ #malta-central .mc-voz button:focus-visible{outline:3px solid #a67014;outline-offset:3px}
+ #malta-central .mc-voz p:empty{display:none}
+ #malta-central .mc-voz p{font-size:14px;margin:12px 0 0}
+ #malta-central .mc-voz audio{width:100%;max-width:28rem;display:block;margin:10px 0}
+ #malta-central .mc-voz-texto:not(:empty){white-space:pre-line;margin-top:12px;line-height:1.55;max-width:66ch}
+ @media(max-width:440px){#malta-central .mc-voz button{width:100%}}
  #malta-central ul{list-style:none;padding:0;margin:0}#malta-central li{padding:9px 0;border-bottom:1px solid var(--line)}
  #malta-central small{display:block;font-size:12px}#malta-central input[type=checkbox]{width:auto}
  #malta-central button{font-size:14px}#malta-central a{color:#245540;text-decoration:underline}
@@ -98,15 +109,19 @@ export async function instalarCentral({host,call}){
  <p role="status" aria-live="polite"></p><div class="mc-grid"></div>`;
  host.prepend(root);
  const linkCuradoria=()=>location.hash==='#malta-curadoria';
- let d,tab=linkCuradoria()?6:0,busy=false,aguardaLink=false;
+ let d,tab=linkCuradoria()?6:0,busy=false,aguardaLink=false,fecharVoz;
+ function encerrarVoz(){fecharVoz?.();fecharVoz=undefined}
  const msg=root.querySelector('p'),grid=root.querySelector('.mc-grid');
  function render(){
+  encerrarVoz();
   root.querySelectorAll('[data-tela]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.tela)===tab)));
   if(tab===6)return montarCuradoria(grid,d.curadoria,esc,caixa);
   grid.innerHTML=conteudo(d,tab);
+  if(tab===0&&voz)fecharVoz=montarVozTurno({grid,host,voz,call});
  }
  async function atualizar(op){
   if(busy||host.hidden||!root.isConnected)return;
+  encerrarVoz();
   busy=true;msg.setAttribute('role','status');msg.textContent=op?'Salvando…':'Consultando o Malta…';grid.inert=true;
   const api=x=>call('sr-malte-conhecimento/central',x);
   let salvo=false;

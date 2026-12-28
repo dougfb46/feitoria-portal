@@ -61,8 +61,16 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const quando=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}):'nunca';
 const PAPEL={dono:'Dono',gerente:'Gerente',equipe:'Equipe'};
-async function call(fn,body){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');const r=await fetch(SB+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({restaurant_id:unit,...body})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||d.error||'Não foi possível concluir agora.');return d;}
+async function call(fn,body){const {data,error}=await sb.auth.getSession();if(error||!data.session)throw Error('Entre novamente no portal de gestão.');
+ if(fn==='malta-gestao'&&(sessaoMalta.signal.aborted||!D?.eu?.id||D.eu.id!==data.session.user?.id||D.eu.papel!=='dono'||D.pode_gerenciar!==true))throw Error('Confira seu acesso à gestão.');
+ const r=await fetch(SB+'/functions/v1/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+data.session.access_token},body:JSON.stringify({...body,restaurant_id:unit})});const d=await r.json().catch(()=>({erro:'Resposta inválida do servidor.'}));if(!r.ok)throw Error(d.erro||d.error||'Não foi possível concluir agora.');return d;}
 let D=null,alvo=null,maltaInstalado=false;
+const sessaoMalta=new AbortController();
+sb.auth.onAuthStateChange((evento,sessao)=>{
+ if(evento==='SIGNED_OUT'||(D?.eu?.id&&D.eu.id!==sessao?.user?.id)){
+  sessaoMalta.abort();el('dono').hidden=true;
+ }
+});
 let anteriorMalta=null;
 async function previsualizar(salvar=false){
  const status=el('estadoMalta'),grid=el('resumoMalta');
@@ -84,13 +92,17 @@ el('salvarMalta').onclick=()=>previsualizar(true);
 el('reverMalta').onclick=()=>previsualizar();
 const msg=(t,ok)=>{el('msg').innerHTML=`<p class="${ok?'ok':'erro'}">${esc(t)}</p>`;};
 async function carregar(){
- try{D=await call('gestao-acessos',{acao:'listar'});}catch(e){el('unidade').textContent='';msg(e.message);return;}
+ try{D=await call('gestao-acessos',{acao:'listar'});}catch(e){sessaoMalta.abort();el('unidade').textContent='';msg(e.message);return;}
+ if(sessaoMalta.signal.aborted)return;
+ if(!D.pode_gerenciar||D.eu?.papel!=='dono')sessaoMalta.abort();
  el('unidade').textContent=D.unidade;
  el('eu').textContent=(D.eu.nome?D.eu.nome+' · ':'')+D.eu.email+' · '+(PAPEL[D.eu.papel]||D.eu.papel);
  el('dono').hidden=!D.pode_gerenciar;
  if(!D.pode_gerenciar)return;
  void previsualizar();
- void import('./malta-central.js?v=2812b').then(m=>m.instalarCentral({call,host:el('dono')})).catch(()=>msg('Central do Malta indisponível.'));
+ const atual=D.eu?.id;
+ const voz={unidade:unit,sessao:sessaoMalta.signal,autorizado:()=>Boolean(atual)&&D?.eu?.id===atual&&D.eu.papel==='dono'&&D.pode_gerenciar===true};
+ void import('./malta-central.js?v=2812c').then(m=>m.instalarCentral({call,host:el('dono'),voz})).catch(()=>msg('Central do Malta indisponível.'));
  if(!maltaInstalado){maltaInstalado=true; await instalarPermissoesMalta({call,host:el('dono')});}
  el('lista').innerHTML=`<table style="min-width:640px"><thead><tr><th>Pessoa</th><th>Papel</th><th>Último acesso</th><th></th></tr></thead><tbody>${D.pessoas.map(p=>`<tr><td><b>${esc(p.nome||'—')}</b><br><small>${esc(p.email)}</small></td><td>${p.papeis.map(x=>`<span class="tag">${esc(PAPEL[x.papel]||x.papel)}${x.todas_unidades?' · todas as unidades':''}</span>`).join(' ')}</td><td>${quando(p.ultimo_acesso)}</td><td>${p.sou_eu?'<small>você</small>':p.papeis.some(x=>!x.todas_unidades)?`<button data-r="${esc(p.id)}">Retirar acesso</button>`:''}</td></tr>`).join('')}</tbody></table>`;
  el('lista').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{alvo=D.pessoas.find(p=>p.id===b.dataset.r);el('rQuem').textContent=(alvo.nome||'')+' · '+alvo.email;el('rMot').value='';el('dlg').showModal();});
