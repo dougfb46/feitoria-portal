@@ -1023,18 +1023,68 @@ async function formGerar(equipe){
 /* ---------- documentos ---------- */
 let filtroPessoa = "";
 let leituraDocs = 0;
+let envioGovAtivo = false;
+const pubDocumentos = "ba705d74-ae0a-40ef-9150-f183bfdc6aee";
+const motivosGov = new Map([
+  ["assinatura","Assinatura sem aprovação no ITI"],
+  ["titular","Titular diferente do esperado"],
+  ["conteudo","Conteúdo diferente do original"],
+  ["arquivo","Problema no arquivo"],
+  ["reabrir","Refazer a conferência"],
+]);
+const estadosGov = new Map([
+  ["aguardando",["aviso","Aguardando PDF do GOV.BR","Anexar devolução"]],
+  ["recebido",["atencao","PDF recebido, falta conferir","Conferir PDF"]],
+  ["conferido",["ponto","Conferido pela gestão","Ver conferência"]],
+  ["rever",["grave","Revisão necessária","Rever PDF"]],
+  ["inconsistente",["grave","Vínculo inconsistente",""]],
+]);
+function estadoGovGestao(d, unidadeId) {
+  if (unidadeId !== pubDocumentos || !d.gov || d.situacao_assinatura !== "externo" ||
+      d.arquivado_em != null || d.visibilidade !== "colaborador" || d.exige_assinatura !== true ||
+      (d.restaurant_id != null && d.restaurant_id !== unidadeId)) return null;
+  const idValido = v => typeof v === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
+  const { estado, evento_id, retorno_id } = d.gov;
+  if (!estadosGov.has(estado) || !idValido(d.id) || !idValido(d.employee_id) ||
+      typeof d.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(d.sha256)) return "inconsistente";
+  if (estado === "aguardando") return evento_id == null && retorno_id == null ? estado : "inconsistente";
+  return idValido(evento_id) && idValido(retorno_id) && retorno_id !== d.id ? estado : "inconsistente";
+}
+
+function dataDocumentoGestao(iso) {
+  if (typeof iso !== "string" || !Number.isFinite(Date.parse(iso))) return "";
+  return new Date(iso).toLocaleString("pt-BR", {
+    dateStyle:"short", timeStyle:"short", timeZone:"America/Sao_Paulo",
+  });
+}
 
 // A Edge confere a pessoa e a versão do arquivo. Ausência de recibo, sozinha, não decide a situação.
-function situacaoDocumentoGestao(d) {
+function situacaoDocumentoGestao(d, estadoGov, indice) {
   const etiqueta = (tom, texto) => `<span class="etiqueta ${tom}">${esc(texto)}</span>`;
+  if (estadoGov) {
+    const [tom, titulo, acao] = estadosGov.get(estadoGov);
+    if (!acao) return etiqueta(tom, titulo) + '<div class="sub">Confira o histórico antes de prosseguir.</div>';
+    const data = dataDocumentoGestao(d.gov.registrado_em);
+    const motivo = estadoGov === "rever" ? motivosGov.get(d.gov.motivo) : "";
+    return etiqueta(tom, titulo) +
+      (data ? `<div class="sub">${esc(data)}</div>` : "") +
+      (motivo ? `<div class="sub">${esc(motivo)}</div>` : "") +
+      `<div><button type="button" class="secundaria" data-gov="${indice}">${acao}</button></div>`;
+  }
   switch (d.situacao_assinatura) {
     case "assinado": {
-      const quando = d.assinaturas?.[0]?.quando;
-      if (typeof quando !== "string" || !Number.isFinite(Date.parse(quando))) break;
-      const data = new Date(quando).toLocaleString("pt-BR", {
-        dateStyle:"short", timeStyle:"short", timeZone:"America/Sao_Paulo",
-      });
-      return etiqueta("ponto","Assinado") + `<div class="sub">${esc(data)}</div>`;
+      const data = dataDocumentoGestao(d.assinaturas?.[0]?.quando);
+      if (!data) break;
+      let marca;
+      switch (d.natureza_recibo) {
+        case "ciencia": marca = etiqueta("ponto","Ciência registrada") +
+          '<div class="sub">Confirma recebimento, sem aceite do conteúdo.</div>'; break;
+        case "assinatura": marca = etiqueta("ponto","Assinado no portal"); break;
+        case undefined: marca = etiqueta("ponto","Assinado"); break;
+        default: marca = etiqueta("aviso","Recibo anterior") +
+          '<div class="sub">Tipo de aceite não identificado.</div>';
+      }
+      return marca + `<div class="sub">${esc(data)}</div>`;
     }
     case "pendente": return etiqueta("correcao","Pendente");
     case "revisar": return etiqueta("atencao","Conferir") +
@@ -1056,7 +1106,152 @@ function prazoDocumentoGestao(p) {
   return p.atrasado === true ? `<span class="etiqueta grave">${dia} · atrasado</span>` : dia;
 }
 
+async function arquivoGov(arquivo) {
+  if (!arquivo || !/\.pdf$/i.test(arquivo.name) ||
+      (arquivo.type && arquivo.type !== "application/pdf") ||
+      !Number.isSafeInteger(arquivo.size) || arquivo.size < 5 || arquivo.size > 10 * 1024 * 1024) {
+    throw new Error("Escolha um PDF de até 10 MiB.");
+  }
+  const dados = await new Promise((ok, erro) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(leitor.result);
+    leitor.onerror = leitor.onabort = () => erro(new Error("Não consegui ler o PDF."));
+    leitor.readAsDataURL(arquivo);
+  });
+  // Um arquivo renomeado para .pdf não basta. A Edge verifica o conteúdo e o vínculo.
+  if (typeof dados !== "string" || !/^data:(?:application\/(?:pdf|octet-stream))?;base64,JVBERi0/.test(dados)) {
+    throw new Error("Confira o formato do PDF devolvido.");
+  }
+  return "data:application/pdf;base64," + dados.slice(dados.indexOf(",") + 1);
+}
+
+function conferenciaGov({painel, original, estado, idUnidade, vigente, abrir}) {
+  if (envioGovAtivo || !vigente() || !estadosGov.get(estado)?.[2] ||
+      estadoGovGestao(original,idUnidade) !== estado || painel.querySelector("dialog.gov-doc")) return;
+  const { id, sha256, employee_id, gov:{evento_id, retorno_id} } = original;
+  const anexar = estado === "aguardando", aprovado = estado === "conferido";
+  const opcoes = [...motivosGov].filter(([chave]) => aprovado || chave !== "reabrir");
+  const modal = document.createElement("dialog");
+  modal.className = "gov-doc";
+  modal.setAttribute("aria-labelledby","gov-titulo");
+  modal.innerHTML = `<div class="sobretitulo">GOV.BR · PUB Mogi</div>
+    <h2 id="gov-titulo">${esc(original.titulo)}</h2>
+    <p>${esc(original.colaborador)}<br><span class="sub">Original · ${esc(sha256.slice(0,12))}</span></p>
+    <div class="gov-arquivos">
+      <button class="secundaria" id="gov-original">Abrir original</button>
+      ${anexar ? "" : '<button class="secundaria" id="gov-copia">Abrir cópia</button>'}
+    </div>
+    ${anexar ? `
+      <label for="gov-pdf">PDF devolvido por essa pessoa · até 10 MiB</label>
+      <input type="file" id="gov-pdf" accept=".pdf,application/pdf">
+      <p class="sub">A cópia ficará ligada a este original. A assinatura ainda será conferida.</p>
+      <button id="gov-anexar" disabled>Anexar para conferência</button>
+    ` : `
+      <p><a href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">Abrir o VALIDAR do ITI ↗</a></p>
+      ${aprovado ? `<p class="ok">A gestão já conferiu a assinatura, o titular e o conteúdo.</p>` : `
+        ${estado === "rever" ? `<p class="aviso">${esc(motivosGov.get(original.gov.motivo) || "Revisão necessária")}. Confira o arquivo antes de aprovar.</p>` : ""}
+        <p class="sub">Envie a cópia ao site do ITI e compare os dois PDFs.</p>
+        <label class="gov-check"><input type="checkbox" id="gov-assinatura" autocomplete="off">
+          O ITI aprovou a assinatura e confirmei que o titular é a pessoa indicada.</label>
+        <label class="gov-check"><input type="checkbox" id="gov-conteudo" autocomplete="off">
+          Comparei o conteúdo da cópia com o original e os dois correspondem.</label>
+        <button id="gov-confirmar" disabled>Registrar conferência</button>
+      `}
+      ${estado === "rever" ? "" : `
+        <label for="gov-motivo">${aprovado ? "Reabrir a conferência" : "Precisa rever?"}</label>
+        <select id="gov-motivo" autocomplete="off"><option value="">Escolha o motivo</option>
+          ${opcoes.map(([k,v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("")}
+        </select>
+        <button class="secundaria" id="gov-rever" disabled>Rever</button>
+      `}
+    `}
+    <p id="gov-status" role="status" aria-live="polite"></p>
+    <button id="gov-fechar" class="discreto">Fechar</button>`;
+  // O diálogo pertence à lista. Sair desta tela descarta também o arquivo selecionado.
+  painel.appendChild(modal);
+  const item = nome => modal.querySelector("#gov-"+nome);
+  const status = item("status"), pdf = item("pdf"), assinatura = item("assinatura"),
+    conteudo = item("conteudo"), motivo = item("motivo");
+  const atual = () => vigente() && modal.open && modal.isConnected &&
+    estadoGovGestao(original,idUnidade) === estado && original.employee_id === employee_id &&
+    original.id === id && original.sha256 === sha256 &&
+    original.gov.evento_id === evento_id && original.gov.retorno_id === retorno_id;
+  let ocupado = false;
+  const valido = () => opcoes.some(([v]) => v === motivo?.value);
+  const pronto = () => assinatura?.checked === true && conteudo?.checked === true && !motivo?.value;
+  function controles() {
+    modal.querySelectorAll("button,input,select").forEach(b => b.disabled = ocupado);
+    if (pdf) item("anexar").disabled = ocupado || pdf.files.length !== 1;
+    if (assinatura) {
+      assinatura.disabled = conteudo.disabled = ocupado || !!motivo?.value;
+      item("confirmar").disabled = ocupado || !pronto();
+    }
+    if (motivo) item("rever").disabled = ocupado || !valido();
+  }
+  modal.addEventListener("close", () => modal.remove());
+  modal.addEventListener("cancel", e => { if (ocupado) e.preventDefault(); });
+  item("fechar").onclick = () => { if (!ocupado) modal.close(); };
+  item("original").onclick = () => abrir(id,atual);
+  if (!anexar) item("copia").onclick = () => abrir(retorno_id,atual);
+  async function registrar(decisao) {
+    if (ocupado || envioGovAtivo || !atual()) return;
+    const confirmar = decisao === "conferido";
+    if (!anexar && (confirmar ? !pronto() : decisao !== "rever" || !valido())) return;
+    const selecionado = pdf?.files[0];
+    ocupado = envioGovAtivo = true;
+    controles();
+    status.textContent = "Salvando…";
+    let enviado = false, falha = false;
+    try {
+      const dados = anexar
+        ? { action:"anexar_gov", id, sha256, arquivo:await arquivoGov(selecionado) }
+        : { action:"conferir_gov", id, evento_id, decisao,
+            motivo:confirmar ? "iti_titular_conteudo" : motivo.value,
+            assinatura:confirmar, conteudo:confirmar };
+      if (!atual()) return;
+      if (anexar && (pdf.files.length !== 1 || pdf.files[0] !== selecionado)) throw new Error("Arquivo alterado.");
+      enviado = true;
+      const resposta = await chamarDocs({ ...dados, restaurant_id:idUnidade });
+      if (resposta?.ok !== true) throw new Error("Registro não confirmado.");
+    } catch {
+      if (!enviado) {
+        pdf.value = "";
+        status.textContent = "Confira o arquivo e escolha novamente um PDF de até 10 MiB.";
+      } else {
+        falha = true;
+      }
+    } finally {
+      ocupado = envioGovAtivo = false;
+      if (atual() && enviado) {
+        modal.close();
+        await carregarListaDocs(falha ? "falha" : anexar ? "recebido" : decisao);
+      } else if (atual()) controles();
+    }
+  }
+  if (pdf) {
+    pdf.onchange = () => { status.textContent = ""; controles(); };
+    item("anexar").onclick = () => registrar();
+  } else {
+    if (assinatura) {
+      assinatura.onchange = conteudo.onchange = controles;
+      item("confirmar").onclick = () => registrar("conferido");
+    }
+    if (motivo) {
+      motivo.onchange = () => {
+        if (assinatura && motivo.value) assinatura.checked = conteudo.checked = false;
+        controles();
+      };
+      item("rever").onclick = () => registrar("rever");
+    }
+  }
+  controles();
+  modal.showModal();
+}
+
 async function abaDocs(){
+  return carregarListaDocs();
+}
+async function carregarListaDocs(resultadoGov){
   const painel = conteudo();
   if (!painel || aba !== "docs") return;
   const leitura = ++leituraDocs, idUnidade = unidade?.id, pessoa = filtroPessoa;
@@ -1079,20 +1274,23 @@ async function abaDocs(){
       throw new Error("Não foi possível conferir seu acesso à lista de documentos. Abra a página novamente.");
     }
     const documentos = lista.documentos;
+    async function abrir(id, ativo) {
+      if (!ativo()) return;
+      try {
+        const { url } = await chamarDocs({ action:"abrir", id, restaurant_id:idUnidade });
+        if (!ativo()) return;
+        const destino = new URL(url);
+        if (destino.protocol !== "https:" || destino.origin !== new URL(URL_SB).origin ||
+            destino.username || destino.password) throw new Error();
+        window.open(destino.href, "_blank", "noopener,noreferrer");
+      } catch { if (ativo()) alert("Não foi possível abrir o arquivo. Confira a lista atual."); }
+    }
     function ativarLeitura(){
       painel.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => {
         if (!vigente()) return;
         const id = b.dataset.abrir;
         if (!documentos.some(d => d.id === id)) return;
-        try {
-          const { url } = await chamarDocs({ action:"abrir", id, restaurant_id:idUnidade });
-          if (!vigente()) return;
-          const destino = new URL(url);
-          if (destino.protocol !== "https:" || destino.origin !== new URL(URL_SB).origin) {
-            throw new Error("Não foi possível conferir o endereço do arquivo.");
-          }
-          window.open(destino.href, "_blank", "noopener,noreferrer");
-        } catch(e){ if (vigente()) alert(e.message); }
+        await abrir(id,vigente);
       });
     }
     if (somente_mural) {
@@ -1123,7 +1321,39 @@ async function abaDocs(){
     if (!vigente()) return;
     if (!Array.isArray(equipe)) throw new Error("Não foi possível conferir os colaboradores.");
     const pendentes = Array.isArray(lista.pendentes) ? lista.pendentes : null;
+    const estados = documentos.map(d => estadoGovGestao(d,idUnidade));
+    const mensagemGov = idUnidade === pubDocumentos && new Map([
+      ["falha","Não consegui confirmar o registro. Confira a situação atual antes de tentar novamente."],
+      ["recebido","PDF anexado. Abra a cópia e o original para conferir a assinatura e o conteúdo."],
+      ["conferido","Conferência registrada."],
+      ["rever","O documento ficou em revisão."],
+    ]).get(resultadoGov);
     painel.innerHTML = `
+      <style>
+        .lista-docs td{overflow-wrap:anywhere}
+        .lista-docs .sub{margin:4px 0}
+        .lista-docs [data-gov]{margin:6px 0;min-height:44px}
+        .gov-doc{width:min(94%,470px);max-width:470px;color:var(--texto);overflow-wrap:anywhere}
+        .gov-doc h2{margin:6px 0}
+        .gov-doc button,.gov-doc select,.gov-doc input[type=file]{width:100%;min-height:44px;margin-top:8px}
+        .gov-doc a{display:inline-block;color:var(--verde);font-weight:600;padding:10px 0}
+        .gov-doc .gov-arquivos{display:flex;gap:10px}
+        .gov-doc .gov-check{display:flex;align-items:flex-start;gap:12px;padding:8px 0;color:var(--texto);font-size:15px}
+        .gov-doc .gov-check input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:var(--verde)}
+        .gov-doc .sub{margin:8px 0}
+        .gov-doc [role=status]{color:var(--erro)}
+        .gov-doc [role=status]:empty{display:none}
+        @media(max-width:680px) {
+          .lista-docs,.lista-docs tbody,.lista-docs tr,.lista-docs td{display:block}
+          .lista-docs tr:first-child{display:none}
+          .lista-docs tr{padding:14px 0;border-top:1px solid var(--borda)}
+          .lista-docs td{border:none;padding:3px 0}
+          .lista-docs td:last-child{text-align:left!important}
+          .lista-docs td:nth-child(4)::before{content:"Selo do arquivo · ";font-size:13px;color:var(--suave)}
+          .gov-doc{padding:16px}
+        }
+      </style>
+      ${mensagemGov ? `<p class="${resultadoGov === "falha" ? "aviso" : "ok"}" role="status">${esc(mensagemGov)}</p>` : ""}
       ${!pendentes ? '<div class="aviso">A conferência de assinaturas está indisponível. Confira os recibos antes de cobrar.</div>' : ""}
       ${pendentes?.length ? `<div class="carta">
         <h2>Esperando assinatura (${pendentes.length})</h2>
@@ -1153,13 +1383,13 @@ async function abaDocs(){
           <button id="enviar">Enviar documento</button>
         </div>
         ${lista.parcial === true ? `<p class="sub" role="status">A lista exibe os ${documentos.length} documentos mais recentes de ${esc(lista.total)}. As pendências incluem todo o período do filtro.</p>` : ""}
-        ${documentos.length ? `<table>
-          <tr><th>Documento</th><th>De quem</th><th>Assinatura</th><th>Arquivo</th><th></th></tr>
-          ${documentos.map(d => `<tr>
+        ${documentos.length ? `<table class="lista-docs">
+          <tr><th>Documento</th><th>De quem</th><th>Recebimento ou assinatura</th><th>Arquivo</th><th></th></tr>
+          ${documentos.map((d,i) => `<tr>
             <td><b>${esc(d.titulo)}</b>
                 <div class="sub">${esc(d.tipo)}${esc(d.competencia ? " · "+d.competencia : "")}</div></td>
             <td>${d.visibilidade === "gestao" ? "Só a gestão vê" : esc(d.colaborador)}</td>
-            <td>${situacaoDocumentoGestao(d)}</td>
+            <td>${situacaoDocumentoGestao(d,estados[i],i)}</td>
             <td><span class="sub" title="impressão digital do arquivo">${esc(d.sha256_curto)}</span></td>
             <td style="text-align:right;white-space:nowrap">
               <button class="discreto" data-abrir="${esc(d.id)}">abrir</button>
@@ -1175,6 +1405,15 @@ async function abaDocs(){
     document.getElementById("folha-mes").onclick = () => formFolhaDoMes(equipe);
     document.getElementById("gerar").onclick = () => formGerar(equipe);
     ativarLeitura();
+    painel.querySelectorAll("[data-gov]").forEach(b => {
+      const i = Number(b.dataset.gov), original = documentos[i], estado = estados[i];
+      if (!original || !estado || estado === "inconsistente") return;
+      const {id,sha256,employee_id,gov:{evento_id,retorno_id}} = original;
+      const ativo = () => vigente() && documentos[i] === original && b.dataset.gov === String(i) &&
+        id === original.id && sha256 === original.sha256 && employee_id === original.employee_id &&
+        evento_id === original.gov?.evento_id && retorno_id === original.gov?.retorno_id;
+      b.onclick = () => conferenciaGov({painel, original, estado, idUnidade, vigente:ativo, abrir});
+    });
     conteudo().querySelectorAll("[data-arquivar]").forEach(b => b.onclick = async () => {
       const motivo = prompt("Por que arquivar este documento?\nO registro e as assinaturas continuam guardados.");
       if(!motivo) return;
