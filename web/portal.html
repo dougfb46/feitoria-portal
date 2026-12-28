@@ -79,6 +79,23 @@
   .certificado{border:3px solid #17241c;outline:1px solid #a8670a;outline-offset:-9px;border-radius:6px;padding:28px 20px;text-align:center;background:#f6f2e9;color:#17241c}
   .certificado .t{font-size:34px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;margin:6px 0}
   .certificado .n{font-size:24px;font-weight:800;text-transform:uppercase;border-bottom:2px solid #17241c;display:inline-block;padding:0 12px 4px;margin:8px 0}
+  .doc h3,.doc-aberto h1{overflow-wrap:anywhere}
+  .doc .selo{font-size:12px}
+  .selo.gov{background:#e4eefb;color:#17558e}
+  .selo.revisar{background:#fff0d7;color:#74440c}
+  .selo.pendente{color:#774707}
+  .docs-malta h2{margin:20px 0 10px}
+  .docs-malta .doc:last-child{margin-bottom:0}
+  .docs-malta .doc button{margin-top:8px}
+  .docs-malta .doc .meta{margin:6px 0 0;line-height:1.45}
+  .docs-malta summary{cursor:pointer;padding:12px 0;font-weight:600}
+  .docs-malta details{margin-top:12px}
+  .doc-aberto .aviso,.doc-aberto .sub,.docs-malta .sub,.resumo-docs{line-height:1.5}
+  .doc-aberto ol{padding-left:20px}
+  .doc-aberto li{margin:10px 0;line-height:1.45}
+  .doc-aberto .oficial{display:block;margin-top:14px;font-weight:600}
+  .doc-aberto .comprovante{max-width:100%;overflow-wrap:anywhere}
+  .doc-aberto #voltar{margin-top:10px}
   @media print{.employee-header,.menu-portal,.saudacao,.nao-imprimir{display:none!important}body{background:#fff;padding:0}.carta{border:0}}
   @media(max-width:360px){body{padding:10px}.carta{padding:16px}.atalhos-portal{gap:8px}.atalhos-portal button,.atalhos-portal .atalho-externo{padding:13px}}
 
@@ -93,25 +110,97 @@
 const FUNCAO = "https://kujelbcbrcmkitzyswbh.supabase.co/functions/v1/portal";
 const TOKEN_UNIDADE = new URLSearchParams(location.search).get("u") || "";
 const assinaturaRapida=new URLSearchParams(location.search).get('assinar')==='1';
-const destino=location.hash.slice(1);
-const viaGov=d=>d.modo==='gov'||(!d.modo&&/\b(contratos?|aditivos?)\b/i.test((d.tipo+' '+d.titulo).replace(/_/g,' ')));
+const destino=assinaturaRapida ? location.hash.slice(1) : "";
+
+// A decisão vem do servidor para a versão atual. Um título ou um aviso antigo não dá acesso.
+function estadoDocumento(d, aberto=false){
+  const situacao=d?.situacao_assinatura;
+  const local=d?.modo==="assinatura" || d?.modo==="ciencia";
+  if(["teste","retorno","revisar","dispensado"].includes(situacao))return situacao;
+  if(d?.mural || d?.exige_assinatura!==true)return "revisar";
+  if(situacao==="externo" && d.modo==="gov")return "externo";
+  if(!local)return "revisar";
+  if(situacao==="pendente" && !d.ja_assinei && !d.assinado_em && !d.comprovante &&
+     (aberto ? d.ja_assinei===false && typeof d.texto_aceite==="string" && d.texto_aceite.trim() : d.pendente===true))
+    return "pendente";
+  if(situacao==="assinado" && !d.pendente && typeof d.assinado_em==="string" &&
+    Number.isFinite(Date.parse(d.assinado_em)) && (!aberto || d.ja_assinei===true &&
+    typeof d.comprovante==="string" && d.comprovante.trim()))return "assinado";
+  return "revisar";
+}
+function fichaDocumento(d){
+  const estado=estadoDocumento(d), ciencia=d.modo==="ciencia";
+  switch(estado){
+    case "pendente":return {estado,classe:"pendente",selo:ciencia?"Confirmar recebimento":"Assinar no portal",
+      acao:ciencia?"Ler e conferir recebimento":"Ler e revisar para assinar"};
+    case "externo":return {estado,classe:"gov",selo:"GOV.BR",acao:"Ver arquivo e orientações do GOV.BR"};
+    case "assinado":return {estado,classe:"assinado",selo:(ciencia?"Recebimento confirmado em ":"Assinado em ")+dataBR(d.assinado_em),acao:"Ver comprovante"};
+    case "revisar":return {estado,classe:"revisar",selo:"Conferir com a gestão",acao:"Ver documento"};
+    case "retorno":return {estado,classe:"mural",selo:"Devolução GOV.BR · para validação",acao:"Ver arquivo devolvido"};
+    case "teste":return {estado,classe:"mural",selo:"Simulação · sem efeito",acao:"Ver exemplo"};
+    default:return {estado,classe:"mural",selo:d.mural?"Mural":"Só leitura",acao:"Ver documento"};
+  }
+}
+const ordemDocumentos=["pendente","externo","revisar","retorno","assinado","dispensado","teste"];
+function ordenarDocumentos(docs){
+  return docs.slice().sort((a,b)=>ordemDocumentos.indexOf(estadoDocumento(a))-ordemDocumentos.indexOf(estadoDocumento(b)));
+}
+function resumoDocumentos(docs){
+  const n={ciencia:0,assinatura:0,externo:0,revisar:0,retorno:0};
+  for(const d of docs){
+    const estado=estadoDocumento(d);
+    if(estado==="pendente")n[d.modo]++;
+    else if(Object.hasOwn(n,estado))n[estado]++;
+  }
+  return [
+    n.ciencia && n.ciencia+" recebimento"+(n.ciencia>1?"s":"")+" para confirmar",
+    n.assinatura && n.assinatura+" assinatura"+(n.assinatura>1?"s":"")+" no portal",
+    n.externo && n.externo+" documento"+(n.externo>1?"s":"")+" pelo GOV.BR",
+    n.revisar && n.revisar+" para conferir com a gestão",
+    n.retorno && n.retorno+" para validação da gestão",
+  ].filter(Boolean).join(" · ");
+}
+function cartaoDocumento(d){
+  const f=fichaDocumento(d);
+  return `<div class="doc ${f.estado==="pendente"?"pendente":""}">
+    <span class="selo ${f.classe}">${esc(f.selo)}</span>
+    <h3>${esc(d.titulo)}</h3>
+    <p class="meta">${esc(d.competencia ? "Competência "+d.competencia+" · " : "")}Recebido em ${dataBR(d.recebido_em)}
+      ${d.prazo && ["pendente","externo"].includes(f.estado) ? " · prazo "+dataBR(d.prazo) : ""}</p>
+    <button class="secundaria" style="margin-top:10px" data-abrir="${esc(d.id)}">${esc(f.acao)}</button>
+  </div>`;
+}
 function pendenciasMobile(){
-  const docs=sessao.documentos.filter(d=>d.pendente);
+  if(!sessao)return;
+  const docs=sessao.documentos;
   if(destino){
-    const alvo=sessao.documentos.find(d=>d.id===destino);
-    if(alvo)return abrir(alvo.id);
-    return avisoPrivado('Documento indisponível para este acesso. Confirme o link com a gestão.');
+    const alvos=docs.filter(d=>d.id===destino);
+    if(alvos.length===1)return abrir(alvos[0].id);
+    return avisoPrivado("Documento indisponível para este acesso. Confirme o link com a gestão.");
   }
-  app.innerHTML='<div class="carta"><h1>Meus documentos</h1><p class="sub">Confira o documento antes de decidir. Em caso de divergência, fale com a gestão.</p><div id="pendencias"></div><button id="fim" class="discreto">Sair</button></div>';
-  const lista=document.getElementById('pendencias');
-  if(!docs.length)lista.textContent='Nenhuma assinatura pendente.';
-  for(const doc of docs){
-    const b=document.createElement('button');
-    b.style.cssText='margin-bottom:12px;text-align:left;overflow-wrap:anywhere';
-    b.textContent=doc.titulo+(viaGov(doc)?' · GOV.BR':' · Conferir');
-    b.onclick=()=>abrir(doc.id);lista.append(b);
-  }
-  document.getElementById('fim').onclick=encerrarPortal;
+  const blocos=[
+    ["pendente","Para conferir no portal"],
+    ["externo","Assinatura pelo GOV.BR"],
+    ["revisar","Conferência com a gestão"],
+    ["retorno","Arquivos devolvidos para validação"],
+    ["assinado","Meus comprovantes"],
+    ["dispensado","Só leitura"],
+    ["teste","Exemplos"],
+  ].map(([estado,titulo])=>{
+    const grupo=docs.filter(d=>estadoDocumento(d)===estado);
+    if(!grupo.length)return "";
+    const lista=grupo.map(cartaoDocumento).join("");
+    return ["assinado","dispensado","teste"].includes(estado)
+      ? `<details><summary>${titulo} (${grupo.length})</summary>${lista}</details>`
+      : `<section><h2>${titulo}</h2>${lista}</section>`;
+  }).join("");
+  app.innerHTML=`<div class="carta docs-malta">
+    <h1>Meus documentos</h1>
+    <p class="sub">${!docs.length?"Você ainda não recebeu documentos.":resumoDocumentos(docs)||"Nenhuma ação pendente."}</p>
+    <div id="pendencias">${blocos}</div>
+    <button id="fim" class="discreto">Sair</button></div>`;
+  app.querySelectorAll("[data-abrir]").forEach(b=>b.onclick=()=>abrir(b.dataset.abrir));
+  document.getElementById("fim").onclick=encerrarPortal;
 }
 function avisoPrivado(texto){
   app.innerHTML='<div class="carta"><h1>Meus documentos</h1><p class="aviso"></p><button id="fim">Sair</button></div>';
@@ -225,8 +314,8 @@ function telaInicio(msg){
   frameAtivo?.__limparAtividade?.();
   frameAtivo=null;
   const tipos = new Set(sessao.tipos_treinamento || []);
-  const docs = sessao.documentos.filter(d => secao === "treinamentos" ? tipos.has(d.tipo) : secao === "documentos" ? !tipos.has(d.tipo) : true).slice().sort((a,b)=>Number(!!b.pendente)-Number(!!a.pendente));
-  const pendentes=docs.filter(d=>d.pendente).length;
+  const docs=ordenarDocumentos(sessao.documentos.filter(d=>secao==="treinamentos" ? tipos.has(d.tipo) : secao==="documentos" ? !tipos.has(d.tipo) : true));
+  const resumoDocs=resumoDocumentos(docs);
   const menu = [["inicio","Início"],["documentos","Documentos"],["treinamentos","Aprender"],
     ["tarefas","Tarefas"],["checklists","Minha rotina"],["operacao","Salão e turno"]];
   if(sessao.perfil==="completo")menu.push(["cozinha","Fechamento da cozinha"],["producao","Registrar produção"]);
@@ -242,18 +331,8 @@ function telaInicio(msg){
     ${msg ? `<div class="carta"><div class="aviso">${esc(msg)}</div></div>` : ""}
     <div class="carta" id="conteudo-portal">
       <div class="cabecalho-docs"><h2>${secao==="treinamentos"?"Treinamentos e certificados":secao==="inicio"?"Para você conferir":"Meus documentos"}</h2>${secao==="inicio"?'<button class="discreto" data-secao="documentos">Ver documentos →</button>':""}</div>
-      ${pendentes && secao!=="inicio" ? `<div class="faixa">
-        ${pendentes} documento${pendentes>1?"s":""} esperando sua assinatura</div>` : ""}
-      ${docs.length ? (secao==="inicio"?docs.slice(0,3):docs).map(d => `
-        <div class="doc ${d.pendente?"pendente":""}">
-          ${d.pendente ? `<span class="selo pendente">assinar</span>`
-            : d.assinado_em ? `<span class="selo assinado">assinado em ${dataBR(d.assinado_em)}</span>`
-            : d.mural ? `<span class="selo mural">mural</span>` : ""}
-          <h3>${esc(d.titulo)}</h3>
-          <p class="meta">${esc(d.competencia ? "Competência "+d.competencia+" · " : "")}recebido em ${dataBR(d.recebido_em)}
-            ${d.prazo ? " · prazo "+dataBR(d.prazo) : ""}</p>
-          <button class="secundaria" style="margin-top:10px" data-abrir="${esc(d.id)}">${d.pendente?"Ler e revisar para assinar":"Ver documento"}</button>
-        </div>`).join("") : `<p class="vazio">${secao==="treinamentos"?"Você ainda não recebeu materiais ou certificados de treinamento. Os guias rápidos abaixo ajudam na consulta durante o trabalho.":"Nenhum documento recebido por aqui ainda."}</p>`}
+      ${resumoDocs && secao!=="inicio" ? `<div class="faixa resumo-docs">${esc(resumoDocs)}</div>` : ""}
+      ${docs.length ? (secao==="inicio"?docs.slice(0,3):docs).map(cartaoDocumento).join("") : `<p class="vazio">${secao==="treinamentos"?"Você ainda não recebeu materiais ou certificados de treinamento. Os guias rápidos abaixo ajudam na consulta durante o trabalho.":"Nenhum documento recebido por aqui ainda."}</p>`}
     </div>
     <details class="carta"><summary>Apoio e cuidados</summary><p class="sub">Orientações de saúde, segurança e canal de escuta.</p><button class="discreto" data-secao="seguranca">Saúde e segurança</button></details>
     <button class="discreto" id="sair">Sair</button>`;
@@ -265,7 +344,7 @@ function telaInicio(msg){
     const card=document.createElement("section");card.setAttribute("aria-label","Atalhos da sua rotina");card.className="atalhos-portal";
     const atalhos=[...(sessao.registra_ponto?[["ponto","Meu ponto","Registrar ou consultar marcações."]]:[]),
       ["tarefas","Minhas tarefas","O que fazer hoje, com aviso no celular."],["checklists","Minha rotina","Abertura, fechamento e recebimento."],["operacao","Salão e turno","Mapa de mesas, cervejas e escala."],
-      ["documentos","Documentos","Consultar e revisar assinaturas."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."]];
+      ["documentos","Documentos","Consultar documentos e comprovantes."],["treinamentos","Aprender","Guias rápidos, materiais e certificados."]];
     if(sessao.perfil==="completo")atalhos.push(["cozinha","Fechamento da cozinha","Etiquetas, perdas, sobras e fotos do turno."],["producao","Registrar produção","Lotes preparados, rendimento real e conferência da ficha."]);
     if(sessao.perfil==="completo"&&window.MaltaEquipe)atalhos.push(["malta","Pergunte ao Malta","Rotina, checklist e regras da casa, sem novo PIN."]);
     card.innerHTML=atalhos.map(([id,titulo,descricao],i)=>`<button data-secao="${id}" class="${i===0?'principal':''}"><strong>${titulo}</strong><small>${descricao}</small></button>`).join("");
@@ -284,13 +363,13 @@ function telaInicio(msg){
     app.insertBefore(card,document.getElementById("conteudo-portal"));
     const resumo=document.createElement("section");resumo.className="carta";
     const recebidos=sessao.documentos.filter(d=>tipos.has(d.tipo)).length;
-    resumo.innerHTML=`<h2>Seu resumo</h2><p>${pendentes ? `${pendentes} documento${pendentes>1?"s":""} aguardando sua assinatura.` : "Nenhuma assinatura pendente nos documentos recebidos."}</p><p>${recebidos ? `${recebidos} conteúdo${recebidos>1?"s":""} de treinamento recebido${recebidos>1?"s":""}.` : "A gestão ainda não publicou materiais de treinamento para você."}</p><button class="secundaria">Consultar mapa de mesas</button>`;
+    resumo.innerHTML=`<h2>Seu resumo</h2><p class="resumo-docs">${esc(resumoDocs || "Nenhuma ação pendente nos documentos.")}</p><p>${recebidos ? `${recebidos} conteúdo${recebidos>1?"s":""} de treinamento recebido${recebidos>1?"s":""}.` : "A gestão ainda não publicou materiais de treinamento para você."}</p><button class="secundaria">Consultar mapa de mesas</button>`;
     resumo.querySelector("button").onclick=()=>abrirOperacao("mapa");
     app.insertBefore(resumo,card);
-    if(pendentes){
+    if(docs.length>3 && resumoDocs){
       const aviso=document.createElement("section");aviso.className="assinatura-inicio";
-      aviso.innerHTML=`<p><strong>${pendentes} documento${pendentes>1?"s":""} esperando sua assinatura</strong><br>Leia e confira antes de confirmar.</p><button class="secundaria">Conferir pendências</button>`;
-      aviso.querySelector("button").onclick=()=>document.getElementById("conteudo-portal").scrollIntoView({block:"start"});
+      aviso.innerHTML='<p>Consulte os demais arquivos em Documentos ou Aprender.</p><button class="secundaria">Abrir Documentos</button>';
+      aviso.querySelector("button").onclick=()=>{secao="documentos";telaInicio()};
       app.insertBefore(aviso,card);
     }
   }
@@ -349,77 +428,94 @@ function telaInicio(msg){
 }
 
 /* ---------- abrir e assinar ---------- */
+function orientacaoDocumento(d,estado){
+  switch(estado){
+    case "assinado":return `<p class="sub">${d.modo==="ciencia"?"Recebimento confirmado":"Assinado"} em ${dataHoraBR(d.assinado_em)}
+      <br><span class="comprovante">${esc(d.comprovante)}</span></p>`;
+    case "pendente":return d.modo==="ciencia"
+      ? '<p class="sub">Leia o arquivo até o fim. Confirme somente que recebeu o documento. Se houver divergência, fale com a gestão.</p>'
+      : '<p class="sub">Leia até o fim. Assine somente se estiver de acordo com o conteúdo.</p>';
+    case "externo":return '<p class="sub">A assinatura é feita no GOV.BR. Confira as orientações abaixo do documento.</p>';
+    case "retorno":return '<p class="sub">Devolução GOV.BR para conferência da gestão. A validade da assinatura ainda precisa ser verificada.</p>';
+    case "teste":return '<p class="sub">Documento de teste, sem efeito. Nenhuma confirmação será registrada.</p>';
+    case "dispensado":return '<p class="sub">Documento para leitura. Nenhuma confirmação é necessária.</p>';
+    default:return '<p class="aviso">Peça à gestão que confira esta versão e o recibo. Nenhuma ação está disponível aqui.</p>';
+  }
+}
 async function abrir(id){
   const atual=sessao;
-  if(!atual)return;
-  app.innerHTML = `<div class="carta"><p class="vazio">Abrindo…</p></div>`;
+  if(!atual||!id||atual.documentos.filter(d=>d.id===id).length!==1)return;
+  app.innerHTML = '<div class="carta"><p class="vazio">Abrindo…</p></div>';
   try {
-    const d = await chamar({ action:"abrir", id });
+    const d=await chamar({action:"abrir",id});
     if(sessao!==atual)return;
-    const gov=d.exige_assinatura && viaGov(d.modo?d:(atual.documentos.find(x=>x.id===id)||d));
-    const ciencia=d.modo==='ciencia';
-    app.innerHTML = `
-      <div class="carta">
-        <h1>${esc(d.titulo)}</h1>
-        ${d.ja_assinei
-          ? `<p class="sub">${ciencia?'Recebimento confirmado':'Assinado'} em ${dataHoraBR(d.assinado_em)}
-               <br><span class="comprovante">${esc(d.comprovante)}</span></p>`
-          : d.exige_assinatura ? `<p class="sub">Leia até o fim antes de confirmar. Se encontrar uma divergência, fale com a gestão.</p>` : ""}
-        <iframe src="${esc(d.url)}" title="Documento"></iframe>
-        <p class="sub" style="margin:8px 0 0;font-size:12px">
-          Não abriu? <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">toque aqui</a>.
-          O link vale por 5 minutos.</p>
-        ${gov && !d.ja_assinei ? `
-          <h2>Assinar pelo GOV.BR</h2>
-          <p>Baixe o PDF original pelo link acima. Entre no assinador oficial, selecione o arquivo e baixe o PDF assinado. Não use “Imprimir”.</p>
-          <p><a href="https://www.gov.br/pt-br/servicos/assinatura-eletronica" target="_blank" rel="noopener noreferrer">Abrir o assinador oficial ↗</a></p>
-          <p><a href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">Validar o arquivo no ITI ↗</a></p>
-          <p>Entregue o PDF assinado à gestão em canal privado combinado. Esta tela não registra a conclusão externa.</p>
-        ` : (d.exige_assinatura && !d.ja_assinei) ? `
-          <div class="aceite">${esc(d.texto_aceite)}</div>
-          <label for="pin-assinar">Digite seu PIN para ${ciencia?'confirmar o recebimento':'assinar'}</label>
-          <input class="pin" id="pin-assinar" type="password" inputmode="numeric"
-                 autocomplete="off" maxlength="6" placeholder="••••">
-          <div id="erro-assinar"></div>
-          <button id="assinar" style="margin-top:12px">${ciencia?'Confirmar recebimento':'Assinar documento'}</button>` : ""}
-        <button class="discreto" id="voltar" style="margin-top:10px">${assinaturaRapida?'Sair':'Voltar'}</button>
-      </div>`;
-    document.getElementById("voltar").onclick = assinaturaRapida ? encerrarPortal : voltar;
-    const bt = document.getElementById("assinar");
-    if(bt) bt.onclick = () => assinar(id, bt);
+    // A pessoa pode ter confirmado por outro aparelho desde a consulta inicial.
+    const estado=estadoDocumento(d,true), ciencia=d.modo==="ciencia";
+    const arquivo=new URL(d.url);
+    if(arquivo.origin!==new URL(FUNCAO).origin||arquivo.username||arquivo.password)
+      throw Error("Link indisponível. Reabra o documento pelo portal.");
+    app.innerHTML=`<div class="carta doc-aberto">
+      <h1>${esc(d.titulo)}</h1>
+      ${orientacaoDocumento(d,estado)}
+      <iframe src="${esc(arquivo.href)}" title="Documento" referrerpolicy="no-referrer"></iframe>
+      <p class="sub" style="margin-top:8px"><a href="${esc(arquivo.href)}" target="_blank" rel="noopener noreferrer">Abrir o PDF em outra aba ↗</a><br>O link vale por 5 minutos.</p>
+      ${estado==="externo" ? `
+        <h2>Assinar pelo GOV.BR</h2>
+        <ol>
+          <li>Baixe o PDF original pelo link acima.</li>
+          <li>Abra o assinador oficial, selecione o arquivo e assine por lá.</li>
+          <li>Baixe o PDF assinado sem usar “Imprimir”. Entregue esse arquivo à gestão pelo canal privado combinado.</li>
+        </ol>
+        <p class="sub">A gestão precisa conferir o arquivo. Esta tela não registra a conclusão externa.</p>
+        <a class="oficial" href="https://www.gov.br/pt-br/servicos/assinatura-eletronica" target="_blank" rel="noopener noreferrer">Abrir o assinador oficial ↗</a>
+        <a class="oficial" href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">Validar o arquivo no ITI ↗</a>
+      ` : estado==="pendente" ? `
+        <div class="aceite">${esc(d.texto_aceite)}</div>
+        <label for="pin-assinar">Digite seu PIN para ${ciencia?"confirmar o recebimento":"assinar"}</label>
+        <input class="pin" id="pin-assinar" type="password" inputmode="numeric"
+               autocomplete="off" maxlength="6" placeholder="••••">
+        <div id="erro-assinar" role="alert"></div>
+        <button id="assinar" style="margin-top:12px">${ciencia?"Confirmar recebimento":"Assinar documento"}</button>` : ""}
+      <button class="discreto" id="voltar">${destino?"Sair":assinaturaRapida?"Voltar aos documentos":"Voltar"}</button>
+    </div>`;
+    document.getElementById("voltar").onclick=destino?encerrarPortal:voltar;
+    const bt=document.getElementById("assinar");
+    if(estado==="pendente"&&bt)bt.onclick=()=>assinar(id,bt,d,atual);
   } catch(e){ if(sessao===atual)assinaturaRapida?avisoPrivado(e.message):telaInicio(e.message); }
 }
 
-async function assinar(id, bt){
-  const atual=sessao;
-  if(!atual||bt.disabled)return;
+async function assinar(id,bt,doc,atual){
+  if(!atual||sessao!==atual||bt.disabled||!bt.isConnected||estadoDocumento(doc,true)!=="pendente")return;
   const campo=document.getElementById("pin-assinar");
-  const digitado = campo.value.trim();
+  const digitado=campo.value.trim();
   campo.value="";
-  const erro = document.getElementById("erro-assinar");
-  // O PIN é o ato da assinatura: precisa ser digitado de novo, não herdado da sessão.
-  if(digitado !== pin){
-    erro.innerHTML = `<div class="aviso">PIN incorreto.</div>`;
+  const erro=document.getElementById("erro-assinar");
+  if(!digitado||digitado!==pin){
+    erro.innerHTML='<div class="aviso">PIN incorreto.</div>';
     return;
   }
-  const rotulo=bt.textContent;
-  bt.disabled = true; bt.textContent = "Confirmando…";
+  bt.disabled=true; bt.textContent="Confirmando…";
+  campo.disabled=true;
+  erro.textContent="";
   try {
-    const r = await chamar({ action:"assinar", id, pin:digitado });
+    const r=await chamar({action:"assinar",id,pin:digitado});
     if(sessao!==atual||!bt.isConnected)return;
-    if(!r.ok||!r.comprovante||!r.assinado_em)throw Error("Não recebi o comprovante. Reabra o documento antes de tentar novamente.");
-    app.innerHTML = `
+    if(r.ok!==true||r.modo!==doc.modo||typeof r.comprovante!=="string"||!r.comprovante.trim()||
+       typeof r.assinado_em!=="string"||!Number.isFinite(Date.parse(r.assinado_em)))throw Error();
+    app.innerHTML=`
       <div class="carta" style="text-align:center">
         <div style="font-size:52px;color:var(--ok);line-height:1">✓</div>
-        <h1 style="margin:10px 0 4px">${r.modo==='ciencia'?'Recebimento confirmado':'Documento assinado'}</h1>
+        <h1 style="margin:10px 0 4px">${r.modo==="ciencia"?"Recebimento confirmado":"Documento assinado"}</h1>
         <p class="sub">${esc(r.titulo)}<br>${dataHoraBR(r.assinado_em)}</p>
         <span class="comprovante">${esc(r.comprovante)}</span>
         <button style="margin-top:20px" id="ok">Pronto</button>
       </div>`;
-    document.getElementById("ok").onclick = assinaturaRapida ? encerrarPortal : voltar;
+    document.getElementById("ok").onclick=destino?encerrarPortal:voltar;
   } catch(e){
-    bt.disabled = false; bt.textContent = rotulo;
-    erro.innerHTML = `<div class="aviso">${esc(e.message)}</div>`;
+    if(sessao!==atual||!bt.isConnected)return;
+    // A gravação pode ter ocorrido mesmo quando a conexão caiu. Reler antes de repetir.
+    bt.textContent="Confirmação indisponível";
+    erro.innerHTML='<div class="aviso">Não consegui conferir o recibo. Reabra o documento para verificar o registro antes de tentar de novo. Se a dúvida continuar, chame a gestão.</div>';
   }
 }
 
@@ -512,8 +608,18 @@ function telaCertificado(c,mods){
 }
 
 async function voltar(){
-  try { sessao = await chamar({ action:"documentos" }); telaInicio(); }
-  catch(e){ sessao=null; pin=""; telaEntrar(e.message); }
+  const atual=sessao;
+  if(!atual)return;
+  try {
+    const renovada=await chamar({action:"documentos"});
+    if(sessao!==atual)return;
+    sessao=renovada;
+    if(assinaturaRapida){manterSessao();return pendenciasMobile()}
+    telaInicio();
+  } catch(e){
+    if(sessao!==atual)return;
+    sessao=null;pin="";nascimento="";telaEntrar(e.message);
+  }
 }
 
 function demonstracao(){
@@ -539,4 +645,3 @@ if(new URLSearchParams(location.search).get('demo')==='assinatura')demonstracao(
 </script>
 <footer class="employee-footer">Feitoria · Portal do colaborador<br><a href="privacidade.html">Privacidade e proteção dos seus dados</a></footer><script src="malta-equipe.js"></script><script src="assets/employee-theme.js"></script></body>
 </html>
-

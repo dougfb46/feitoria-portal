@@ -1022,27 +1022,67 @@ async function formGerar(equipe){
 
 /* ---------- documentos ---------- */
 let filtroPessoa = "";
+let leituraDocs = 0;
+
+// A Edge confere a pessoa e a versão do arquivo. Ausência de recibo, sozinha, não decide a situação.
+function situacaoDocumentoGestao(d) {
+  const etiqueta = (tom, texto) => `<span class="etiqueta ${tom}">${esc(texto)}</span>`;
+  switch (d.situacao_assinatura) {
+    case "assinado": {
+      const quando = d.assinaturas?.[0]?.quando;
+      if (typeof quando !== "string" || !Number.isFinite(Date.parse(quando))) break;
+      const data = new Date(quando).toLocaleString("pt-BR", {
+        dateStyle:"short", timeStyle:"short", timeZone:"America/Sao_Paulo",
+      });
+      return etiqueta("ponto","Assinado") + `<div class="sub">${esc(data)}</div>`;
+    }
+    case "pendente": return etiqueta("correcao","Pendente");
+    case "revisar": return etiqueta("atencao","Conferir") +
+      (d.motivo_revisao ? `<div class="sub">${esc(d.motivo_revisao)}</div>` : "");
+    case "externo": return etiqueta("aviso","Conferir no GOV.BR");
+    case "retorno": return etiqueta("aviso","Cópia do GOV.BR para validar");
+    case "teste": return etiqueta("aviso","Teste");
+    case "arquivado": return etiqueta("aviso","Arquivado");
+    case "mural": return etiqueta("aviso","Mural");
+    case "dispensado": return "—";
+  }
+  return etiqueta("atencao","Conferência indisponível");
+}
+
+function prazoDocumentoGestao(p) {
+  if (!p.prazo) return "—";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.prazo)) return "Conferir prazo";
+  const dia = p.prazo.split("-").reverse().join("/");
+  return p.atrasado === true ? `<span class="etiqueta grave">${dia} · atrasado</span>` : dia;
+}
+
 async function abaDocs(){
-  conteudo().innerHTML = `<div class="carta"><p class="vazio">Carregando…</p></div>`;
+  const painel = conteudo();
+  if (!painel || aba !== "docs") return;
+  const leitura = ++leituraDocs, idUnidade = unidade?.id, pessoa = filtroPessoa;
+  const vigente = () => leitura === leituraDocs && aba === "docs" && conteudo() === painel &&
+    idUnidade === unidade?.id && pessoa === filtroPessoa;
+  painel.innerHTML = `<div class="carta"><p class="vazio">Carregando…</p></div>`;
   try {
-    const [{ equipe }, { tipos }, { documentos }, { pendentes }] = await Promise.all([
+    const [{ equipe }, { tipos }, lista] = await Promise.all([
       chamar({ action:"equipe" }),
       chamarDocs({ action:"tipos" }),
-      chamarDocs({ action:"listar", employee_id: filtroPessoa || undefined }),
-      chamarDocs({ action:"pendencias" }),
+      chamarDocs({ action:"listar", incluir_pendencias:true, employee_id:pessoa || undefined }),
     ]);
-
-    conteudo().innerHTML = `
-      ${pendentes.length ? `<div class="carta">
-        <h2>Esperando assinatura</h2>
+    if (!vigente()) return;
+    if (!Array.isArray(lista?.documentos)) throw new Error("Não foi possível conferir os documentos.");
+    const documentos = lista.documentos;
+    const pendentes = Array.isArray(lista.pendentes) ? lista.pendentes : null;
+    painel.innerHTML = `
+      ${!pendentes ? '<div class="aviso">A conferência de assinaturas está indisponível. Confira os recibos antes de cobrar.</div>' : ""}
+      ${pendentes?.length ? `<div class="carta">
+        <h2>Esperando assinatura (${pendentes.length})</h2>
         <table>
           <tr><th>Colaborador</th><th>Documento</th><th>Prazo</th></tr>
           ${pendentes.map(p => `<tr>
             <td><b>${esc(p.colaborador)}</b></td>
             <td>${esc(p.titulo)}</td>
-            <td>${p.prazo ? (p.atrasado
-                  ? `<span class="etiqueta substituida">${p.prazo.split("-").reverse().join("/")}</span>`
-                  : p.prazo.split("-").reverse().join("/")) : "—"}</td>
+            <td>${prazoDocumentoGestao(p)}</td>
           </tr>`).join("")}
         </table>
       </div>` : ""}
@@ -1062,19 +1102,14 @@ async function abaDocs(){
           <button class="secundaria" id="drive">Drive</button>
           <button id="enviar">Enviar documento</button>
         </div>
+        ${lista.parcial === true ? `<p class="sub" role="status">A lista exibe os ${documentos.length} documentos mais recentes de ${esc(lista.total)}. As pendências incluem todo o período do filtro.</p>` : ""}
         ${documentos.length ? `<table>
           <tr><th>Documento</th><th>De quem</th><th>Assinatura</th><th>Arquivo</th><th></th></tr>
           ${documentos.map(d => `<tr>
             <td><b>${esc(d.titulo)}</b>
                 <div class="sub">${esc(d.tipo)}${esc(d.competencia ? " · "+d.competencia : "")}</div></td>
-            <td>${esc(d.colaborador)}</td>
-            <td>${d.exige_assinatura
-                  ? (d.assinaturas.length
-                      ? `<span class="etiqueta ponto">assinado</span>
-                         <div class="sub">${new Date(d.assinaturas[0].quando)
-                            .toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"})}</div>`
-                      : `<span class="etiqueta correcao">pendente</span>`)
-                  : "—"}</td>
+            <td>${d.visibilidade === "gestao" ? "Só a gestão vê" : esc(d.colaborador)}</td>
+            <td>${situacaoDocumentoGestao(d)}</td>
             <td><span class="sub" title="impressão digital do arquivo">${esc(d.sha256_curto)}</span></td>
             <td style="text-align:right;white-space:nowrap">
               <button class="discreto" data-abrir="${esc(d.id)}">abrir</button>
@@ -1100,7 +1135,7 @@ async function abaDocs(){
       try { await chamarDocs({ action:"arquivar", id:b.dataset.arquivar, motivo }); abaDocs(); }
       catch(e){ alert(e.message); }
     });
-  } catch(e){ conteudo().innerHTML = `<div class="carta"><div class="aviso">${esc(e.message)}</div></div>`; }
+  } catch(e){ if (vigente()) painel.innerHTML = `<div class="carta"><div class="aviso">${esc(e.message)}</div></div>`; }
 }
 
 async function chamarDrive(payload){
