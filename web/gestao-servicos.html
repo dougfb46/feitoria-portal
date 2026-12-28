@@ -1064,14 +1064,64 @@ async function abaDocs(){
     idUnidade === unidade?.id && pessoa === filtroPessoa;
   painel.innerHTML = `<div class="carta"><p class="vazio">Carregando…</p></div>`;
   try {
-    const [{ equipe }, { tipos }, lista] = await Promise.all([
-      chamar({ action:"equipe" }),
-      chamarDocs({ action:"tipos" }),
-      chamarDocs({ action:"listar", incluir_pendencias:true, employee_id:pessoa || undefined }),
-    ]);
+    if (!idUnidade) throw new Error("Escolha uma unidade para consultar os documentos.");
+    const acesso = await chamarDocs({ action:"tipos", restaurant_id:idUnidade });
     if (!vigente()) return;
-    if (!Array.isArray(lista?.documentos)) throw new Error("Não foi possível conferir os documentos.");
+    if (!Array.isArray(acesso?.tipos) || typeof acesso.somente_mural !== "boolean") {
+      throw new Error("Não consegui confirmar seu acesso aos documentos. Atualize a página e tente de novo.");
+    }
+    const { tipos, somente_mural } = acesso;
+    const lista = await chamarDocs(somente_mural
+      ? { action:"listar", restaurant_id:idUnidade }
+      : { action:"listar", restaurant_id:idUnidade, incluir_pendencias:true, employee_id:pessoa || undefined });
+    if (!vigente()) return;
+    if (!Array.isArray(lista?.documentos) || lista.somente_mural !== somente_mural) {
+      throw new Error("Não foi possível conferir seu acesso à lista de documentos. Abra a página novamente.");
+    }
     const documentos = lista.documentos;
+    function ativarLeitura(){
+      painel.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => {
+        if (!vigente()) return;
+        const id = b.dataset.abrir;
+        if (!documentos.some(d => d.id === id)) return;
+        try {
+          const { url } = await chamarDocs({ action:"abrir", id, restaurant_id:idUnidade });
+          if (!vigente()) return;
+          const destino = new URL(url);
+          if (destino.protocol !== "https:" || destino.origin !== new URL(URL_SB).origin) {
+            throw new Error("Não foi possível conferir o endereço do arquivo.");
+          }
+          window.open(destino.href, "_blank", "noopener,noreferrer");
+        } catch(e){ if (vigente()) alert(e.message); }
+      });
+    }
+    if (somente_mural) {
+      // Nunca reutilizar a tabela de titulares e assinaturas para compor o mural.
+      if (!documentos.every(d => d && typeof d.id === "string" && d.id &&
+          typeof d.titulo === "string" && d.tipo === "comunicado" && d.visibilidade === "mural" &&
+          d.situacao_assinatura === "mural" && d.employee_id == null && d.arquivado_em == null &&
+          d.exige_assinatura === false && (!d.assinaturas || (Array.isArray(d.assinaturas) && !d.assinaturas.length)))) {
+        throw new Error("Não consegui conferir os comunicados do mural. Tente novamente.");
+      }
+      painel.innerHTML = `<div class="carta">
+        <h2>Mural da equipe</h2>
+        <p class="sub">Comunicados e procedimentos publicados para toda a unidade.</p>
+        ${lista.parcial === true ? '<p class="sub" role="status">Estes são os comunicados mais recentes.</p>' : ""}
+        ${documentos.length ? `<table>
+          <tr><th>Comunicado</th><th>Arquivo</th></tr>
+          ${documentos.map(d => `<tr>
+            <td><b>${esc(d.titulo)}</b></td>
+            <td><button class="discreto" data-abrir="${esc(d.id)}">Abrir PDF</button></td>
+          </tr>`).join("")}
+        </table>` : '<p class="vazio">Ainda não há comunicados no mural.</p>'}
+      </div>`;
+      ativarLeitura();
+      return;
+    }
+    // Só o dono confirmado nas duas consultas precisa escolher colaboradores.
+    const { equipe } = await chamar({ action:"equipe", restaurant_id:idUnidade });
+    if (!vigente()) return;
+    if (!Array.isArray(equipe)) throw new Error("Não foi possível conferir os colaboradores.");
     const pendentes = Array.isArray(lista.pendentes) ? lista.pendentes : null;
     painel.innerHTML = `
       ${!pendentes ? '<div class="aviso">A conferência de assinaturas está indisponível. Confira os recibos antes de cobrar.</div>' : ""}
@@ -1124,11 +1174,7 @@ async function abaDocs(){
     document.getElementById("drive").onclick = () => telaDrive(equipe, tipos);
     document.getElementById("folha-mes").onclick = () => formFolhaDoMes(equipe);
     document.getElementById("gerar").onclick = () => formGerar(equipe);
-    conteudo().querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => {
-      try { const { url } = await chamarDocs({ action:"abrir", id:b.dataset.abrir });
-            window.open(url, "_blank", "noopener"); }
-      catch(e){ alert(e.message); }
-    });
+    ativarLeitura();
     conteudo().querySelectorAll("[data-arquivar]").forEach(b => b.onclick = async () => {
       const motivo = prompt("Por que arquivar este documento?\nO registro e as assinaturas continuam guardados.");
       if(!motivo) return;
