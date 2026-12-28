@@ -297,7 +297,9 @@ async function telaVendas(){
 }
 
 // ---------- A LANÇAR (despesas que chegaram por e-mail e ainda não estão no financeiro da Takeat) ----------
-const TIPO_DOC={boleto:'Boleto',fatura:'Fatura',fatura_gas:'Fatura de gás',tributo:'Imposto',guia_tributo:'Guia de imposto',guia_fiscal:'Guia fiscal',cobranca:'Cobrança',cobranca_servico:'Cobrança de serviço',nota_fiscal_cobranca:'Nota com cobrança',comunicado_boleto:'Aviso de boleto',recibo:'Recibo',nota_fiscal:'Nota fiscal',documento_fiscal:'Documento fiscal'};
+const TIPO_DOC={boleto:'Boleto',fatura:'Fatura',fatura_gas:'Fatura de gás',tributo:'Imposto',guia_tributo:'Guia de imposto',guia_fiscal:'Guia fiscal',cobranca:'Cobrança',cobranca_servico:'Cobrança de serviço',nota_fiscal_cobranca:'Nota com cobrança',comunicado_boleto:'Aviso de boleto',recibo:'Recibo',nota_fiscal:'Nota fiscal',documento_fiscal:'Documento fiscal',guia_tributaria:'Guia de imposto',guia_fgts:'Guia do FGTS',boleto_servico:'Boleto de serviço',nota_fiscal_compra:'Nota com boleto',nota_debito:'Nota de débito',fatura_telecom:'Conta de telefone',cobranca_locacao_cilindros:'Aluguel de cilindro',pagamento:'Conta'};
+// A leitura do e-mail pode criar um tipo novo: aparece com o nome dele, sem os traços.
+const tipoDoc=t=>TIPO_DOC[t]||String(t||'Documento').replace(/_/g,' ').replace(/^./,l=>l.toUpperCase());
 const DECIDIR={ja_lancada:'Já está na Takeat (valor ou data diferente)',duplicada:'É cópia de outro documento da lista',outra_unidade:'É de outra unidade (Prainha)',nao_e_despesa:'Não é uma despesa'};
 function prazo(venc){if(!venc)return '<span class="det">sem vencimento no e-mail</span>';const d=Math.round((Date.parse(venc+'T12:00:00Z')-Date.parse(HOJE+'T12:00:00Z'))/864e5);
  return d<0?`<span class="delta down">venceu ${dm(venc)}</span>`:d===0?'<span class="delta down">vence hoje</span>':`<span class="det">vence ${dm(venc)}${d<=3?' · em '+d+' dia'+(d>1?'s':''):''}</span>`;}
@@ -308,15 +310,15 @@ async function telaLancar(){
   <p class="sub">Boletos, guias e cobranças que chegaram no e-mail e ainda não aparecem no financeiro da Takeat. As notas fiscais de compra entram sozinhas pela SEFAZ e não precisam estar aqui.</p></div>
   ${selo(f.pendentes===0?'alto':atras?'baixo':'medio')}</div>
   <div class="grid k3">
-   <div class="kpi peq"><div class="rot">Falta lançar</div><div class="val">${num(f.pendentes)}</div><div class="det">${brl0(f.total_pendente)} no total</div></div>
+   <div class="kpi peq"><div class="rot">Falta lançar</div><div class="val">${num(f.pendentes)}</div><div class="det">${brl0(f.total_pendente)} no total${f.com_aviso?` · ${num(f.com_aviso)} já paga${f.com_aviso>1?'s':''}, segundo a Stone`:''}</div></div>
    <div class="kpi peq"><div class="rot">Chegaram há mais de 3 dias</div><div class="val">${num(atras)}</div><div class="det">Meta: lançar até 3 dias depois do e-mail</div></div>
    <div class="kpi peq"><div class="rot">Já reconhecidos na Takeat</div><div class="val">${num(f.ja_na_takeat)}</div><div class="det">Saem da lista sozinhos, sem ninguém marcar</div></div>
   </div>
-  <details class="fonte"><summary>Como a lista funciona</summary><p>Um agente lê o e-mail da Feitoria todo dia (última leitura: ${esc(quando(f.ultimo_email))}) e guarda cada cobrança. O portal procura no financeiro da Takeat uma despesa com o mesmo valor e vencimento até 7 dias de diferença. Achou, sai da lista. O financeiro da Takeat é copiado para o portal toda madrugada, então o que for lançado hoje some da lista amanhã. Se o valor lançado for diferente (juros, desconto), use "Resolver sem lançar". Nada é apagado: cada decisão fica guardada com quem marcou, quando e por quê.</p></details>
+  <details class="fonte"><summary>Como a lista funciona</summary><p>Um agente lê o e-mail da Feitoria todo dia (última leitura: ${esc(quando(f.ultimo_email))}) e guarda cada cobrança. O portal procura no financeiro da Takeat uma despesa com o mesmo valor e vencimento até 7 dias de diferença. Achou, sai da lista. Quando o e-mail traz o aviso de pagamento da Stone com o mesmo valor e a mesma empresa, a conta mostra a data: ela sai de Contas a pagar e fica aqui até ser lançada. O financeiro da Takeat é copiado para o portal toda madrugada, então o que for lançado hoje some da lista amanhã. Se o valor lançado for diferente (juros, desconto), use "Resolver sem lançar". Nada é apagado: cada decisão fica guardada com quem marcou, quando e por quê.</p></details>
  </section>
  <section class="carta">${f.itens.length?`<ul class="lista">${f.itens.map(i=>`<li data-id="${esc(i.id)}"><div style="flex:1;min-width:0">
    <div class="t">${esc(i.quem)}</div>
-   <div class="d">${esc(TIPO_DOC[i.tipo]||i.tipo)} · recebido ${esc(dm(String(i.recebido).slice(0,10)))} · ${prazo(i.vencimento)}${i.unidade==='NAO_IDENTIFICADA'?' · <b>confirmar se é do PUB</b>':''}</div>
+   <div class="d">${esc(tipoDoc(i.tipo))} · recebido ${esc(dm(String(i.recebido).slice(0,10)))} · ${i.pago_em?`${i.vencimento?'vencimento '+esc(dm(i.vencimento))+' · ':''}<b>já paga em ${esc(dm(i.pago_em))}, segundo a Stone: falta só lançar</b>`:prazo(i.vencimento)}${i.unidade==='NAO_IDENTIFICADA'?' · <b>confirmar se é do PUB</b>':''}</div>
    <div class="d" style="margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">Abrir o e-mail</a>`:''}<a href="#" data-resolver>Resolver sem lançar</a></div>
    <div data-form hidden style="margin-top:10px"></div></div>
    <div class="n" style="font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap">${brl(i.valor)}</div></li>`).join('')}</ul>`
