@@ -109,6 +109,12 @@ textarea{min-height:70px;resize:vertical}
 .barra input[type=checkbox]{width:auto;margin:0}
 .historico{font-size:13px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
 .historico p{margin:4px 0}
+/* malta-recibos-tarefas-2812 */
+.tarefa.feita:has(.recibo-entrega){opacity:1}
+.recibo-entrega{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;max-width:100%;margin:9px 0 5px;padding:9px 11px;border-radius:8px;background:var(--soft);color:var(--verde);font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.recibo-entrega.anteriores{background:var(--bg);color:var(--ink)}
+.recibo-entrega .quando{color:var(--ink);font-size:12px}
+.recibo-entrega .codigo{font-weight:700;letter-spacing:.02em;user-select:all}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);max-width:520px;width:calc(100% - 24px);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:760px){.semana{grid-template-columns:1fr}.dia{min-height:0}}
@@ -276,6 +282,39 @@ async function telaMinhas(aviso){
   tela.append(sair);
 }
 
+// Carimbo do registro, independente do dia operacional atribuído à tarefa.
+const formatoEntrega = new Intl.DateTimeFormat("pt-BR",{
+  timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",
+  hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+});
+function carimboEntrega(iso){
+  if(typeof iso!=="string" || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-]\d\d:[0-5]\d)$/.test(iso)) return "";
+  const em = Date.parse(iso);
+  if(!Number.isFinite(em)) return "";
+  const dia = iso.slice(0,10);
+  if(new Date(dia).toISOString().slice(0,10)!==dia) return "";
+  const p = Object.fromEntries(formatoEntrega.formatToParts(em).map(x=>[x.type,x.value]));
+  return p.day+"/"+p.month+"/"+p.year+" às "+p.hour+":"+p.minute+" · Brasília";
+}
+const idRegistro = valor => typeof valor==="string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(valor)
+  ? valor.slice(0,8).toUpperCase() : "";
+function ultimaEntrega(registros){
+  // A API entrega os registros em ordem de gravação. Não usar o ID da conferência,
+  // da devolução ou da execução de checklist como recibo da foto ou da entrega.
+  return [...registros].reverse().find(r => r.tipo === "feita");
+}
+function reciboEntrega(r,anterior){
+  if(r?.tipo!=="feita") return;
+  const foto = r.tem_foto===true, checklist = !!idRegistro(r.checklist_execucao_id);
+  if(foto===checklist) return;
+  const id = idRegistro(r.id), quando = carimboEntrega(r.em);
+  if(!id || !quando) return;
+  const n = el("span",null,"recibo-entrega"+(anterior?" anteriores":""));
+  n.append(el("span",anterior?"Entrega anterior":foto?"Foto registrada":"Checklist concluído"),
+    el("span","Recibo "+id,"codigo"),el("span",quando,"quando"));
+  return n;
+}
+
 function cartaoTarefa(t,hoje){
   const c = el("div", null, "tarefa" + (atrasada(t) ? " atrasada" : "") + (["feita","conferida","cancelada"].includes(t.situacao) ? " feita" : ""));
   const h = el("h3", t.titulo);
@@ -314,9 +353,9 @@ function cartaoTarefa(t,hoje){
   } else {
     const ult = t.registros[t.registros.length - 1];
     if(ult) c.append(el("div", `${NOMES[ult.tipo]} por ${ult.quem} às ${horaBR(ult.em)}`, "meta"));
-    const entrega = [...t.registros].reverse().find(r => r.tipo === "feita");
-    if(entrega?.tem_foto || entrega?.checklist_execucao_id) c.append(el("p",(entrega.tem_foto ? "Foto registrada" : "Checklist concluído") + " · Recibo " + entrega.id.slice(0,8),"meta"));
   }
+  const recibo = reciboEntrega(ultimaEntrega(t.registros), !["feita","conferida"].includes(t.situacao));
+  if(recibo) c.append(recibo);
   return c;
 }
 function hojeLocal(){ return new Date(Date.now() - 60*60e3).toLocaleDateString("sv-SE", { timeZone:"America/Sao_Paulo" }); }
@@ -373,9 +412,9 @@ function formulario(caixa, t, tipo, gestao){
       if(!caixa.isConnected) return;
       enviado = true;
       const r = await chamar(corpo);
-      if(!r?.ok || !r.id || !Number.isFinite(Date.parse(r.criado_em)) || (feita && r.tem_foto !== true)) throw new Error("O portal não confirmou o recibo.");
+      if(!r?.ok || !idRegistro(r.id) || !carimboEntrega(r.criado_em) || (feita && r.tem_foto !== true)) throw new Error("O portal não confirmou o recibo.");
       if(!caixa.isConnected) return;
-      const aviso = (andamento ? "Andamento registrado" : "Registro salvo") + " · " + t.titulo + " · Recibo " + r.id.slice(0,8) + " às " + horaBR(r.criado_em);
+      const aviso = (andamento ? "Andamento registrado" : "Registro salvo") + " · " + t.titulo + " · Recibo " + idRegistro(r.id) + " · " + carimboEntrega(r.criado_em);
       if(gestao){ caixa.close(); telaSemana(aviso); }
       else telaMinhas(aviso);
     } catch(e){
@@ -461,11 +500,15 @@ function dialogoTarefa(t){
   if(t.instrucao) dlg.append(el("p", t.instrucao, "instrucao"));
   const hist = el("div", null, "historico");
   if(!t.registros.length) hist.append(el("p", "Ninguém registrou nada ainda.", "vazio"));
+  const entregaAtual = ultimaEntrega(t.registros);
   for(const r of t.registros){
-    const p = el("p"); p.append(el("b", NOMES[r.tipo]), document.createTextNode(` · ${r.quem} · ${diaBR(r.em.slice(0,10))} ${horaBR(r.em)}`));
+    const recibo = reciboEntrega(r,r!==entregaAtual || !["feita","conferida"].includes(t.situacao));
+    const data = recibo ? "" : carimboEntrega(r.em);
+    const p = el("p"); p.append(el("b", NOMES[r.tipo]), document.createTextNode(" · "+r.quem+(data?" · "+data:"")));
     if(r.numero !== null && r.numero !== undefined) p.append(document.createTextNode(" · " + r.numero));
     if(r.texto) p.append(el("div", "“" + r.texto + "”"));
-    if(r.checklist_execucao_id) p.append(el("div","Execução do checklist · " + r.checklist_execucao_id.slice(0,8)));
+    if(recibo) p.append(recibo);
+    if(idRegistro(r.checklist_execucao_id)) p.append(el("div","Execução do checklist · " + idRegistro(r.checklist_execucao_id)));
     if(r.tem_foto){
       const ver = el("button", "Ver foto", "barra"); ver.style.cssText = "border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:4px 10px;margin-top:4px;cursor:pointer";
       ver.onclick = async () => { try { const { url } = await chamar({ action:"g_foto", registro_id: r.id }); const img = el("img"); img.src = url; img.alt = "Foto do registro"; img.style.cssText = "width:100%;border-radius:8px;margin-top:6px"; ver.replaceWith(img); } catch(e){ ver.textContent = e.message; } };
